@@ -7,13 +7,9 @@ const nextConfig = {
   // committing someone's IP:
   //   ALLOWED_DEV_ORIGINS=172.16.1.25,192.168.1.10 npm run dev
   // Dev-only — ignored by `next start`/`next build`.
-  ...(process.env.ALLOWED_DEV_ORIGINS
-    ? {
-        allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS.split(",")
-          .map((origin) => origin.trim())
-          .filter(Boolean),
-      }
-    : {}),
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
     remotePatterns: [
       {
