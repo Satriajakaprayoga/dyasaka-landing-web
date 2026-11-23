@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { revalidatePublicCatalog } from "@/lib/revalidate-public";
-import type { Category, Product, ProductImage, Vendor } from "@/lib/types";
+import type { Category, Product, ProductImage, ProductSocialLink, Vendor } from "@/lib/types";
 import { Card, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
 import { ImageIcon, PlusIcon } from "./icons";
 
@@ -14,11 +14,7 @@ const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.82;
 const SKIP_COMPRESSION_BYTES = 300 * 1024;
 
-/**
- * Shrink large photos before they leave the browser: downscale to
- * MAX_DIMENSION on the long edge and re-encode as JPEG. Small files and
- * files the browser cannot decode are returned untouched.
- */
+/** Shrink large photos before they leave the browser: downscale to MAX_DIMENSION on the long edge and re-encode as JPEG. Small files and files the browser cannot decode are returned untouched. */
 async function compressImage(file: File): Promise<File> {
   if (file.size <= SKIP_COMPRESSION_BYTES) return file;
 
@@ -125,10 +121,17 @@ function ExistingImage({
 type Props = {
   categories: Category[];
   vendors: Vendor[];
-  product?: Product & { product_images?: ProductImage[] };
+  product?: Product & {
+    product_images?: ProductImage[];
+    product_social_links?: ProductSocialLink[];
+  };
 };
 
-export default function ProductForm({ categories, vendors, product }: Props) {
+export default function ProductForm({
+  categories,
+  vendors,
+  product,
+}: Props) {
   const router = useRouter();
   const isEdit = Boolean(product);
 
@@ -147,6 +150,13 @@ export default function ProductForm({ categories, vendors, product }: Props) {
       (a, b) => a.sort_order - b.sort_order,
     ),
   );
+  const [socialLinks, setSocialLinks] = useState<ProductSocialLink[]>(() =>
+    [...(product?.product_social_links ?? [])].sort(
+      (a, b) => a.sort_order - b.sort_order,
+    ),
+  );
+  const [newSocialMedia, setNewSocialMedia] = useState("youtube"); // 'youtube' or 'instagram'
+  const [newSocialUrl, setNewSocialUrl] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -208,7 +218,7 @@ export default function ProductForm({ categories, vendors, product }: Props) {
       const base =
         compressed.name
           .replace(/\.[^.]+$/, "")
-          .replace(/[^\w-]+/g, "-")
+          .replace(/[^\\w-]+/g, "-")
           .replace(/^-+|-+$/g, "")
           .slice(0, 60) || "foto";
       const path = `${productId}/${Date.now()}-${sortOrder}-${base}.${ext}`;
@@ -331,9 +341,54 @@ export default function ProductForm({ categories, vendors, product }: Props) {
         failedFiles.push(files[i]);
       }
 
-      // Photos are written through the browser supabase client (steps
-      // 2-4), so the API route can't purge for us — do it here, after
-      // the last write and before the partial-failure early return.
+      // 5. Save social links. Existing rows are updated in place and
+      //    new rows inserted — never re-inserted, or every edit would
+      //    duplicate the whole list.
+      const originalIds = new Set(
+        (product?.product_social_links ?? []).map((link) => link.id),
+      );
+      const keptIds = new Set(
+        socialLinks
+          .filter((link) => originalIds.has(link.id))
+          .map((link) => link.id),
+      );
+      const removedIds = [...originalIds].filter((id) => !keptIds.has(id));
+      if (removedIds.length > 0) {
+        const { error } = await supabase
+          .from("product_social_links")
+          .delete()
+          .in("id", removedIds);
+        if (error) {
+          setError(`Gagal menghapus link social: ${error.message}`);
+          return;
+        }
+      }
+
+      for (const link of socialLinks) {
+        const payload = {
+          social_media: link.social_media,
+          url: link.url,
+          sort_order: link.sort_order,
+        };
+        const { error } = originalIds.has(link.id)
+          ? await supabase
+              .from("product_social_links")
+              .update(payload)
+              .eq("id", link.id)
+          : await supabase.from("product_social_links").insert({
+              id: link.id,
+              product_id: productId,
+              ...payload,
+            });
+        if (error) {
+          setError(`Gagal menyimpan link social: ${error.message}`);
+          return;
+        }
+      }
+
+      // Photos and social links are written through the browser supabase
+      // client (steps 2-5), so the API route can't purge for us — do it
+      // here, after the last write and before the partial-failure return.
       await revalidatePublicCatalog();
 
       if (failures.length > 0) {
@@ -341,7 +396,7 @@ export default function ProductForm({ categories, vendors, product }: Props) {
         // can retry without re-picking them.
         setFiles(failedFiles);
         setError(
-          `Beberapa foto gagal disimpan — produk sudah tersimpan. Cek lalu simpan lagi.\n${failures.join("\n")}`,
+          `Beberapa foto gagal disimpan — produk sudah tersimpan. Cek lalu simpan lagi.${"\n"}${failures.join("\n")}`,
         );
         return;
       }
@@ -371,7 +426,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
             value={form.category_id}
             onChange={(e) => update("category_id", e.target.value)}
             className={inputClass}
-           id="kategori">
+            id="kategori"
+          >
             <option value="">Pilih kategori</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -389,7 +445,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
             className={inputClass}
-           id="nama-produk" />
+            id="nama-produk"
+          />
         </div>
 
         <div>
@@ -399,7 +456,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
             onChange={(e) => update("description", e.target.value)}
             className={inputClass}
             rows={3}
-           id="deskripsi" />
+            id="deskripsi"
+          />
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -412,7 +470,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
               value={form.price}
               onChange={(e) => update("price", e.target.value)}
               className={inputClass}
-             id="harga-rp" />
+              id="harga-rp"
+            />
           </div>
           {isEdit && (
             <div>
@@ -421,7 +480,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
                 value={form.is_active}
                 onChange={(e) => update("is_active", e.target.value)}
                 className={inputClass}
-               id="status">
+                id="status"
+              >
                 <option value="true">Aktif</option>
                 <option value="false">Nonaktif</option>
               </select>
@@ -436,7 +496,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
               value={form.vendor_id}
               onChange={(e) => update("vendor_id", e.target.value)}
               className={inputClass}
-             id="vendor-opsional">
+              id="vendor-opsional"
+            >
               <option value="">Tanpa vendor</option>
               {vendors.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -455,8 +516,8 @@ export default function ProductForm({ categories, vendors, product }: Props) {
               onChange={(e) => update("vendor_price", e.target.value)}
               placeholder="Harga beli dari vendor"
               className={inputClass}
-             id="harga-vendor-rp" />
-            {showMargin && (
+              id="harga-vendor-rp"
+            />{showMargin && (
               <p
                 className={
                   margin < 0
@@ -464,9 +525,78 @@ export default function ProductForm({ categories, vendors, product }: Props) {
                     : "mt-1 text-xs text-gray-500"
                 }
               >
-                Margin: Rp {margin.toLocaleString("id-ID")} (
-                {marginPct.toFixed(0)}%)
+                Margin: Rp {margin.toLocaleString("id-ID")} ({marginPct.toFixed(0)}%)
               </p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className={labelClass}>Social Media Links</label>
+          <div className="mt-2 space-y-2">
+            {socialLinks.map((link) => (
+              <div key={link.id} className="flex items-center gap-2">
+                <span className="text-sm text-gray-700">
+                  {link.social_media}: {link.url}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSocialLinks((prev) =>
+                      prev.filter((l) => l.id !== link.id),
+                    )
+                  }
+                  className="text-xs font-medium text-red-600 hover:text-red-700"
+                  disabled={submitting}
+                >
+                  Hapus
+                </button>
+              </div>
+            ))}
+            {/* Always show add form, hidden when submitting or no product */}
+            {product && (
+              <div className="flex items-center gap-2">
+                <select
+                  value={newSocialMedia}
+                  onChange={(e) => setNewSocialMedia(e.target.value)}
+                  className={inputClass}
+                  style={{ width: "80px" }}
+                >
+                  <option value="youtube">YouTube</option>
+                  <option value="instagram">Instagram</option>
+                </select>
+                <input
+                  type="text"
+                  value={newSocialUrl}
+                  onChange={(e) => setNewSocialUrl(e.target.value)}
+                  className={inputClass}
+                  style={{ width: "200px" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = newSocialUrl.trim();
+                    if (!url) {
+                      setError("URL social media tidak boleh kosong.");
+                      return;
+                    }
+                    const newLink: ProductSocialLink = {
+                      id: crypto.randomUUID(),
+                      product_id: product?.id ?? "",
+                      social_media: newSocialMedia,
+                      url,
+                      sort_order: socialLinks.length,
+                    };
+                    setSocialLinks((prev) => [...prev, newLink]);
+                    setNewSocialMedia("youtube");
+                    setNewSocialUrl("");
+                  }}
+                  className="btn-sm btn-primary"
+                  disabled={submitting}
+                >
+                  Tambah
+                </button>
+              </div>
             )}
           </div>
         </div>

@@ -23,6 +23,14 @@ export type ProductImage = {
   sort_order: number;
 };
 
+export type ProductSocialLink = {
+  id: string;
+  product_id: string;
+  social_media: string; // 'youtube' or 'instagram'
+  url: string;
+  sort_order: number;
+};
+
 export type DateCapacity = {
   event_date: string; // ISO date, e.g. "2026-09-15"
   max_capacity: number;
@@ -38,6 +46,18 @@ export type ProjectStatus =
   | 'in_progress'
   | 'returning'
   | 'completed';
+
+// ---------- Social Media Types ----------
+export type SocialMediaType = {
+  id: string;
+  name: string; // 'youtube', 'instagram', etc.
+  display_name: string; // 'YouTube', 'Instagram'
+  icon_url: string | null;
+  domain: string | null; // e.g. 'youtube.com', 'instagram.com'
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+};
 
 export type Booking = {
   id: string;
@@ -199,10 +219,12 @@ export type CompanyBankAccount = {
 // A booking has several invoices over its life: first a deposit
 // invoice, later the final one. At most one NON-VOID invoice of each
 // type per booking (partial unique index).
+
 export type InvoiceType = 'dp' | 'final';
 
 // paid is derived from the ledger (balance due reaches zero); issued
 // is frozen — correction means void + reissue.
+
 export type InvoiceStatus = 'draft' | 'issued' | 'paid' | 'void';
 
 export type InvoiceLineSource = 'item' | 'vendor' | 'transport' | 'custom';
@@ -258,6 +280,7 @@ export type TransactionCategory = {
 };
 
 // Append-only: mistakes are fixed with a reversing row, never edits.
+
 export type Transaction = {
   id: string;
   direction: TransactionDirection;
