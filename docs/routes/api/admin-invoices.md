@@ -51,9 +51,11 @@ Lines are prefilled as copies:
 
 Each line also stores an internal `cost_snapshot` for margin: item
 lines take `booking_items.unit_cost` (fallback `item_variants.cost_price`
-for consumables, 0 for rentables), DP/package/transport lines leave it
-NULL (the package's `vendor_price` is counted at booking level, so it is
-not duplicated here). Prices are copied — later catalog changes never
+for consumables, 0 for rentables); a consumable with neither stays NULL
+so the margin page can warn instead of treating it as free. DP/package/
+transport lines leave it NULL (the package's `vendor_price` is counted at
+booking level, and the transport's cost comes from the booking's
+bensin/toll fields, so neither is duplicated here). Prices are copied — later catalog changes never
 touch an existing invoice. `subtotal = total` = Σ lines; `access_token`
 comes from the DB default. → `{ invoice }` 201.
 

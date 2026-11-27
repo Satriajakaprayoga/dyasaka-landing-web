@@ -115,8 +115,9 @@ export async function POST(req: NextRequest) {
       unit_price:
         unit_price != null && unit_price !== '' ? Number(unit_price) : v.current_price,
       // Frozen at booking time like unit_price; only consumables have a
-      // per-event cost (rentables are assets).
-      unit_cost: isRentable ? null : (v.cost_price ?? 0),
+      // per-event cost (rentables are assets). Unknown stays NULL so the
+      // margin page does not mistake it for a free material.
+      unit_cost: isRentable ? null : (v.cost_price ?? null),
       rental_status: isRentable ? 'reserved' : null,
     })
     .select()

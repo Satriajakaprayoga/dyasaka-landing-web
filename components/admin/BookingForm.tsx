@@ -32,6 +32,14 @@ export default function BookingForm({ products, booking }: Props) {
     status: booking?.status ?? 'confirmed',
     transport_fee:
       booking?.transport_fee != null ? String(booking.transport_fee) : '',
+    transport_fuel_cost:
+      booking?.transport_fuel_cost != null
+        ? String(booking.transport_fuel_cost)
+        : '',
+    transport_toll_cost:
+      booking?.transport_toll_cost != null
+        ? String(booking.transport_toll_cost)
+        : '',
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -49,6 +57,10 @@ export default function BookingForm({ products, booking }: Props) {
       ...form,
       product_id: form.product_id || null,
       transport_fee: form.transport_fee === '' ? null : Number(form.transport_fee),
+      transport_fuel_cost:
+        form.transport_fuel_cost === '' ? null : Number(form.transport_fuel_cost),
+      transport_toll_cost:
+        form.transport_toll_cost === '' ? null : Number(form.transport_toll_cost),
     };
 
     const res = await fetch('/api/admin/bookings', {
@@ -103,16 +115,49 @@ export default function BookingForm({ products, booking }: Props) {
           </p>
         </div>
 
-        <div>
-          <label htmlFor="biaya-transport-rp-opsional" className={labelClass}>Biaya Transport (Rp, opsional)</label>
-          <input
-            type="number"
-            min={0}
-            placeholder="mis. 150000"
-            value={form.transport_fee}
-            onChange={(e) => update('transport_fee', e.target.value)}
-            className={inputClass}
-           id="biaya-transport-rp-opsional" />
+        <div className="grid gap-5 sm:grid-cols-3">
+          <div>
+            <label htmlFor="biaya-transport-rp-opsional" className={labelClass}>Biaya Transport Ditagih (Rp)</label>
+            <input
+              type="number"
+              min={0}
+              placeholder="mis. 150000"
+              value={form.transport_fee}
+              onChange={(e) => update('transport_fee', e.target.value)}
+              className={inputClass}
+             id="biaya-transport-rp-opsional" />
+            <p className="mt-1 text-xs text-gray-400">
+              Masuk tagihan customer, bukan biaya.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="biaya-bensin-rp" className={labelClass}>Bensin (Rp)</label>
+            <input
+              type="number"
+              min={0}
+              placeholder="mis. 80000"
+              value={form.transport_fuel_cost}
+              onChange={(e) => update('transport_fuel_cost', e.target.value)}
+              className={inputClass}
+             id="biaya-bensin-rp" />
+            <p className="mt-1 text-xs text-gray-400">
+              Biaya nyata, dipakai hitung margin.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="biaya-toll-rp" className={labelClass}>Toll / Parkir (Rp)</label>
+            <input
+              type="number"
+              min={0}
+              placeholder="mis. 40000"
+              value={form.transport_toll_cost}
+              onChange={(e) => update('transport_toll_cost', e.target.value)}
+              className={inputClass}
+             id="biaya-toll-rp" />
+            <p className="mt-1 text-xs text-gray-400">
+              Biaya nyata, dipakai hitung margin.
+            </p>
+          </div>
         </div>
 
         <div>

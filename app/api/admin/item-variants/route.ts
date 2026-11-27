@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
     sku,
     stock_quantity,
     current_price,
+    cost_price,
     reorder_point,
   } = await req.json();
 
@@ -29,6 +30,18 @@ export async function POST(req: NextRequest) {
   if (!item_id || current_price === undefined || current_price === null) {
     return NextResponse.json(
       { error: "Item and current_price are required" },
+      { status: 400 },
+    );
+  }
+
+  if (
+    cost_price !== undefined &&
+    cost_price !== null &&
+    cost_price !== "" &&
+    (!Number.isFinite(Number(cost_price)) || Number(cost_price) < 0)
+  ) {
+    return NextResponse.json(
+      { error: "Harga pokok tidak boleh negatif" },
       { status: 400 },
     );
   }
@@ -44,6 +57,11 @@ export async function POST(req: NextRequest) {
       sku: sku || null,
       stock_quantity: initialStock,
       current_price,
+      // Internal buy price; margin-only, never public.
+      cost_price:
+        cost_price === undefined || cost_price === null || cost_price === ""
+          ? null
+          : Number(cost_price),
       reorder_point: reorder_point ?? null,
     })
     .select()
@@ -96,6 +114,20 @@ export async function PATCH(req: NextRequest) {
   if (body.sku !== undefined) patch.sku = body.sku || null;
   if (body.reorder_point !== undefined)
     patch.reorder_point = body.reorder_point;
+  if (body.cost_price !== undefined) {
+    if (body.cost_price === null || body.cost_price === "") {
+      patch.cost_price = null;
+    } else {
+      const cost = Number(body.cost_price);
+      if (!Number.isFinite(cost) || cost < 0) {
+        return NextResponse.json(
+          { error: "Harga pokok tidak boleh negatif" },
+          { status: 400 },
+        );
+      }
+      patch.cost_price = cost;
+    }
+  }
 
   const { data: existing, error: fetchError } = await supabase
     .from("item_variants")

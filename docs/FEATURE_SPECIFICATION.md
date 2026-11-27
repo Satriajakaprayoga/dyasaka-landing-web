@@ -519,7 +519,8 @@ the same tables; the decision affects which screen is the main entry point.
   - Revenue: expected from the final invoice (or booking total), actual from
     received payments
   - Costs: materials (consumable quantity times the cost snapshot), vendors,
-    helpers, and other event expenses linked to the booking
+    transport (fuel + toll/parking entered on the booking), helpers, and
+    other event expenses linked to the booking
   - Margin: revenue minus costs
 - Expected costs before the event use the vendor cost price and the planned
   helper pay, so the admin can judge a booking's profitability before it

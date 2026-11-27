@@ -157,6 +157,8 @@ export async function POST(req: NextRequest) {
     message,
     status, // 'pending' | 'confirmed' | 'done' | 'cancelled'
     transport_fee,
+    transport_fuel_cost,
+    transport_toll_cost,
   } = body;
 
   if (!customer_name || !phone || !event_date || !event_address) {
@@ -175,6 +177,8 @@ export async function POST(req: NextRequest) {
       message: message ?? null,
       status: status ?? 'confirmed',
       transport_fee: transport_fee ?? null,
+      transport_fuel_cost: transport_fuel_cost ?? null,
+      transport_toll_cost: transport_toll_cost ?? null,
     })
     .select()
     .single();
@@ -258,7 +262,7 @@ export async function POST(req: NextRequest) {
             : (r.item_variants?.current_price ?? 0),
           unit_cost:
             r.item_variants?.items?.type === 'consumable'
-              ? (r.item_variants.cost_price ?? 0)
+              ? (r.item_variants.cost_price ?? null)
               : null,
           rental_status:
             r.item_variants?.items?.type === 'rentable' ? 'reserved' : null,
@@ -305,6 +309,8 @@ export async function PATCH(req: NextRequest) {
     'project_status',
     'product_id',
     'transport_fee',
+    'transport_fuel_cost',
+    'transport_toll_cost',
     'dp_received_at',
   ] as const;
 
@@ -316,6 +322,8 @@ export async function PATCH(req: NextRequest) {
   // Empty string means "clear" for the nullable FK / fee fields.
   if (updates.product_id === '') updates.product_id = null;
   if (updates.transport_fee === '') updates.transport_fee = null;
+  if (updates.transport_fuel_cost === '') updates.transport_fuel_cost = null;
+  if (updates.transport_toll_cost === '') updates.transport_toll_cost = null;
 
   const { data, error } = await supabase
     .from('bookings')

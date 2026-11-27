@@ -40,7 +40,7 @@ Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green ti
 
 ## Summary card
 
-Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transport (`formatRupiah`, "—" when null), alamat, tema, DP timestamp, pesan.
+Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan.
 
 ## Item Booking panel (`BookingItemsPanel`)
 
@@ -84,13 +84,18 @@ frozen total, else booking total + transport); Bahan, Vendor and Biaya
 lain from the invoice lines' `cost_snapshot` when the final invoice
 has one for every item line — otherwise Bahan falls back to the
 booking's consumables (`unit_cost` → `cost_price`) and Vendor to
-`products.vendor_price` plus invoice vendor lines; Helper (Σ planned /
-Σ ledger `out`); Total biaya; and the Margin row (actual red when
-negative). Hand-typed invoice lines contribute to Biaya lain by their
-cost, so the admin can cost a vendor that was typed instead of picked.
-PO-linked purchases are cashflow-only — their material cost already
-entered through the cost snapshot; fixed salaries don't count unless
-linked to this booking.
+`products.vendor_price` plus invoice vendor lines; **Transport (bensin +
+toll)** from the booking's `transport_fuel_cost` + `transport_toll_cost`
+(an explicit cost on the invoice's transport line wins); Helper (Σ
+planned / Σ ledger `out`); Total biaya; and the Margin row (actual red
+when negative). Hand-typed invoice lines contribute to Biaya lain by
+their cost, so the admin can cost a vendor that was typed instead of
+picked. An amber note appears when consumable rows still have no cost
+(neither `unit_cost` nor `cost_price`) so a zero is never mistaken for
+a real material cost. PO-linked purchases are cashflow-only — their
+material cost already entered through the cost snapshot; the same rule
+applies to fuel/toll typed here, so it must not be entered again in
+Buku Kas. Fixed salaries don't count unless linked to this booking.
 
 ## Navigation
 

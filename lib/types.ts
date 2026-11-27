@@ -72,7 +72,11 @@ export type Booking = {
   status: BookingStatus;
   project_status: ProjectStatus;
   dp_received_at: string | null;
+  // What the customer is charged for the trip (billed on the invoice).
   transport_fee: number | null;
+  // Internal cost of the trip, split the way it is actually paid.
+  transport_fuel_cost: number | null;
+  transport_toll_cost: number | null;
 };
 
 // ---------- Item master data ----------

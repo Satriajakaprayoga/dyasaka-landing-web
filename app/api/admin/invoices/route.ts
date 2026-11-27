@@ -277,9 +277,14 @@ export async function POST(req: NextRequest) {
 
     // 2) Item lines at the booking's frozen price (included or add-on).
     rows.forEach((r, i) => {
+      // Unknown cost stays NULL so the margin page can tell "not filled
+      // in" apart from a genuine zero. Rentables are assets, cost 0.
       const isConsumable = r.item_variants?.items?.type === 'consumable';
+      const knownCost = r.unit_cost ?? r.item_variants?.cost_price ?? null;
       const unitCost = isConsumable
-        ? Number(r.unit_cost ?? r.item_variants?.cost_price ?? 0)
+        ? knownCost == null
+          ? null
+          : Number(knownCost)
         : 0;
       lines.push({
         description: describeVariant(r.item_variants),

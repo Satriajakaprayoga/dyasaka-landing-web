@@ -113,7 +113,9 @@ here so the full picture of `bookings` is in one place):
 - `project_status` — operational pipeline status (section 4)
 - `dp_received_at` — down payment timestamp, triggers checklist generation
   (section 4)
-- `transport_fee` — manual transportation fee (section 7)
+- `transport_fee` — manual transportation fee billed to the customer (section 7)
+- `transport_fuel_cost`, `transport_toll_cost` — internal trip cost, split
+  fuel vs toll/parking (section 7)
 - `source` — where the customer came from (section 10)
 - `utm_campaign` — optional campaign tag (section 10)
 
@@ -461,14 +463,19 @@ booking, same mechanism as swapping a balloon color.
 
 ## 7. Transportation fee
 
-Handled as a manual field on `bookings`, not a zone/lookup table, since
+Handled as manual fields on `bookings`, not a zone/lookup table, since
 pricing is sometimes negotiated case-by-case rather than fixed by distance.
+The charge and the cost are separate: the customer pays `transport_fee`,
+while the trip itself costs fuel plus toll/parking.
 
 ### Changes to `bookings`
 
-- `transport_fee` — numeric, nullable; entered manually by the admin per
-  booking, same spirit as `date_capacity` being admin-managed rather than
-  system-calculated
+- `transport_fee` — numeric, nullable; the amount billed to the customer,
+  entered manually by the admin per booking, same spirit as `date_capacity`
+  being admin-managed rather than system-calculated
+- `transport_fuel_cost`, `transport_toll_cost` — numeric, nullable, `>= 0`;
+  internal actual cost of the trip. Shown on the booking form and fed into
+  event margin (section 14); never billed and never public
 
 ---
 
@@ -853,25 +860,37 @@ Rules:
     `unit_cost`.
   - Vendors: `out` transactions with the booking's `booking_id` and a
     `vendor_id`.
+  - Transport: `transport_fuel_cost` + `transport_toll_cost` (snapshot, the
+    same value as expected) unless the final invoice's transport line carries
+    an explicit `cost_snapshot`.
   - Helpers: `out` transactions with the booking's `booking_id` and a
     `staff_id`.
-  - Other event costs (gasoline, parking, repairs): `out` transactions with
-    the booking's `booking_id`.
+  - Other event costs (repairs, misc): `out` transactions with the booking's
+    `booking_id` that are not tied to a staff member or purchase order.
 - **Direct costs, expected (before the event):** taken from the live final
   invoice's lines when every `item` line carries `cost_snapshot` — item
-  lines are materials, vendor lines are vendor cost, and `custom` /
-  `transport` lines are other event costs. Before that, or for invoices
+  lines are materials, vendor lines are vendor cost, and `custom` lines are
+  other event costs. Transport uses the invoice's `transport` line cost when
+  the admin filled one in, otherwise `transport_fuel_cost` +
+  `transport_toll_cost`. Before a final invoice exists, or for invoices
   issued before cost snapshots existed, materials fall back to consumable
   `booking_items` (`unit_cost` → `cost_price`). In both cases the package
   adds `products.vendor_price` when the booking's product has a vendor
   (section 5; product margin is `price` minus `vendor_price`), plus
   `planned_pay` of non-cancelled `booking_staff`.
+- **Unknown material cost:** a consumable row with neither
+  `booking_items.unit_cost` nor `item_variants.cost_price` counts as 0, and
+  the margin panel warns how many rows are missing a cost. Fill
+  `cost_price` on the variant form (internal, admin-only) to make the
+  margin real.
 - **Margin** is revenue minus direct costs. The report shows expected and
   actual side by side.
 - **Avoiding double counting:** transactions that carry a `purchase_order_id`
   are never counted in event margin. Material cost reaches the event through
   `booking_items.unit_cost`; counting the purchase payment too would count the
-  same goods twice. Purchase payments only appear in cashflow.
+  same goods twice. Purchase payments only appear in cashflow. The same rule
+  applies to fuel/toll booked on the booking: those snapshot fields already
+  count, so do not also enter the same expense in Buku Kas.
 - Fixed salaries and rent are not attached to events. They appear in the
   monthly report only, unless the admin links a payment to a booking.
 - Rentable items are assets; no depreciation or per-event cost is computed

@@ -18,8 +18,9 @@ Per-item stock and price management through its variants.
 
 ## Variant panel (`VariantsPanel`)
 
-- **Tambah Varian** → inline `VariantForm` (color, size, SKU, price, reorder point, initial stock). `POST /api/admin/item-variants`; initial stock > 0 also inserts a `restock` movement ("Stok awal").
-- **Ubah** → `VariantForm` prefilled; stock field hidden (stock changes only via movements). Price changes write `item_price_history` **before** the update (append-only).
+- **Tambah Varian** → inline `VariantForm` (color, size, SKU, price, **harga pokok** — internal buy price for margin, reorder point, initial stock). `POST /api/admin/item-variants`; initial stock > 0 also inserts a `restock` movement ("Stok awal").
+- **Ubah** → `VariantForm` prefilled (including harga pokok); stock field hidden (stock changes only via movements). Price changes write `item_price_history` **before** the update (append-only).
+- Harga pokok is snapshotted into `booking_items.unit_cost` when the variant is added to a booking, so editing it later does not rewrite past events; the booking margin panel warns when a consumable has no cost at all.
 - **Stok** → inline `MovementForm`: type (restock/purchased/usage/damaged/lost/adjustment) + signed quantity + note → `POST /api/admin/stock-movements` (sign validated per type; rejects negative resulting stock).
 - **Hapus** → `ConfirmModal` with impact check: counts `item_price_history` / `stock_movements` / `product_items` / `booking_items` for the variant (any hit = RESTRICT blocker, confirm disabled with counts). Blocked bookings/products are listed as clickable inspection links (`ImpactBookingList` → booking detail, `ImpactProductList` → recipe editor) → confirm → `DELETE /api/admin/item-variants?id=`. The API returns a friendly 409 for FK races.
 - Per-variant header: color/size (or SKU), low-stock badge, price, stock, collapsible **Riwayat** (movements with signed colored quantities + price history with timestamps).
