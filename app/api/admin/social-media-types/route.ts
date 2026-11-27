@@ -74,7 +74,15 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await supabase
     .from('social_media_types')
-    .insert({ name, display_name, icon_url, domain, sort_order: sort_order ?? 0, is_active: is_active ?? true })
+    .insert({
+      name,
+      // display_name is NOT NULL; the create form only sends `name`.
+      display_name: display_name || name,
+      icon_url,
+      domain,
+      sort_order: sort_order ?? 0,
+      is_active: is_active ?? true,
+    })
     .select()
     .single();
 
@@ -146,11 +154,23 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'Missing social media type id' }, { status: 400 });
   }
 
-  // Check if still referenced by products
+  // product_social_links.social_media references social_media_types.name,
+  // so resolve the name first and count by that.
+  const { data: type, error: typeError } = await supabase
+    .from('social_media_types')
+    .select('name')
+    .eq('id', id)
+    .single();
+
+  if (typeError || !type) {
+    return NextResponse.json({ error: 'Tipe sosial media tidak ditemukan' }, { status: 404 });
+  }
+
+  // Check if still referenced by product links
   const { count: productCount } = await supabase
     .from('product_social_links')
     .select('id', { count: 'exact', head: true })
-    .eq('social_media', id);
+    .eq('social_media', type.name);
 
   if (productCount && productCount > 0) {
     return NextResponse.json(

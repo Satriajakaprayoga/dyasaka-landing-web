@@ -105,13 +105,14 @@ boundary.
 
 ## 4. Domain model (database interpretation)
 
-The schema now spans 26 tables. `docs/DATABASE_SRUCTURE.md` is the full
+The schema now spans 28 tables. `docs/DATABASE_SRUCTURE.md` is the full
 reference; this section covers the original selling core and the trigger
 machinery, which the rest of the model still builds on:
 
 ```
 categories 1───* products 1───* product_images
                     │                 │
+                    │                 ├──* product_social_links ──> social_media_types (by name)
                     │                 └──* product_items ──* items 1───* item_variants
                     └──────* bookings ─┬─* booking_items ──► stock/rental state
                                        ├─* checklist_items
@@ -149,6 +150,22 @@ status notes for the parts that are not built).
   Supabase Storage. `ON DELETE CASCADE` with products. The catalog "cover
   image" is simply the lowest `sort_order` image, picked client-side
   (`app/(public)/catalog/page.tsx`).
+
+- **`product_social_links`** — one row per YouTube/Instagram/etc. link on a
+  product (`product_id`, `social_media`, `url`, `sort_order`). The platform
+  value is a FK into `social_media_types(name)`, so adding a platform is a row,
+  not a schema change; a link to a platform that does not exist in the master
+  table is rejected by the database rather than by app validation.
+  `ON DELETE CASCADE` from products. Public product pages read it through the
+  anon client, and the admin page edits it from the browser client (RLS:
+  public select, authenticated full).
+
+- **`social_media_types`** — admin-managed master data for platforms (`name`
+  unique and machine-readable, `display_name`, optional `icon_url`, `domain`,
+  `sort_order`, `is_active`), seeded with `youtube` and `instagram` (plus
+  `tiktok` and `facebook` in a later seed migration). Deleting a row that
+  product links still reference returns 409 from the API instead of a Postgres
+  FK error.
 
 - **`date_capacity`** — the heart of the scheduling design. One row per
   calendar **date** (`event_date` is the primary key) with `max_capacity`
@@ -235,7 +252,11 @@ The README describes the flow; here is *why* it is shaped this way.
    `WITH CHECK` clause is the server-side validation. The insert
    deliberately omits `.select()` (no anon SELECT policy means PostgREST
    `RETURNING` would fail the statement). The modal shows a success view
-   with a WhatsApp follow-up link carrying the chosen date.
+   with a WhatsApp follow-up link carrying the chosen date. Anonymous inserts
+   are throttled in the database (20261116100000): a BEFORE INSERT trigger
+   rejects a fourth `pending` booking from the same phone within 24 hours and
+   blocks a second booking for the same phone + `event_date` while one is still
+   `pending` or `confirmed`. Admin inserts (a session exists) skip the check.
 
 4. **Booking confirmation** — Self-service bookings land in
    `/admin/bookings` as `pending`/`not_started`; the admin confirms them
@@ -276,10 +297,11 @@ Defense is layered, and the deepest layer is the database:
 
 3. **RLS (the real boundary)** —
    - anon: `SELECT` on categories, active products (explicit column grants),
-     images, `date_capacity`, `company_profile`, plus a tightly constrained
-     `INSERT` on `bookings` (pending-only, active product, future date — see
-     §4) and `EXECUTE` on `get_invoice_by_token` (SECURITY DEFINER). Nothing
-     else.
+     images, `items` / `item_variants` / `product_items` (the "Paket Termasuk"
+     display), `product_social_links`, `social_media_types`, `date_capacity`,
+     `company_profile`, plus a tightly constrained `INSERT` on `bookings`
+     (pending-only, active product, future date, throttled — see §4) and
+     `EXECUTE` on `get_invoice_by_token` (SECURITY DEFINER). Nothing else.
    - `authenticated`: full CRUD on every table, via `auth.role() = 'authenticated'`.
      Money, staff, supplier and procurement tables deliberately have **no**
      anon policy.
@@ -314,7 +336,7 @@ app/
     (panel)/                 Sidebar + bottom-nav shell (all admin screens)
       page.tsx               Dashboard (stats + 4 operational views)
       products|items|bookings|categories|vendors|suppliers|staff|
-      ledger|report|plans|orders|settings/…
+      ledger|report|plans|orders|social-media-types|settings/…
   api/admin/                 JSON CRUD endpoints per resource (session-checked)
 components/
   landing/                   Public page sections
@@ -344,28 +366,36 @@ management; each page fetches what it needs.
 Findings from reading the code (not bugs in the business logic, but worth
 knowing):
 
-- **Debug leftover.** `checkConnection()` in lib/supabase.ts:18 runs a query
-  and logs on every load of the browser client module.
+- **Debug leftover.** `checkConnection()` in `lib/supabase.ts:20` runs a
+  `categories` query and `console.log`s on every load of the browser client
+  module.
 - **Capacity default mismatch.** `isDateAvailable` defaults to capacity 1, but
   the calendar calls it with `defaultCapacity = 2`
-  (components/AvailabilityCalendar.tsx:170) — a missing `date_capacity` row is
+  (`components/AvailabilityCalendar.tsx:196`) — a missing `date_capacity` row is
   therefore treated as allowing 2 events, while the helper's own default says 1.
 - **`auth.role() = 'authenticated'` as admin check** — see §6; fine for one
   owner, not for multi-user.
-- **Public booking inserts have no rate limiting.** RLS validates shape and
-  constraints but cannot throttle; a determined spammer could flood
-  `bookings` with pending rows (they can never read them back). If this ever
-  matters, add a CAPTCHA edge function or a per-IP limit before the insert.
+- **Public booking throttle is per phone, not per IP.**
+  `20261116100000_public_booking_throttle.sql` rejects the 4th pending booking
+  from one phone in 24h and blocks a duplicate phone+date while the first is
+  still pending. RLS shape checks plus this trigger cover casual spam, but
+  nothing stops someone rotating phone numbers; a CAPTCHA edge function or
+  per-IP limit would be the next step.
 - **Admin pages use the anon-key client everywhere.** This works because RLS
   recognizes the admin session, but note the pattern: the app has no
   service-role usage at all, by design.
-- **No tests, no lint config, no CI** — a single-developer business tool.
-- **Documentation drift.** `docs/DATABASE_SRUCTURE.md` was written against
-  the first schema and still carries some design-time prose; it now marks
-  the unbuilt parts (traffic sources). The route docs under `docs/routes/`
-  are the most current per-screen reference. `supabase/schema.sql`
-  intentionally remains the old bootstrap snapshot — the migrations are the
-  applied schema.
+- **Thin automated coverage.** One unit test file (`lib/date.test.ts`, run by
+  `npm test` via Node's built-in runner) covers date helpers only; the money,
+  invoice and capacity paths have no tests. CI (`.github/workflows/ci.yml`)
+  runs typecheck, lint, test and build with placeholder Supabase env vars, so
+  it verifies compilation, not behavior against a database.
+- **Documentation drift is contained, not gone.** These docs were refreshed
+  in Nov 2026 against the applied schema (28 tables, social-media links,
+  booking throttle); `docs/DATABASE_SRUCTURE.md` still mixes design prose with
+  applied-state notes, and section 10 (traffic sources) is the one feature
+  documented but not built. The route docs under `docs/routes/` are the most
+  current per-screen reference. `supabase/schema.sql` intentionally remains the
+  old bootstrap snapshot — the migrations are the applied schema.
 - **Homepage content is partly hardcoded** (testimonials, FAQ, how-to-order);
   there is no settings table for it, so copy changes are code changes.
 

@@ -25,21 +25,27 @@ the existing schema (`categories`, `products`, `product_images`, `bookings`,
 - Purchase plans (buy, create, fix, R&D, upgrade) linked to purchase orders
 - Cost data on items (plus the vendor cost already on products), so margin
   per event can be computed
+- Per-product social-media links (YouTube, Instagram, …) backed by a small
+  `social_media_types` master table, replacing one-column-per-platform
 
 Use this as the design reference for schema changes. Table names, field names,
 and relationships below should be followed exactly unless noted otherwise.
 
-> **Status (Nov 2026):** everything in sections 1–9 and 11–16 is applied, via
-> `supabase/migrations/` (26 tables). **Section 10 (traffic-source analytics)
-> is not built** — `bookings.source` / `bookings.utm_campaign` and
-> `page_visits` do not exist. `supabase/schema.sql` is a historical snapshot
-> of the original five-table schema and is *not* the current schema; always
-> read the migrations for the applied state. Route-level behavior is
-> documented in `docs/routes/`.
+> **Status (Nov 2026):** everything in sections 1–9 and 11–16 is applied, plus
+> the product social-media tables in section 1 (28 tables total), via
+> `supabase/migrations/`. **Section 10 (traffic-source analytics) is not
+> built** — `bookings.source` / `bookings.utm_campaign` and `page_visits` do
+> not exist. Booking creation from the public product page *is* built and is
+> throttled in the database: max 3 pending bookings per phone per 24h, plus no
+> second booking for the same phone + `event_date` while one is
+> pending/confirmed (`20261116100000_public_booking_throttle.sql`).
+> `supabase/schema.sql` is a historical snapshot of the original five-table
+> schema and is *not* the current schema; always read the migrations for the
+> applied state. Route-level behavior is documented in `docs/routes/`.
 
 ---
 
-## 1. Existing tables (unchanged)
+## 1. Core tables (plus the later product social-media tables)
 
 ### `categories`
 
@@ -121,6 +127,52 @@ cover/main image (no separate "is main" flag currently).
 - `image_url`
 - `sort_order`
 - `created_at`
+
+### `social_media_types`
+
+Reference table for the platforms a product can link to
+(`20261116110000_create_social_media_types.sql`). It exists so the admin adds a
+platform as data, and so `product_social_links.social_media` is validated by the
+database instead of by a hardcoded list in the form. Seeded with `youtube`
+(sort 1) and `instagram` (sort 2) in the create migration, then `tiktok`
+(sort 3) and `facebook` (sort 4) in
+`20261127120000_seed_tiktok_facebook_social_types.sql` (both are embeddable as
+single videos on the product page).
+
+- `id` (PK)
+- `name` — not null, **unique**; machine-readable value (`youtube`,
+  `instagram`, `tiktok`, `facebook`). Unique because it is the FK target from
+  `product_social_links.social_media` and the conflict target of the seed's
+  `on conflict (name)`
+- `display_name` — not null, human-readable ("YouTube")
+- `icon_url` — nullable, optional icon path/URL
+- `domain` — nullable (`youtube.com`, `instagram.com`, `tiktok.com`,
+  `facebook.com`)
+- `sort_order` — not null, default 0
+- `is_active` — not null, default true
+- `created_at`
+
+RLS: `public read` (select, `using (true)`) and `admin all` (authenticated,
+`using/with check (true)`). No anon write. The admin API refuses to delete a
+type still referenced by a product link (409); the FK is the backstop.
+
+### `product_social_links`
+
+One row per social-media link on a product
+(`20261116200000_create_product_social_links.sql`), replacing the idea of one
+column per platform.
+
+- `id` (PK)
+- `product_id` (FK → products, **cascade delete**)
+- `social_media` (FK → `social_media_types.name`, not null) — platform
+- `url` — not null
+- `sort_order` — not null, default 0 (display order on the public page)
+- `created_at`
+
+Indexes: `(product_id)`, `(social_media)`, `(sort_order)`. RLS mirrors
+`social_media_types`: public select, authenticated full CRUD — the admin form
+writes rows directly from the browser client, so `authenticated` (not the API
+route) is the writer for this table.
 
 ---
 
@@ -911,6 +963,11 @@ Rules:
   clients. Where a table has public read access, protect these columns with
   column-level grants and list public columns explicitly in public queries
   (see the PostgREST caveat in section 5).
+- Product social links live in `product_social_links`, one row per platform
+  link, and the platform must exist in `social_media_types` (FK by `name`).
+  Do not add per-platform columns back to `products`. The old
+  `products.youtube_url` / `instagram_url` columns, if a project ever had them,
+  are dropped by the same migration.
 - Staff are warned about, never blocked, when double-booked on the same date.
 - Suppliers (goods you buy), vendors (services/property you source for an
   event) and staff (people you pay) are separate tables and separate admin

@@ -18,6 +18,7 @@ Single cached fetch (`getProductData` wrapped in React `cache`, shared by the pa
 - `products` select `*, categories(name)` where `id = [id]` **and** `is_active = true` — inactive/unknown ids render `notFound()`.
 - `product_images` for the product, ordered `sort_order asc` (drives the gallery).
 - `product_items` select `id, quantity, item_variants(color, size, items(name))` — the recipe shown as "Paket Termasuk" (public read policies on `product_items`/`item_variants`/`items` were added specifically for this storefront display).
+- `product_social_links` select `*` for the product, ordered `sort_order asc` — fetched by the page after the cached product read (a failed read only logs and hides the section). The first link's URL is also used as the JSON-LD offer `url` when present.
 
 **Booking insert**: the booking modal inserts into `bookings` as the anon role — allowed by the `"public insert bookings"` RLS policy (`supabase/migrations/20261007120000_public_booking_insert.sql`). The policy forces `status = 'pending'` / `project_status = 'not_started'` (DB defaults), requires an active product, future `event_date`, and sane input lengths. There is deliberately **no public SELECT** on bookings. The same migration makes `recalc_date_capacity()` SECURITY DEFINER (direct calls revoked) so the capacity trigger works for anon inserts — `date_capacity` stays read-only for clients. Requires a manual migration run before the feature works.
 
@@ -42,8 +43,11 @@ Single cached fetch (`getProductData` wrapped in React `cache`, shared by the pa
 - **Tanya via WhatsApp** — full-width green button in a gray card, opens `buildWhatsAppInquiryLink` (`lib/booking-helpers.ts`) with `NEXT_PUBLIC_BUSINESS_WA_NUMBER` and the product name; `target="_blank" rel="noopener noreferrer"`. Microcopy: "Konsultasi tema, tanggal, dan harga langsung dengan admin kami."
 - **Booking Sekarang** — opens the booking modal (see `BookingModal` above); the booking lands in the admin bookings list as `pending` / `not_started`.
 - **Paket Termasuk** — green-check list formatted `{quantity}× {item name} · {color}, {size}`; section hidden when the product has no recipe.
+- **Sosial Media** — full-width block under the two-column grid, one row per link: platform label (`YouTube`, `Instagram`, `TikTok`, `Facebook`, or the raw `social_media` value) + a pink `Buka <platform>` anchor (`Buka link` for anything else) (`target="_blank" rel="noopener noreferrer"`). Media links also render an inline player: `resolveSocialEmbed()` (`lib/social-embed.ts`) maps YouTube watch/shorts/live/`youtu.be` → `youtube-nocookie.com/embed/<id>`, Instagram `/p/` `/reel/` `/reels/` `/tv/` → `instagram.com/<type>/<code>/embed`, TikTok `/@user/video/<id>` → `tiktok.com/embed/v2/<id>`, and Facebook `/videos/`, `/watch/?v=`, `/reel/`, `/share/v/` → `facebook.com/plugins/video.php?href=…` (tracking params dropped). The helper returns a `layout` (`video` 16:9, `portrait` 9:16, `post` 4:5) and the page puts that aspect ratio on a wrapper capped at `max-w-2xl` / `max-w-[340px]` / `max-w-sm` with the iframe filling it — so the player scales from phone width to the cap, no fixed pixel heights. Channels, profiles, playlists, `vm.tiktok.com` and `fb.watch` short links, and unknown platforms return `null`, so those stay link-only; invalid or non-http(s) URLs are never embedded. Section hidden when the product has no links; managed from the product edit form, whose add form now rejects non-embeddable URLs (`validateSocialEmbed()`) and previews the embed with the same component used here (`components/SocialEmbedFrame.tsx`) — rows saved before that rule can still be link-only.
 - Calendar month navigation is clamped to today..+6 months.
 
 ## Navigation
 
 - "Kembali ke Katalog" → `/catalog`; catalog cards link here.
+- Social-media links open the platform in a new tab (they are external URLs, not
+  part of the site's navigation shell).

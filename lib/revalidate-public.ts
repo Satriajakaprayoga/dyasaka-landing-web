@@ -15,10 +15,18 @@ import { revalidatePath, revalidateTag } from "next/cache";
  * ProductForm, not through an API route.
  */
 export async function revalidatePublicCatalog() {
+  // Public pages live in the `(public)` route group, and Next tags a
+  // prerendered page with its route FILE path — including the group:
+  //   _N_T_/(public)/product/[id]/page
+  // revalidatePath only normalizes the string it is given (trailing
+  // slash + "/page"), it does NOT strip or add route groups, so the
+  // unqualified "/product/[id]" produced a tag that matched nothing and
+  // these pages stayed cached forever (no TTL). Keep the group in the
+  // path; if a page moves out of `(public)`, update it here.
   // Landing: featured products, category showcase, photo gallery.
-  revalidatePath("/", "page");
+  revalidatePath("/(public)", "page");
   // Every product detail page (dynamic-segment pattern form).
-  revalidatePath("/product/[id]", "page");
+  revalidatePath("/(public)/product/[id]", "page");
   // /catalog itself renders per request (searchParams), but its DB
   // queries are cached in the Data Cache (unstable_cache in
   // catalog/page.tsx) — drop every cached filter combination so the

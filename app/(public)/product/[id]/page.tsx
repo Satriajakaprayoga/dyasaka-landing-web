@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { buildWhatsAppInquiryLink } from '@/lib/booking-helpers';
+import { resolveSocialEmbed } from '@/lib/social-embed';
+import SocialEmbedFrame from '@/components/SocialEmbedFrame';
 import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
 import ProductGallery from './ProductGallery';
 import BookingModal from './BookingModal';
@@ -273,47 +275,62 @@ export default async function ProductPage(props: {
         </div>
       </div>
 
-      {/* Social Media Links */}
+      {/* Social Media Links. A single video/post/reel plays inline; a
+          channel or profile link cannot be embedded, so it stays a link.
+          resolveSocialEmbed() decides which, by URL (lib/social-embed.ts). */}
       {socialLinks && socialLinks.length > 0 && (
         <div className="mt-8">
           <h2 className="font-semibold text-gray-900 mb-3">Sosial Media</h2>
-          <div className="space-y-2">
+          <ul className="space-y-5">
             {socialLinks.map((link) => {
-              const platform = link.social_media;
-              const url = link.url;
+              const platform = link.social_media.trim().toLowerCase();
               const displayName =
                 platform === 'youtube'
                   ? 'YouTube'
                   : platform === 'instagram'
                     ? 'Instagram'
-                    : platform;
+                    : platform === 'tiktok'
+                      ? 'TikTok'
+                      : platform === 'facebook'
+                        ? 'Facebook'
+                        : link.social_media;
+              const embed = resolveSocialEmbed(platform, link.url);
 
               return (
-                <div
-                  key={link.id}
-                  className="flex items-center gap-2"
-                >
-                  {displayName && (
+                <li key={link.id} className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-medium text-gray-700">
                       {displayName}
                     </span>
-                  )}
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-pink-600 hover:underline text-sm"
-                  >
-                    {displayName === 'YouTube'
-                      ? 'Buka YouTube'
-                      : displayName === 'Instagram'
-                        ? 'Buka Instagram'
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-pink-600 hover:underline text-sm"
+                    >
+                      {['youtube', 'instagram', 'tiktok', 'facebook'].includes(
+                        platform,
+                      )
+                        ? `Buka ${displayName}`
                         : 'Buka link'}
-                  </a>
-                </div>
+                    </a>
+                    {embed && (
+                      <span className="text-xs text-gray-400">
+                        · dapat diputar di sini
+                      </span>
+                    )}
+                  </div>
+
+                  {embed && (
+                    <SocialEmbedFrame
+                      embed={embed}
+                      title={`${displayName} untuk ${product.name}`}
+                    />
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
       )}
 

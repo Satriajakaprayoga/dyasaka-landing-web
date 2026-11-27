@@ -13,16 +13,54 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Data
 
-- `products` + `product_images(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
+- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
 - Unknown id → `notFound()`.
 
 ## Form (`ProductForm`, edit mode)
 
 - Same fields as create, prefilled; adds **is_active** select (Aktif/Nonaktif — inactive products disappear from the public catalog).
 - Vendor select + **Harga Vendor** + live margin hint: same behavior as [products-new.md](products-new.md).
-- Existing photos: rendered by `ExistingImage` with delete + reorder (`sort_order`). On save, remaining photos are renumbered to contiguous `0..n-1` before new uploads append after them (no `sort_order` collisions).
+- Existing photos: rendered by `ExistingImage` with delete + **Jadikan utama** (cover pick). The cover is UI state only until save: on save the chosen photo is renumbered to `sort_order = 0` and the rest follow contiguously, so the catalog/landing card (lowest `sort_order`) and the product gallery (first slide) both use it. If the cover is a not-yet-uploaded file, saved photos are renumbered from `1` and that file uploads at `0`. A photo marked **Utama** shows a pink badge; the default cover is the first saved photo (or the first picked file when the product has none).
 - Photo validation, compression, and error handling: same pipeline as [products-new.md](products-new.md) — failed files stay selected on the form for retry, and removed photos are deleted from Storage.
 - Submits `PATCH /api/admin/products` with `{ id, …changes }`.
+
+## Social media links
+
+The same `ProductForm` renders a **Social Media Links** panel (available once the
+product exists — new rows need its `product_id`). It writes
+`product_social_links` **directly with the browser client**, not through an API
+route (RLS gives `authenticated` full access):
+
+- Existing links show as a card with `{label}: {url}`, a **Hapus** button and an
+  inline embed preview (`<SocialEmbedFrame size="preview">`) when the URL is
+  playable; pre-existing link-only rows get an amber "tidak bisa diputar" note
+  instead (they stay editable/deletable, nothing is blocked retroactively).
+- Add form: platform `<select>` + URL input + **Tambah**; the new row gets a
+  client-generated UUID, `sort_order = socialLinks.length`, and is appended to
+  local state. Enter inside the URL field adds the link instead of submitting
+  the product form.
+- **Validation** runs as you type via `validateSocialEmbed()`
+  (`lib/social-embed.ts`): the URL must be http(s), must belong to the selected
+  platform (an Instagram reel under YouTube says "URL itu bukan link
+  YouTube"), and must be a single embeddable video/post — channel, profile,
+  playlist and short links (`vm.tiktok.com`, `fb.watch`) are rejected with the
+  accepted URL shape spelled out. **Tambah** stays disabled until it passes, and
+  a live preview appears once it does. Invalid links can therefore not be added
+  at all; the public page's link-only fallback still applies to rows saved
+  before this rule existed.
+- The platform options are hardcoded to `youtube`, `instagram`, `tiktok` and
+  `facebook` rather than loaded from `social_media_types` — the master table
+  exists and the FK accepts any of its names, so a platform added at
+  [`/admin/social-media-types`](social-media-types.md) still cannot be picked
+  here (and the four hardcoded ones only insert because they are seeded).
+- The public page and this preview share one component
+  (`components/SocialEmbedFrame.tsx`) and the same layout map, so what the admin
+  sees is what visitors get.
+- On save (step 5): rows that existed are `update`d in place, removed ones are
+  `delete`d, new ones are `insert`ed with their client id. Re-inserting the whole
+  list is deliberately avoided — that duplicated every row on each edit.
+- After the writes, `revalidatePublicCatalog()` purges the cached public product
+  page; link changes therefore show up on `/product/[id]` after revalidation.
 
 ## Recipe ("Isi Paket", `RecipePanel`)
 

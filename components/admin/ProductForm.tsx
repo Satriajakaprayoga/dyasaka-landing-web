@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { revalidatePublicCatalog } from "@/lib/revalidate-public";
 import type { Category, Product, ProductImage, ProductSocialLink, Vendor } from "@/lib/types";
+import {
+  SOCIAL_PLATFORM_LABELS,
+  resolveSocialEmbed,
+  validateSocialEmbed,
+} from "@/lib/social-embed";
+import SocialEmbedFrame from "@/components/SocialEmbedFrame";
 import { Card, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
 import { ImageIcon, PlusIcon } from "./icons";
 
@@ -56,7 +62,37 @@ async function compressImage(file: File): Promise<File> {
   return new File([blob], name, { type: "image/jpeg" });
 }
 
-function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+function CoverBadge() {
+  return (
+    <span className="absolute left-1 top-1 rounded bg-pink-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+      Utama
+    </span>
+  );
+}
+
+function CoverButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-1 block text-[10px] font-medium text-pink-600 hover:underline"
+    >
+      Jadikan utama
+    </button>
+  );
+}
+
+function FilePreview({
+  file,
+  isCover,
+  onSetCover,
+  onRemove,
+}: {
+  file: File;
+  isCover: boolean;
+  onSetCover: () => void;
+  onRemove: () => void;
+}) {
   // Derived from the file, not state: creating the URL during render is
   // pure, and the effect only owns its cleanup.
   const url = useMemo(() => URL.createObjectURL(file), [file]);
@@ -70,11 +106,16 @@ function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
         <img
           src={url}
           alt={file.name}
-          className="h-20 w-20 rounded-lg border border-gray-200 object-cover"
+          className={`h-20 w-20 rounded-lg border object-cover ${
+            isCover
+              ? "border-pink-600 ring-2 ring-pink-600"
+              : "border-gray-200"
+          }`}
         />
       ) : (
         <div className="h-20 w-20 animate-pulse rounded-lg bg-gray-100" />
       )}
+      {isCover && <CoverBadge />}
       <button
         type="button"
         onClick={onRemove}
@@ -86,15 +127,20 @@ function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
       <p className="mt-1 max-w-20 truncate text-[10px] text-gray-400">
         {file.name}
       </p>
+      {!isCover && <CoverButton onClick={onSetCover} />}
     </div>
   );
 }
 
 function ExistingImage({
   image,
+  isCover,
+  onSetCover,
   onRemove,
 }: {
   image: ProductImage;
+  isCover: boolean;
+  onSetCover: () => void;
   onRemove: () => void;
 }) {
   return (
@@ -103,8 +149,11 @@ function ExistingImage({
       <img
         src={image.image_url}
         alt={`Foto produk ${image.sort_order + 1}`}
-        className="h-20 w-20 rounded-lg border border-gray-200 object-cover"
+        className={`h-20 w-20 rounded-lg border object-cover ${
+          isCover ? "border-pink-600 ring-2 ring-pink-600" : "border-gray-200"
+        }`}
       />
+      {isCover && <CoverBadge />}
       <button
         type="button"
         onClick={onRemove}
@@ -113,7 +162,11 @@ function ExistingImage({
       >
         &times;
       </button>
-      <p className="mt-1 text-[10px] text-gray-400">tersimpan</p>
+      {isCover ? (
+        <p className="mt-1 text-[10px] text-gray-400">tampil di katalog</p>
+      ) : (
+        <CoverButton onClick={onSetCover} />
+      )}
     </div>
   );
 }
@@ -155,14 +208,47 @@ export default function ProductForm({
       (a, b) => a.sort_order - b.sort_order,
     ),
   );
-  const [newSocialMedia, setNewSocialMedia] = useState("youtube"); // 'youtube' or 'instagram'
+  const [newSocialMedia, setNewSocialMedia] = useState("youtube");
   const [newSocialUrl, setNewSocialUrl] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  // Catalog cover pick. `null` = the default: the first saved photo, or the
+  // first newly picked file when the product has no saved photos yet. The
+  // order is only written to `sort_order` on save (see step 3/4 below), so
+  // picking a cover is not an immediate database write.
+  const [cover, setCover] = useState<
+    { kind: "existing"; id: string } | { kind: "file"; file: File } | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   function update<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  // Live check of the URL being typed: empty input shows no error, anything
+  // else must be an embeddable link for the selected platform.
+  const newSocialCheck = useMemo(
+    () => validateSocialEmbed(newSocialMedia, newSocialUrl),
+    [newSocialMedia, newSocialUrl],
+  );
+
+  function addSocialLink() {
+    const check = validateSocialEmbed(newSocialMedia, newSocialUrl);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    setError(null);
+    const newLink: ProductSocialLink = {
+      id: crypto.randomUUID(),
+      product_id: product?.id ?? "",
+      social_media: newSocialMedia,
+      url: newSocialUrl.trim(),
+      sort_order: socialLinks.length,
+    };
+    setSocialLinks((prev) => [...prev, newLink]);
+    setNewSocialMedia("youtube");
+    setNewSocialUrl("");
   }
 
   function addFiles(e: React.ChangeEvent<HTMLInputElement>) {
@@ -186,12 +272,34 @@ export default function ProductForm({
     e.target.value = "";
   }
 
+  // The photo shown in the catalog: `cover` if still present, otherwise the
+  // first saved photo (or, when nothing is saved, the first picked file).
+  const coverExistingId =
+    cover?.kind === "existing"
+      ? existingImages.some((img) => img.id === cover.id)
+        ? cover.id
+        : (existingImages[0]?.id ?? null)
+      : cover === null
+        ? (existingImages[0]?.id ?? null)
+        : null;
+  const coverFile =
+    cover?.kind === "file"
+      ? files.includes(cover.file)
+        ? cover.file
+        : null
+      : cover === null && existingImages.length === 0
+        ? (files[0] ?? null)
+        : null;
+
   function removeFile(index: number) {
+    const removed = files[index];
     setFiles((prev) => prev.filter((_, i) => i !== index));
+    if (cover?.kind === "file" && cover.file === removed) setCover(null);
   }
 
   function removeExistingImage(id: string) {
     setExistingImages((prev) => prev.filter((img) => img.id !== id));
+    if (cover?.kind === "existing" && cover.id === id) setCover(null);
   }
 
   async function deleteImage(image: ProductImage) {
@@ -315,14 +423,24 @@ export default function ProductForm({
         await deleteImage(img);
       }
 
-      // 3. Renumber kept images so sort_order stays contiguous 0..n-1
-      //    (removals leave gaps; new uploads must not collide)
-      for (let i = 0; i < existingImages.length; i++) {
-        const img = existingImages[i];
-        if (img.sort_order === i) continue;
+      // 3. Renumber saved photos: contiguous sort_order, with the chosen
+      //    cover at 0 (the catalog and product gallery both read the
+      //    lowest sort_order first). When a not-yet-uploaded file is the
+      //    cover, saved photos start at 1 so that upload can take slot 0.
+      const orderedExisting = coverExistingId
+        ? [
+            existingImages.find((img) => img.id === coverExistingId)!,
+            ...existingImages.filter((img) => img.id !== coverExistingId),
+          ]
+        : existingImages;
+      const existingStart = coverFile ? 1 : 0;
+      for (let i = 0; i < orderedExisting.length; i++) {
+        const img = orderedExisting[i];
+        const sortOrder = existingStart + i;
+        if (img.sort_order === sortOrder) continue;
         const { error } = await supabase
           .from("product_images")
-          .update({ sort_order: i })
+          .update({ sort_order: sortOrder })
           .eq("id", img.id);
         if (error) {
           setError(`Gagal memperbarui urutan foto: ${error.message}`);
@@ -330,15 +448,22 @@ export default function ProductForm({
         }
       }
 
-      // 4. Upload new photos, collecting failures instead of swallowing them
-      const base = existingImages.length;
+      // 4. Upload new photos in display order — the cover first when it is
+      //    a new file. Failures are collected instead of swallowed.
+      const uploads: { file: File; sortOrder: number }[] = [];
+      if (coverFile) uploads.push({ file: coverFile, sortOrder: 0 });
+      const uploadBase = existingStart + orderedExisting.length;
+      files
+        .filter((file) => file !== coverFile)
+        .forEach((file, i) => uploads.push({ file, sortOrder: uploadBase + i }));
+
       const failures: string[] = [];
       const failedFiles: File[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const result = await uploadImage(files[i], productId, base + i);
+      for (const { file, sortOrder } of uploads) {
+        const result = await uploadImage(file, productId, sortOrder);
         if (result.ok) continue;
-        failures.push(`• ${files[i].name}: ${result.message}`);
-        failedFiles.push(files[i]);
+        failures.push(`• ${file.name}: ${result.message}`);
+        failedFiles.push(file);
       }
 
       // 5. Save social links. Existing rows are updated in place and
@@ -393,7 +518,10 @@ export default function ProductForm({
 
       if (failures.length > 0) {
         // Stay on the page with the failed files still selected so the user
-        // can retry without re-picking them.
+        // can retry without re-picking them. Uploads that succeeded are not
+        // in `existingImages` yet, so drop the pick rather than renumbering
+        // on top of what was just written.
+        setCover(null);
         setFiles(failedFiles);
         setError(
           `Beberapa foto gagal disimpan — produk sudah tersimpan. Cek lalu simpan lagi.${"\n"}${failures.join("\n")}`,
@@ -533,69 +661,110 @@ export default function ProductForm({
 
         <div className="mt-4">
           <label className={labelClass}>Social Media Links</label>
-          <div className="mt-2 space-y-2">
-            {socialLinks.map((link) => (
-              <div key={link.id} className="flex items-center gap-2">
-                <span className="text-sm text-gray-700">
-                  {link.social_media}: {link.url}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSocialLinks((prev) =>
-                      prev.filter((l) => l.id !== link.id),
-                    )
-                  }
-                  className="text-xs font-medium text-red-600 hover:text-red-700"
-                  disabled={submitting}
+          <p className="mt-1 text-xs text-gray-500">
+            Hanya link video/postingan yang bisa diputar di halaman produk.
+            Link channel/profil/short link ditolak — tempel URL lengkap video
+            atau postingannya. Pratinjau tampil di bawah setiap link.
+          </p>
+          <div className="mt-2 space-y-3">
+            {socialLinks.map((link) => {
+              const platform = link.social_media.trim().toLowerCase();
+              const label =
+                SOCIAL_PLATFORM_LABELS[platform] ?? link.social_media;
+              const embed = resolveSocialEmbed(platform, link.url);
+              return (
+                <div
+                  key={link.id}
+                  className="rounded-lg border border-gray-200 p-3"
                 >
-                  Hapus
-                </button>
-              </div>
-            ))}
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="break-all text-sm text-gray-700">
+                      <span className="font-medium">{label}</span>: {link.url}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSocialLinks((prev) =>
+                          prev.filter((l) => l.id !== link.id),
+                        )
+                      }
+                      className="text-xs font-medium text-red-600 hover:text-red-700"
+                      disabled={submitting}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                  {embed ? (
+                    <SocialEmbedFrame
+                      embed={embed}
+                      title={`Pratinjau ${label}`}
+                      size="preview"
+                      className="mt-2"
+                    />
+                  ) : (
+                    <p className="mt-1 text-xs text-amber-600">
+                      Link ini tidak bisa diputar — hanya tampil sebagai tautan
+                      di halaman produk.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
             {/* Always show add form, hidden when submitting or no product */}
             {product && (
-              <div className="flex items-center gap-2">
-                <select
-                  value={newSocialMedia}
-                  onChange={(e) => setNewSocialMedia(e.target.value)}
-                  className={inputClass}
-                  style={{ width: "80px" }}
-                >
-                  <option value="youtube">YouTube</option>
-                  <option value="instagram">Instagram</option>
-                </select>
-                <input
-                  type="text"
-                  value={newSocialUrl}
-                  onChange={(e) => setNewSocialUrl(e.target.value)}
-                  className={inputClass}
-                  style={{ width: "200px" }}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const url = newSocialUrl.trim();
-                    if (!url) {
-                      setError("URL social media tidak boleh kosong.");
-                      return;
-                    }
-                    const newLink: ProductSocialLink = {
-                      id: crypto.randomUUID(),
-                      product_id: product?.id ?? "",
-                      social_media: newSocialMedia,
-                      url,
-                      sort_order: socialLinks.length,
-                    };
-                    setSocialLinks((prev) => [...prev, newLink]);
-                    setNewSocialMedia("youtube");
-                    setNewSocialUrl("");
-                  }}
-                  className="btn-sm btn-primary"
-                  disabled={submitting}
-                >
-                  Tambah
-                </button>
+              <div className="rounded-lg border border-dashed border-gray-300 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={newSocialMedia}
+                    onChange={(e) => setNewSocialMedia(e.target.value)}
+                    className={inputClass}
+                    aria-label="Platform social media"
+                    style={{ width: "110px" }}
+                  >
+                    <option value="youtube">YouTube</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="facebook">Facebook</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={newSocialUrl}
+                    onChange={(e) => setNewSocialUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      // Enter adds the link instead of submitting the form
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addSocialLink();
+                      }
+                    }}
+                    placeholder="Tempel URL video/postingan"
+                    aria-label="URL social media"
+                    aria-invalid={newSocialUrl.trim() !== "" && !newSocialCheck.ok}
+                    className={inputClass}
+                    style={{ width: "240px" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={addSocialLink}
+                    className="btn-sm btn-primary"
+                    disabled={submitting || !newSocialCheck.ok}
+                  >
+                    Tambah
+                  </button>
+                </div>
+                {newSocialUrl.trim() !== "" && !newSocialCheck.ok && (
+                  <p className="mt-2 text-xs text-red-600">
+                    {newSocialCheck.error}
+                  </p>
+                )}
+                {newSocialCheck.ok && (
+                  <SocialEmbedFrame
+                    embed={newSocialCheck.embed}
+                    title="Pratinjau link baru"
+                    size="preview"
+                    className="mt-2"
+                  />
+                )}
               </div>
             )}
           </div>
@@ -622,22 +791,34 @@ export default function ProductForm({
             />
           </label>
           {(existingImages.length > 0 || files.length > 0) && (
-            <div className="mt-3 flex flex-wrap gap-4">
-              {existingImages.map((img) => (
-                <ExistingImage
-                  key={img.id}
-                  image={img}
-                  onRemove={() => removeExistingImage(img.id)}
-                />
-              ))}
-              {files.map((file, i) => (
-                <FilePreview
-                  key={`${file.name}-${i}`}
-                  file={file}
-                  onRemove={() => removeFile(i)}
-                />
-              ))}
-            </div>
+            <>
+              <p className="mt-2 text-xs text-gray-500">
+                Foto bertanda <strong>Utama</strong> yang tampil di katalog dan
+                menjadi foto pertama di halaman produk. Klik
+                &ldquo;Jadikan utama&rdquo; pada foto lain untuk menggantinya —
+                urutan disimpan saat Anda menekan Simpan.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-4">
+                {existingImages.map((img) => (
+                  <ExistingImage
+                    key={img.id}
+                    image={img}
+                    isCover={img.id === coverExistingId}
+                    onSetCover={() => setCover({ kind: "existing", id: img.id })}
+                    onRemove={() => removeExistingImage(img.id)}
+                  />
+                ))}
+                {files.map((file, i) => (
+                  <FilePreview
+                    key={`${file.name}-${i}`}
+                    file={file}
+                    isCover={file === coverFile}
+                    onSetCover={() => setCover({ kind: "file", file })}
+                    onRemove={() => removeFile(i)}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </div>
 

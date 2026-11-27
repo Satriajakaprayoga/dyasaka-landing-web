@@ -5,6 +5,13 @@ defined in [`DATABASE_SRUCTURE.md`](DATABASE_SRUCTURE.md). Each feature maps dir
 fields in that document — refer to it for schema details. This file focuses on
 behavior, flow, and what each screen/feature needs to do.
 
+> **Status update (Nov 2026):** product pages also show per-product YouTube /
+> Instagram links (`product_social_links` + the `social_media_types` master
+> table, admin screen "Tipe Sosial Media") — an addition made after this spec
+> was written and therefore not described below. Anonymous booking inserts are
+> now throttled in the database (3 pending per phone per 24h, plus a duplicate
+> phone + event date guard).
+>
 > **Status update (Oct 2026):** the catalog and product detail pages have since
 > been redesigned, "Paket Termasuk" is implemented, and a customer-facing
 > booking form now exists on the product page (public insert-as-`pending` via
