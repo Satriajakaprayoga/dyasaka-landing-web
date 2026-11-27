@@ -384,11 +384,17 @@ knowing):
 - **Admin pages use the anon-key client everywhere.** This works because RLS
   recognizes the admin session, but note the pattern: the app has no
   service-role usage at all, by design.
-- **Thin automated coverage.** One unit test file (`lib/date.test.ts`, run by
-  `npm test` via Node's built-in runner) covers date helpers only; the money,
-  invoice and capacity paths have no tests. CI (`.github/workflows/ci.yml`)
-  runs typecheck, lint, test and build with placeholder Supabase env vars, so
-  it verifies compilation, not behavior against a database.
+- **Thin automated coverage.** `npm test` (Node's built-in runner) covers the
+  pure helpers only — date keys (`lib/date.test.ts`), invoice payment netting
+  (`lib/invoice-payments.test.ts`) and invoice cost aggregation
+  (`lib/invoice-costs.test.ts`). Availability, capacity and ledger queries are
+  not unit-tested; CI (`.github/workflows/ci.yml`) runs typecheck, lint, test
+  and build with placeholder Supabase env vars, so it verifies compilation,
+  not behavior against a database.
+- **Business dates are Asia/Jakarta.** Netlify runs the server in UTC, so
+  `todayKey()` (and `toDateKeyInZone()`) format "today" in
+  `Asia/Jakarta`; using local getters would put invoice/ledger defaults on the
+  previous day between 00:00 and 07:00 WIB.
 - **Documentation drift is contained, not gone.** These docs were refreshed
   in Nov 2026 against the applied schema (28 tables, social-media links,
   booking throttle); `docs/DATABASE_SRUCTURE.md` still mixes design prose with

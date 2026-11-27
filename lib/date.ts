@@ -10,14 +10,36 @@
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** The business calendar's timezone — every "today" means this zone. */
+export const BUSINESS_TIME_ZONE = "Asia/Jakarta";
+
 /** Local calendar date as YYYY-MM-DD. */
 export function toDateKey(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Today's local calendar date as YYYY-MM-DD. */
+/**
+ * Calendar date of an instant in the business timezone. The server (Netlify)
+ * runs in UTC, so "today" there is still yesterday for Jakarta between
+ * 00:00 and 07:00 WIB. Date-only business values (invoice issue date, ledger
+ * default date, PO order date) must not drift like that.
+ */
+export function toDateKeyInZone(
+  date: Date,
+  timeZone: string = BUSINESS_TIME_ZONE,
+): string {
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/** Today's calendar date in the business timezone, as YYYY-MM-DD. */
 export function todayKey(): string {
-  return toDateKey(new Date());
+  return toDateKeyInZone(new Date());
 }
 
 /** Local month as YYYY-MM. */

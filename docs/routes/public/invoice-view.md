@@ -17,7 +17,12 @@
   (20261101100000_invoice_multi.sql):
   - `issued` / `paid` → `{ replaced: false, invoice, items, booking }`
     with `access_token` stripped and `amount_paid`/`balance_due`
-    **computed from the ledger** (`in` rows carrying `invoice_id`).
+    **computed from the ledger** — net of reversals (`in` minus `out`).
+    A `final` invoice counts the booking's invoice-linked payments
+    (deposit included), a `dp` invoice only its own rows
+    (`20261127130000_invoice_payments_netting.sql`). Item rows are
+    stripped of `cost_snapshot` — the internal unit cost never leaves
+    the admin (`20261127140000_invoice_cost_snapshot.sql`).
   - `void` → `{ replaced: true, invoice_number, current_token }` —
     slim payload, no amounts; `current_token` is the booking's current
     non-void invoice of the same type, when one exists.
@@ -52,8 +57,9 @@ Print-friendly centered `max-w-2xl` document on a gray page background
   (the RPC prefers the issue-time snapshots, falling back to the
   booking for invoices issued before snapshots existed).
 - **Lines table** — description, qty, `line_total` (`formatRupiah`).
-- **Totals** — subtotal, total, Dibayar (ledger-computed), bold
-  **Sisa Tagihan** (ledger-computed, floor 0).
+- **Totals** — subtotal, total, Dibayar (ledger-computed, net), bold
+  **Sisa Tagihan** (ledger-computed, floor 0). On a final invoice the
+  paid figure includes the deposit paid earlier.
 - **Bank box** — `bank_account_snapshot` ("{bank} a/n {holder} •
   {number}") snapshotted at issue.
 - **Notes** — free text, when present.

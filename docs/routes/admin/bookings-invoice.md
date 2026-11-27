@@ -28,19 +28,20 @@ Company logo + `company_name_snapshot` (fallback: live profile name), type ("Inv
 
 ## Draft (`status = 'draft'`)
 
-- **Baris Invoice** — editable rows: description, qty, unit price, line total; add/remove rows. "Tambah dari Katalog…" appends a one-qty line from the variant catalog (description `Item — Color — Size`, price `current_price`, `source_type 'item'`) or from a vendor product (price `products.price`, `source_type 'vendor'`). Prefilled at creation from the booking's items + `transport_fee`; the draft never re-syncs to later booking changes.
+- **Baris Invoice** — editable rows: description, qty, unit price, **harga pokok** (internal cost per unit, never printed), line total; add/remove rows. "Tambah dari Katalog…" appends a one-qty line from the variant catalog (description `Item — Color — Size`, price `current_price`, cost `cost_price` for consumables, `source_type 'item'`) or from a vendor product (price `products.price`, cost `vendor_price`, `source_type 'vendor'`). Prefilled at creation from the booking's items (frozen `unit_price`/`unit_cost`) + `transport_fee`; the draft never re-syncs to later booking changes.
+- Harga pokok feeds the booking's margin. It is sent as `cost_snapshot` on **Simpan Draft**; blank means unknown (counted as 0), and hand-typed lines (e.g. a vendor written as free text) need it filled for an accurate margin.
 - **Jatuh Tempo**, **Rekening Bank** (active accounts only), **Catatan**.
 - Footer shows the live subtotal; for a final invoice it also shows the booking's payments so far and the remaining balance after this invoice.
-- **Simpan Draft** — `PATCH /api/admin/invoices { action: 'save-lines', lines, due_date, notes, bank_account_id }`; disabled while any line is invalid (empty description, qty < 1, negative price).
+- **Simpan Draft** — `PATCH /api/admin/invoices { action: 'save-lines', lines, due_date, notes, bank_account_id }`; disabled while any line is invalid (empty description, qty < 1, negative price or cost).
 - **Terbitkan** — confirm dialog, then saves the current lines first (issuing freezes what is *stored*), then `PATCH { action: 'issue' }`. Disabled without at least one line and a selected bank account (tooltip says which).
 - **Hapus Draft** — confirm → `DELETE /api/admin/invoices?id=` → back to the booking detail.
 
 ## Issued / partially paid / paid
 
-- Read-only line table plus Subtotal, Total, **Dibayar** and **Sisa Tagihan**, with a note that issued invoices are permanent (void and reissue to correct).
+- Read-only line table plus Subtotal, Total, **Dibayar** and **Sisa Tagihan**, with a note that issued invoices are permanent (void and reissue to correct). Paid is the **net** ledger figure (`in` minus reversal `out`). For a **final** invoice it includes the deposit already received on the DP invoice (the row says so), because the final bill covers the whole event; a DP invoice only counts its own payments.
 - **Pembayaran & Pengiriman** (issued only): amount (max = current balance) + date → `PATCH { action: 'record-payment' }`, which writes an `in` transaction through the invoices API and returns the re-derived `paid`/`balance_due`. Fully paid shows "Invoice sudah lunas." and hides the form.
 - Public link input + **Copy** (clipboard, 2 s "Tersalin" feedback) and **Kirim via WhatsApp** — `buildWhatsAppLink(normalizePhoneToWa(booking.phone), …)` with the link prefilled.
-- **Batalkan Invoice** (void) via confirm modal → `PATCH { action: 'void' }`; the public link then shows the "replaced" notice and the type's slot on the booking detail frees up for a reissue.
+- **Batalkan Invoice** (void) via confirm modal → `PATCH { action: 'void' }`; the public link then shows the "replaced" notice and the type's slot on the booking detail frees up for a reissue. The button is disabled while the invoice has payments — reverse the payment in **Buku Kas** first, which also reopens the invoice (`status` back to `issued`), then void it.
 
 ## Navigation
 

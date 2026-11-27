@@ -36,6 +36,8 @@ export type BookingCatalogVariant = {
   color: string | null;
   size: string | null;
   current_price: number;
+  /** Internal cost per unit, used as the invoice line's cost snapshot. */
+  cost_price: number | null;
 };
 
 export type BookingCatalogItem = Item & {

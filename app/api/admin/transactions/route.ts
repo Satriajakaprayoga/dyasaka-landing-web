@@ -3,6 +3,12 @@ import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { revalidateInvoices } from '@/lib/revalidate-public';
 import { todayKey } from '@/lib/date';
+import {
+  effectivePaid,
+  netPaid,
+  statusFromPayments,
+} from '@/lib/invoice-payments';
+import type { InvoiceStatus, InvoiceType } from '@/lib/types';
 
 /**
  * Append-only money ledger (§12). No DELETE export — a mistake is
@@ -22,6 +28,60 @@ function dateOrNull(value: unknown): string | null {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>;
+
+/**
+ * Paid status is derived from the ledger, so paying back a reversal can
+ * make a settled invoice payable again (and vice versa). Recompute the
+ * status of the invoice a reversed row was attached to.
+ */
+async function syncInvoiceStatus(supabase: ServerClient, invoiceId: string) {
+  const { data: touched } = await supabase
+    .from('invoices')
+    .select('booking_id')
+    .eq('id', invoiceId)
+    .maybeSingle();
+
+  if (!touched) return;
+
+  // A final invoice's status depends on the whole booking's payments, so
+  // reversing a DP payment must reopen the final invoice too. Recompute
+  // every live invoice of this booking.
+  const [{ data: invoices }, { data: rows }] = await Promise.all([
+    supabase
+      .from('invoices')
+      .select('id, total, status, invoice_type')
+      .eq('booking_id', touched.booking_id)
+      .in('status', ['issued', 'paid']),
+    supabase
+      .from('transactions')
+      .select('invoice_id, direction, amount')
+      .eq('booking_id', touched.booking_id)
+      .not('invoice_id', 'is', null),
+  ]);
+
+  const bookingRows = rows ?? [];
+  const bookingPaid = netPaid(bookingRows);
+
+  for (const invoice of invoices ?? []) {
+    const invoiceRows = bookingRows.filter((r) => r.invoice_id === invoice.id);
+    const paid = effectivePaid(
+      invoice.invoice_type as InvoiceType,
+      netPaid(invoiceRows),
+      bookingPaid,
+    );
+    const next = statusFromPayments(
+      invoice.status as InvoiceStatus,
+      Number(invoice.total),
+      paid,
+    );
+
+    if (next !== invoice.status) {
+      await supabase.from('invoices').update({ status: next }).eq('id', invoice.id);
+    }
+  }
+}
 
 // Paginated + filtered list for the admin ledger screen (infinite
 // scroll). Query params: page, limit, month (YYYY-MM), direction
@@ -384,8 +444,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
   }
 
-  // Reversing a payment row changes the invoice's public paid figures.
+  // Reversing a payment row changes the invoice's public paid figures
+  // and can reopen a settled invoice.
   if (original.invoice_id) {
+    await syncInvoiceStatus(supabase, original.invoice_id);
     await revalidateInvoices();
   }
 

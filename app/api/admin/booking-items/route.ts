@@ -1,17 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
+import { checkRentableAvailability } from '@/lib/booking-availability';
 import type { ChecklistPhase } from '@/lib/types';
 
 type VariantInfo = {
   current_price: number;
+  cost_price: number | null;
   color: string | null;
   size: string | null;
   items: { name: string; type: string } | null;
 };
 
+type ChecklistVariant = Pick<VariantInfo, 'color' | 'size' | 'items'>;
+
 /** Same label shape the DP checklist trigger generates. */
-function buildLabel(v: VariantInfo, quantity: number) {
+function buildLabel(v: ChecklistVariant, quantity: number) {
   const parts = [v.items?.name];
   if (v.color || v.size) {
     parts.push(`(${[v.color, v.size].filter(Boolean).join(', ')})`);
@@ -55,7 +59,7 @@ export async function POST(req: NextRequest) {
 
   const { data: variant } = await supabase
     .from('item_variants')
-    .select('current_price, color, size, items(name, type)')
+    .select('current_price, cost_price, color, size, items(name, type)')
     .eq('id', item_variant_id)
     .single();
 
@@ -73,9 +77,22 @@ export async function POST(req: NextRequest) {
   // included variants — the admin may still override it.
   const { data: bookingRow } = await supabase
     .from('bookings')
-    .select('product_id')
+    .select('product_id, event_date, dp_received_at')
     .eq('id', booking_id)
     .maybeSingle();
+
+  // Server-side stock guard: the panel's warning is client-side only, so
+  // the API must refuse to reserve more rentable units than exist on the
+  // event date.
+  const availability = await checkRentableAvailability(supabase, {
+    bookingId: booking_id,
+    eventDate: bookingRow?.event_date ?? null,
+    variantId: item_variant_id,
+    requested: qty,
+  });
+  if (!availability.ok) {
+    return NextResponse.json({ error: availability.message }, { status: 409 });
+  }
 
   let isIncluded = false;
   if (bookingRow?.product_id) {
@@ -97,6 +114,9 @@ export async function POST(req: NextRequest) {
       is_included: isIncluded,
       unit_price:
         unit_price != null && unit_price !== '' ? Number(unit_price) : v.current_price,
+      // Frozen at booking time like unit_price; only consumables have a
+      // per-event cost (rentables are assets).
+      unit_cost: isRentable ? null : (v.cost_price ?? 0),
       rental_status: isRentable ? 'reserved' : null,
     })
     .select()
@@ -160,6 +180,53 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: apiErrorMessage(catchUpError) }, { status: 500 });
       }
     }
+  } else if (bookingRow?.dp_received_at) {
+    // DP was received while the booking had no items, so the trigger
+    // generated nothing (and the exactly-once guard then keeps it quiet).
+    // Seed the whole checklist now, in the trigger's shape.
+    const { data: allRows } = await supabase
+      .from('booking_items')
+      .select('id, quantity, item_variants(color, size, items(name, type))')
+      .eq('booking_id', booking_id)
+      .order('id');
+
+    const rows = (allRows ?? []) as unknown as {
+      id: string;
+      quantity: number;
+      item_variants: ChecklistVariant | null;
+    }[];
+
+    const seeded = rows.flatMap((row, index) => {
+      if (!row.item_variants) return [];
+      const isRentable = row.item_variants.items?.type === 'rentable';
+      const base = (index + 1) * 10;
+      const label = buildLabel(row.item_variants, row.quantity);
+      const phases: { phase: ChecklistPhase; offset: number }[] = [
+        { phase: 'stock_check', offset: 0 },
+        { phase: 'pickup', offset: 1 },
+        ...(isRentable
+          ? [{ phase: 'return' as ChecklistPhase, offset: 2 }]
+          : []),
+      ];
+      return phases.map((p) => ({
+        booking_id,
+        booking_item_id: row.id,
+        phase: p.phase,
+        label,
+        status: 'pending',
+        sort_order: base + p.offset,
+      }));
+    });
+
+    if (seeded.length > 0) {
+      const { error: seedError } = await supabase
+        .from('checklist_items')
+        .insert(seeded);
+
+      if (seedError) {
+        return NextResponse.json({ error: apiErrorMessage(seedError) }, { status: 500 });
+      }
+    }
   }
 
   return NextResponse.json({ booking_item: inserted }, { status: 201 });
@@ -195,6 +262,32 @@ export async function PATCH(req: NextRequest) {
         { status: 400 },
       );
     }
+    // Raising a quantity must respect the same stock guard as adding a row.
+    const { data: row } = await supabase
+      .from('booking_items')
+      .select('item_variant_id, booking_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (row) {
+      const { data: bookingRow } = await supabase
+        .from('bookings')
+        .select('event_date')
+        .eq('id', row.booking_id)
+        .maybeSingle();
+
+      const availability = await checkRentableAvailability(supabase, {
+        bookingId: row.booking_id,
+        eventDate: bookingRow?.event_date ?? null,
+        variantId: row.item_variant_id,
+        requested: qty,
+        excludeItemId: id,
+      });
+      if (!availability.ok) {
+        return NextResponse.json({ error: availability.message }, { status: 409 });
+      }
+    }
+
     patch.quantity = qty;
   }
   if (unit_price !== undefined) {

@@ -66,6 +66,14 @@ directly by the app.
 - `max_capacity`
 - `booked_count`
 
+Since `20261127150000_booking_capacity_guard.sql` the limit is **enforced**,
+not just displayed: a `BEFORE INSERT/UPDATE` trigger
+(`bookings_enforce_capacity`) refuses a new booking — admin or public — when
+the confirmed bookings on that date already fill `max_capacity`. `done` and
+`cancelled` never consume capacity, and edits that leave `event_date`/`status`
+unchanged are not re-validated. The error text is surfaced by the booking
+forms (`'Tanggal … sudah penuh (kapasitas …)'`).
+
 ### `products`
 
 A sellable "package" — e.g. "Birthday Deluxe". A product is a bundle of items,
@@ -302,7 +310,10 @@ affecting the original product recipe.
 - `unit_cost` — nullable snapshot of `item_variants.cost_price` taken when this
   row is created, same freeze-at-creation pattern as `unit_price`. Only
   meaningful for consumable items, whose material cost is consumed by the
-  event. Rentable items are assets and carry no per-event material cost
+  event. Rentable items are assets and carry no per-event material cost.
+  Written by the booking seed and by `POST /api/admin/booking-items`; rows
+  created before the field was written were backfilled from `cost_price`
+  (NULL stays NULL when the catalog has no cost)
 - `rental_status` — nullable; only used when the linked variant's item is
   `rentable`. One of: `reserved`, `checked_out`, `returned`
 - `checked_out_at` — nullable timestamp
@@ -338,8 +349,17 @@ Note: `bookings.status` (`pending`/`confirmed`/`done`/`cancelled`) and
 
 A 3-phase operational checklist, generated automatically the moment
 `dp_received_at` is set on a booking (not at initial booking creation — no
-prep work starts until the deposit is in). Rows are seeded from that
+prep work starts until the deposit is in). Recording a payment against the
+`dp` invoice stamps `dp_received_at` when it is still null, so the money path
+itself starts prep work; the admin can also mark it by hand. Rows are seeded from that
 booking's `booking_items`.
+
+If the deposit arrives while the booking still has no items, the trigger
+seeds nothing (and its exactly-once guard keeps it quiet).
+`POST /api/admin/booking-items` then seeds the **whole** checklist for every
+item when the booking already has `dp_received_at` and no checklist rows —
+so a late first item gets the same rows the trigger would have produced. When
+rows already exist, it only appends rows for the new item.
 
 Phases and their behavior:
 
@@ -492,8 +512,9 @@ live from bookings, items, or company settings. This is the same "freeze the
 price" principle as `booking_items.unit_price`. A booking can have several
 invoices over its life — first a deposit (`dp`) invoice, later a `final`
 invoice (see the decision below). Paid amount and balance due are **not
-stored columns**: they are calculated from the ledger's `in` transactions
-linked to the invoice (see "Link to the money ledger" below).
+stored columns**: they are calculated from the ledger's transactions linked
+to the invoice — net of reversals, and booking-wide for a `final` invoice
+(see "Link to the money ledger" below).
 
 ### `invoices`
 
@@ -505,11 +526,12 @@ linked to the invoice (see "Link to the money ledger" below).
 - `invoice_number` — unique, human-readable
 - `access_token` — unique, long and unguessable; this is what the customer's
   link contains, never the booking id or invoice id
-- `status` — one of: `draft`, `issued`, `partially_paid`, `paid`, `void`
-  (`partially_paid` added by `20261024090000_invoice_partially_paid.sql`).
-  Draft is editable and never visible to customers; issued is frozen;
-  `partially_paid` / `paid` follow from the ledger payments (below); void is
-  the correction path
+- `status` — one of: `draft`, `issued`, `paid`, `void` (`partially_paid`
+  existed briefly and was removed by `20261101100000_invoice_multi.sql`).
+  Draft is editable and never visible to customers; issued is frozen and
+  shows the live balance; `paid` is derived from the ledger (below) and can
+  step back to `issued` when a payment is reversed; void is the correction
+  path
 - `issue_date`
 - `due_date` — nullable
 - `subtotal`
@@ -540,6 +562,11 @@ the transport fee, or be typed freely by the admin.
 - `unit_price`
 - `line_total` — GENERATED ALWAYS AS (`quantity` * `unit_price`) STORED
 - `source_type` — one of: `item`, `vendor`, `transport`, `custom`
+- `cost_snapshot` — nullable internal cost per unit for event margin
+  (`>= 0`). Filled from `booking_items.unit_cost` / `cost_price` for
+  consumables, `products.vendor_price` for vendor lines, and editable by
+  the admin on free-text lines. Never printed and stripped from the public
+  invoice RPC payload
 - `sort_order`
 
 ### Customer access rules
@@ -571,31 +598,37 @@ later status.
   customer details are copied in at issue. Later changes to prices, items,
   customer details or company settings never alter an issued invoice. To
   correct one, void it and create a new invoice of the same type.
-- Paid amount and balance due are calculated from the ledger, not stored on
-  the invoice, so an issued invoice stays frozen while payments change.
+- Paid amount and balance due are calculated from the ledger (netted), not
+  stored on the invoice, so an issued invoice stays frozen while payments
+  change. A final invoice's balance subtracts the deposit already paid.
 - Draft lines are prefilled from the booking's items plus the transport fee;
   vendor lines are typed by the admin when needed, and drafts never
   auto-resync when the booking changes afterwards.
 - PDFs come from the browser print dialog, not a PDF library.
-- **Open decision:** whether the deposit is a fixed percentage of the total or
-  typed freely each time.
+- The deposit amount is typed freely in the DP dialog (no fixed percentage).
 
 ### Link to the money ledger (added with section 12)
 
 Customer payments are recorded in the ledger as `in` transactions with
-`invoice_id` (and `booking_id`) set. The invoice's paid amount and balance due
-are **calculated from those rows** — the same pattern as `stock_quantity` and
-`stock_movements`. The code path that records a payment writes the ledger row
-and re-derives the invoice's payment state in one step, so the two cannot
-drift. No separate invoice payments table exists.
+`invoice_id` (and `booking_id`) set; a reversal is an `out` row carrying the
+same links. The invoice's paid amount and balance due are **calculated from
+those rows, netted** (`in` − `out`) — the same pattern as `stock_quantity`
+and `stock_movements`. A `dp` invoice only counts its own rows; a `final`
+invoice counts every invoice-linked payment of the booking, deposit included,
+because it bills the whole event
+(`20261127130000_invoice_payments_netting.sql`). The code paths that record or
+reverse a payment re-derive the invoice's payment state in the same request
+(`lib/invoice-payments.ts`), so the two cannot drift. No separate invoice
+payments table exists.
 
 When the customer adds items after the deposit, the admin voids the final
 invoice and issues a new one; the total comes from the current booking lines
 and the balance due follows from the payments already received.
 
-**Open decision:** the rule that `paid` invoices accept no payment reversal.
-With the ledger, a wrong payment could be fixed by a reversing row; allowing
-that would mean letting a `paid` invoice step back to `issued`.
+- Reversing a payment is allowed and the invoice steps back to `issued` when
+the net paid falls below the total (and forward to `paid` again once it
+covers it). Voiding is refused while an invoice has net payments — reverse
+first, then void.
 
 ---
 
@@ -824,10 +857,15 @@ Rules:
     `staff_id`.
   - Other event costs (gasoline, parking, repairs): `out` transactions with
     the booking's `booking_id`.
-- **Direct costs, expected (before the event):** materials as above, plus
-  `products.vendor_price` when the booking's product has a vendor (section 5;
-  the product's margin is `price` minus `vendor_price`), plus `planned_pay` of
-  non-cancelled `booking_staff`.
+- **Direct costs, expected (before the event):** taken from the live final
+  invoice's lines when every `item` line carries `cost_snapshot` — item
+  lines are materials, vendor lines are vendor cost, and `custom` /
+  `transport` lines are other event costs. Before that, or for invoices
+  issued before cost snapshots existed, materials fall back to consumable
+  `booking_items` (`unit_cost` → `cost_price`). In both cases the package
+  adds `products.vendor_price` when the booking's product has a vendor
+  (section 5; product margin is `price` minus `vendor_price`), plus
+  `planned_pay` of non-cancelled `booking_staff`.
 - **Margin** is revenue minus direct costs. The report shows expected and
   actual side by side.
 - **Avoiding double counting:** transactions that carry a `purchase_order_id`
@@ -924,9 +962,10 @@ Rules:
 - `product_items` is a reusable template and must not be modified by
   individual booking customizations; `booking_items` is the editable,
   per-booking copy.
-- The existing `date_capacity` table and its trigger-based recalculation stay
-  unchanged — it remains a separate, business-wide daily capacity check that
-  sits alongside (not replacing) per-item rentable availability.
+- `date_capacity` remains a separate, business-wide daily capacity check that
+  sits alongside (not replacing) per-item rentable availability. Its count is
+  trigger-derived and, since `20261127150000`, the limit is enforced on insert
+  and on event-date/status changes.
 - Vendors are admin-only data: no anon RLS policy, and invoice lines
   expose only the description, never the vendor. Items (inventory) carry no
   vendor link — the vendor relation lives on products (`products.vendor_id`

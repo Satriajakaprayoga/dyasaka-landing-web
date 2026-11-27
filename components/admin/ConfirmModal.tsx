@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { btnSecondary, formatDate } from "./ui";
+import { btnPrimary, btnSecondary, formatDate } from "./ui";
 import { XIcon } from "./icons";
 
 type Props = {
@@ -14,6 +14,8 @@ type Props = {
   confirmLabel?: string;
   /** Busy-state text on the confirm button (defaults to "Menghapus…"). */
   busyLabel?: string;
+  /** "danger" (default) is the delete look; "primary" for non-destructive dialogs. */
+  tone?: "danger" | "primary";
   busy?: boolean;
   /** Disables the confirm button (e.g. RESTRICT blockers found). */
   disabled?: boolean;
@@ -30,6 +32,7 @@ export default function ConfirmModal({
   children,
   confirmLabel = "Hapus",
   busyLabel = "Menghapus…",
+  tone = "danger",
   busy = false,
   disabled = false,
   onConfirm,
@@ -100,8 +103,12 @@ export default function ConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={busy || disabled}
-            title={disabled ? "Tidak dapat dihapus" : undefined}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            title={disabled ? "Tidak dapat dilanjutkan" : undefined}
+            className={
+              tone === "primary"
+                ? btnPrimary
+                : "inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            }
           >
             {busy ? busyLabel : confirmLabel}
           </button>

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InvoiceStatus, InvoiceType, ProjectStatus } from "@/lib/types";
-import { btnPrimary, btnSecondary, inputClass } from "./ui";
+import { btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
+import ConfirmModal from "./ConfirmModal";
 
 const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
   { value: "not_started", label: "Belum Mulai" },
@@ -36,6 +37,11 @@ export default function BookingDetailActions({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // DP invoices need a typed amount (the API stores it as the single
+  // line), so the button opens a small form instead of creating blind.
+  const [dpOpen, setDpOpen] = useState(false);
+  const [dpAmount, setDpAmount] = useState("");
+  const [dpNote, setDpNote] = useState("");
 
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
@@ -62,7 +68,10 @@ export default function BookingDetailActions({
     }
   }
 
-  async function createInvoice(invoiceType: InvoiceType) {
+  async function createInvoice(
+    invoiceType: InvoiceType,
+    extra: Record<string, unknown> = {},
+  ) {
     setBusy(true);
     setError(null);
 
@@ -70,7 +79,11 @@ export default function BookingDetailActions({
       const res = await fetch("/api/admin/invoices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ booking_id: bookingId, invoice_type: invoiceType }),
+        body: JSON.stringify({
+          booking_id: bookingId,
+          invoice_type: invoiceType,
+          ...extra,
+        }),
       });
 
       if (!res.ok) {
@@ -86,6 +99,25 @@ export default function BookingDetailActions({
     } finally {
       setBusy(false);
     }
+  }
+
+  function openDpInvoice() {
+    setDpAmount("");
+    setDpNote("");
+    setError(null);
+    setDpOpen(true);
+  }
+
+  async function submitDpInvoice() {
+    const amount = Number(dpAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("Nominal DP harus lebih besar dari 0.");
+      return;
+    }
+    await createInvoice("dp", {
+      amount,
+      ...(dpNote.trim() ? { description: dpNote.trim() } : {}),
+    });
   }
 
   function markDpReceived() {
@@ -158,7 +190,7 @@ export default function BookingDetailActions({
       ) : (
         <button
           type="button"
-          onClick={() => createInvoice("dp")}
+          onClick={openDpInvoice}
           disabled={busy}
           className={btnSecondary}
           title={
@@ -188,6 +220,60 @@ export default function BookingDetailActions({
           {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
         </button>
       )}
+
+      <ConfirmModal
+        open={dpOpen}
+        title="Buat Invoice DP"
+        description="Nominal DP disimpan sebagai satu baris tagihan. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
+        confirmLabel="Buat Invoice DP"
+        busyLabel="Membuat…"
+        tone="primary"
+        busy={busy}
+        disabled={!Number.isFinite(Number(dpAmount)) || Number(dpAmount) <= 0}
+        onConfirm={() => {
+          void submitDpInvoice();
+        }}
+        onClose={() => {
+          if (!busy) setDpOpen(false);
+        }}
+      >
+        <div className="space-y-3">
+          {error && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <div>
+            <label htmlFor="dp-amount" className={labelClass}>
+              Nominal DP (Rp)
+            </label>
+            <input
+              id="dp-amount"
+              type="number"
+              min={1}
+              step={1}
+              value={dpAmount}
+              onChange={(e) => setDpAmount(e.target.value)}
+              placeholder="mis. 500000"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="dp-note" className={labelClass}>
+              Keterangan (opsional)
+            </label>
+            <input
+              id="dp-note"
+              type="text"
+              maxLength={200}
+              value={dpNote}
+              onChange={(e) => setDpNote(e.target.value)}
+              placeholder="Deposit (DP)"
+              className={inputClass}
+            />
+          </div>
+        </div>
+      </ConfirmModal>
     </div>
   );
 }

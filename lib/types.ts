@@ -264,6 +264,8 @@ export type InvoiceItem = {
   unit_price: number;
   line_total: number;
   source_type: InvoiceLineSource;
+  /** Internal cost per unit (margin only; never printed or exposed publicly). */
+  cost_snapshot: number | null;
   sort_order: number;
 };
 
