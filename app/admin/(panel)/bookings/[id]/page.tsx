@@ -25,6 +25,7 @@ import {
   formatRupiah,
 } from "@/components/admin/ui";
 import { BookingPanelsSkeleton } from "@/components/admin/skeletons";
+import { summarizeInvoiceCosts } from "@/lib/invoice-costs";
 
 type BookingWithProduct = Booking & {
   products: Pick<Product, "name" | "price" | "vendor_price"> | null;
@@ -128,6 +129,14 @@ export default async function BookingDetailPage(props: {
             </dt>
             <dd className="mt-0.5 text-sm text-gray-900">
               {b.transport_fee != null ? formatRupiah(b.transport_fee) : "—"}
+              {(b.transport_fuel_cost != null ||
+                b.transport_toll_cost != null) && (
+                <span className="mt-0.5 block text-xs text-gray-400">
+                  Trip: bensin{" "}
+                  {formatRupiah(b.transport_fuel_cost ?? 0)} · toll{" "}
+                  {formatRupiah(b.transport_toll_cost ?? 0)}
+                </span>
+              )}
             </dd>
           </div>
           <div className="sm:col-span-2">
@@ -171,6 +180,8 @@ export default async function BookingDetailPage(props: {
           eventDate={b.event_date}
           dpReceivedAt={b.dp_received_at}
           transportFee={b.transport_fee}
+          transportFuelCost={b.transport_fuel_cost}
+          transportTollCost={b.transport_toll_cost}
           productId={b.product_id ?? null}
           productPrice={b.products?.price ?? null}
           productVendorPrice={b.products?.vendor_price ?? null}
@@ -186,6 +197,8 @@ async function BookingPanelsSection({
   eventDate,
   dpReceivedAt,
   transportFee,
+  transportFuelCost,
+  transportTollCost,
   productId,
   productPrice,
   productVendorPrice,
@@ -195,6 +208,8 @@ async function BookingPanelsSection({
   eventDate: string;
   dpReceivedAt: string | null;
   transportFee: number | null;
+  transportFuelCost: number | null;
+  transportTollCost: number | null;
   productId: string | null;
   productPrice: number | null;
   productVendorPrice: number | null;
@@ -251,12 +266,17 @@ async function BookingPanelsSection({
       .order("sort_order"),
     supabase
       .from("transactions")
-      .select("direction, amount, purchase_order_id, booking_staff_id")
+      .select(
+        "direction, amount, purchase_order_id, booking_staff_id, reverses_transaction_id",
+      )
       .eq("booking_id", bookingId),
     // Expected revenue prefers the live final invoice's frozen total.
+    // Its lines carry the cost snapshots the margin uses (materials,
+    // vendor extras, hand-typed costs) — including lines with no
+    // booking_item at all.
     supabase
       .from("invoices")
-      .select("total")
+      .select("total, invoice_items(source_type, quantity, cost_snapshot)")
       .eq("booking_id", bookingId)
       .eq("invoice_type", "final")
       .in("status", ["issued", "paid"])
@@ -300,15 +320,17 @@ async function BookingPanelsSection({
     }
   }
 
-  // Actual helper pay, read from the ledger — never typed by hand.
+  // Actual helper pay, read from the ledger — never typed by hand. A
+  // reversal copies `booking_staff_id`, so `in` rows net it back down.
   const paidByAssignment: Record<string, number> = {};
   let helpersActual = 0;
   for (const t of txRows) {
-    if (t.direction === "out" && t.booking_staff_id) {
-      paidByAssignment[t.booking_staff_id] =
-        (paidByAssignment[t.booking_staff_id] ?? 0) + Number(t.amount);
-      helpersActual += Number(t.amount);
-    }
+    if (!t.booking_staff_id) continue;
+    const signed =
+      t.direction === "out" ? Number(t.amount) : -Number(t.amount);
+    paidByAssignment[t.booking_staff_id] =
+      (paidByAssignment[t.booking_staff_id] ?? 0) + signed;
+    helpersActual += signed;
   }
 
   // Double-booking warning: the same person, same date, another
@@ -360,33 +382,131 @@ async function BookingPanelsSection({
       ? Number(finalInvoiceRes.data.total)
       : bookingTotal;
 
-  const materialsExpected = items
-    .filter((it) => it.item_variants?.items?.type === "consumable")
-    .reduce(
-      (s, it) =>
-        s +
-        it.quantity *
-          Number(it.unit_cost ?? it.item_variants?.cost_price ?? 0),
-      0,
-    );
-  const vendorExpected = productVendorPrice ?? 0;
+  // Once the final invoice is live, its lines ARE the plan: they cover
+  // booking items plus anything typed while drafting. Before that, fall
+  // back to the frozen booking snapshot. The package's vendor price is
+  // counted at booking level, so its invoice line carries no cost.
+  const invoiceLines =
+    (finalInvoiceRes.data?.invoice_items as
+      | { source_type: string; quantity: number; cost_snapshot: number | null }[]
+      | null) ?? [];
+  const invoiceCosts = summarizeInvoiceCosts(invoiceLines);
+  const hasFinalInvoice = finalInvoiceRes.data != null;
+  // Invoices issued before cost snapshots existed carry NULL costs. Only
+  // trust the invoice's material cost when every item line has one;
+  // otherwise keep the booking snapshot (old behaviour) instead of
+  // silently dropping known costs.
+  const invoiceMaterialsKnown =
+    hasFinalInvoice &&
+    invoiceLines
+      .filter((l) => l.source_type === "item")
+      .every((l) => l.cost_snapshot != null);
+
+  const materialsExpected = invoiceMaterialsKnown
+    ? invoiceCosts.materials
+    : items
+        .filter((it) => it.item_variants?.items?.type === "consumable")
+        .reduce(
+          (s, it) =>
+            s +
+            it.quantity *
+              Number(it.unit_cost ?? it.item_variants?.cost_price ?? 0),
+          0,
+        );
+  // Consumable rows whose cost was never filled in (no frozen unit_cost
+  // and no catalog cost_price). Their material cost reads as 0, so the
+  // panel says so instead of quietly overstating the margin.
+  const unknownMaterialRows = items.filter(
+    (it) =>
+      it.item_variants?.items?.type === "consumable" &&
+      it.unit_cost == null &&
+      it.item_variants?.cost_price == null,
+  ).length;
+  const vendorExpected = (productVendorPrice ?? 0) + invoiceCosts.vendor;
+  // The trip costs fuel + toll/parking. A cost typed on the invoice's
+  // transport line wins (an admin may override it there); otherwise the
+  // booking's own fuel/toll figures. The transport CHARGE (transport_fee)
+  // is revenue and is already part of the expected total.
+  const transportPlan =
+    Number(transportFuelCost ?? 0) + Number(transportTollCost ?? 0);
+  const transportLines = invoiceLines.filter(
+    (l) => l.source_type === "transport",
+  );
+  const invoiceTransportCost = transportLines.reduce(
+    (s, l) => s + Number(l.quantity ?? 0) * Number(l.cost_snapshot ?? 0),
+    0,
+  );
+  const transportCostKnown =
+    transportLines.length > 0 &&
+    transportLines.every((l) => l.cost_snapshot != null);
+  const transportExpected = transportCostKnown
+    ? invoiceTransportCost
+    : transportPlan;
+  // Hand-typed (custom) lines carry a cost only when the admin filled it
+  // in; transport is shown on its own row above. Subtract only when the
+  // invoice transport cost was actually used, so a partial NULL never
+  // silently drops a typed cost.
+  const otherExpected =
+    invoiceCosts.other - (transportCostKnown ? invoiceTransportCost : 0);
   const helpersExpected = assignments
     .filter((a) => a.status !== "cancelled")
     .reduce((s, a) => s + Number(a.planned_pay), 0);
-  const expectedCosts = materialsExpected + vendorExpected + helpersExpected;
+  const expectedCosts =
+    materialsExpected +
+    vendorExpected +
+    transportExpected +
+    otherExpected +
+    helpersExpected;
 
-  const actualRevenue = txRows
-    .filter((t) => t.direction === "in")
+  // Reversals carry `reverses_transaction_id` and flip the direction:
+  // refunding a payment is an `out` row (reduces revenue, not a cost),
+  // reversing an expense is an `in` row (reduces that cost). Without
+  // this, a corrected payment inflated revenue AND added a fake cost.
+  const reversalsIn = txRows
+    .filter((t) => t.direction === "in" && t.reverses_transaction_id)
     .reduce((s, t) => s + Number(t.amount), 0);
-  const otherActual = txRows
-    .filter((t) => t.direction === "out" && t.purchase_order_id == null && !t.booking_staff_id)
+  const reversalsOut = txRows
+    .filter((t) => t.direction === "out" && t.reverses_transaction_id)
     .reduce((s, t) => s + Number(t.amount), 0);
+  // Reversed expenses net against "biaya lain" — helper/PO reversals are
+  // already handled by their own rows above.
+  const reversalsInOther = txRows
+    .filter(
+      (t) =>
+        t.direction === "in" &&
+        t.reverses_transaction_id &&
+        !t.booking_staff_id &&
+        t.purchase_order_id == null,
+    )
+    .reduce((s, t) => s + Number(t.amount), 0);
+
+  const actualRevenue =
+    txRows
+      .filter((t) => t.direction === "in")
+      .reduce((s, t) => s + Number(t.amount), 0) -
+    reversalsIn -
+    reversalsOut;
+  const otherActual =
+    txRows
+      .filter(
+        (t) =>
+          t.direction === "out" &&
+          t.purchase_order_id == null &&
+          !t.booking_staff_id &&
+          !t.reverses_transaction_id,
+      )
+      .reduce((s, t) => s + Number(t.amount), 0) - reversalsInOther;
   // Actual margin subtracts every known cost of the event: cash paid
   // out (helpers, misc ledger rows) plus the frozen material cost and
   // vendor price — materials/vendor have no ledger actuals, the
   // snapshot IS their cost.
   const actualCosts =
-    helpersActual + otherActual + materialsExpected + vendorExpected;
+    helpersActual +
+    otherActual +
+    materialsExpected +
+    vendorExpected +
+    transportExpected +
+    otherExpected;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -417,12 +537,15 @@ async function BookingPanelsSection({
         actualRevenue={actualRevenue}
         materialsExpected={materialsExpected}
         vendorExpected={vendorExpected}
+        transportExpected={transportExpected}
+        unknownMaterialRows={unknownMaterialRows}
+        otherExpected={otherExpected}
         helpersExpected={helpersExpected}
         helpersActual={helpersActual}
         otherActual={otherActual}
         expectedCosts={expectedCosts}
         actualCosts={actualCosts}
-        hasFinalInvoice={finalInvoiceRes.data != null}
+        hasFinalInvoice={hasFinalInvoice}
       />
     </div>
   );
@@ -433,6 +556,9 @@ function BookingMarginPanel({
   actualRevenue,
   materialsExpected,
   vendorExpected,
+  transportExpected,
+  unknownMaterialRows,
+  otherExpected,
   helpersExpected,
   helpersActual,
   otherActual,
@@ -444,6 +570,9 @@ function BookingMarginPanel({
   actualRevenue: number;
   materialsExpected: number;
   vendorExpected: number;
+  transportExpected: number;
+  unknownMaterialRows: number;
+  otherExpected: number;
   helpersExpected: number;
   helpersActual: number;
   otherActual: number;
@@ -504,13 +633,25 @@ function BookingMarginPanel({
             <td className="px-4 py-2 text-right">{money(vendorExpected)}</td>
           </tr>
           <tr>
+            <td className="px-4 py-2 text-gray-700">
+              Transport (bensin + toll)
+              <span className="block text-xs text-gray-400">
+                biaya kendaraan, bukan yang ditagih
+              </span>
+            </td>
+            <td className="px-4 py-2 text-right">{money(transportExpected)}</td>
+            <td className="px-4 py-2 text-right">{money(transportExpected)}</td>
+          </tr>
+          <tr>
             <td className="px-4 py-2 text-gray-700">Helper / staff</td>
             <td className="px-4 py-2 text-right">{money(helpersExpected)}</td>
             <td className="px-4 py-2 text-right">{money(helpersActual)}</td>
           </tr>
           <tr>
             <td className="px-4 py-2 text-gray-700">Biaya lain terkait</td>
-            <td className="px-4 py-2 text-right text-gray-300">—</td>
+            <td className="px-4 py-2 text-right">
+              {otherExpected > 0 ? money(otherExpected) : "—"}
+            </td>
             <td className="px-4 py-2 text-right">{money(otherActual)}</td>
           </tr>
           <tr>
@@ -539,10 +680,18 @@ function BookingMarginPanel({
           </tr>
         </tfoot>
       </table>
+      {unknownMaterialRows > 0 && (
+        <p className="border-t border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-700">
+          {unknownMaterialRows} baris bahan belum punya harga pokok, jadi
+          biayanya dihitung Rp 0. Isi harga pokok di varian item agar margin
+          akurat.
+        </p>
+      )}
       <p className="border-t border-gray-100 px-4 py-3 text-xs text-gray-400">
         Pembelian barang via PO hanya dihitung di arus kas, tidak di margin —
-        biaya bahan sudah masuk lewat harga pokok. Kolom aktual juga
-        mengurangi bahan &amp; vendor pada nilai yang diketahui (snapshot).
+        biaya bahan sudah masuk lewat harga pokok baris invoice. Kolom aktual
+        juga mengurangi bahan, vendor &amp; transport pada nilai yang diketahui
+        (snapshot), jadi jangan catat biaya yang sama dua kali di Buku Kas.
         Gaji tetap tidak dihitung kecuali ditautkan ke booking ini.
       </p>
     </Card>

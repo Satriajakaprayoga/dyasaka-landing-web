@@ -90,6 +90,8 @@ function VariantForm({
     sku: initial?.sku ?? "",
     stock_quantity: initial ? String(initial.stock_quantity) : "0",
     current_price: initial ? String(initial.current_price) : "",
+    cost_price:
+      initial?.cost_price != null ? String(initial.cost_price) : "",
     reorder_point:
       initial?.reorder_point != null ? String(initial.reorder_point) : "",
   });
@@ -108,6 +110,7 @@ function VariantForm({
           size: form.size,
           sku: form.sku,
           current_price: Number(form.current_price),
+          cost_price: form.cost_price === "" ? null : Number(form.cost_price),
           reorder_point: form.reorder_point ? Number(form.reorder_point) : null,
         });
       }}
@@ -161,6 +164,20 @@ function VariantForm({
               Perubahan harga dicatat ke riwayat harga.
             </p>
           )}
+        </div>
+        <div>
+          <label htmlFor="harga-pokok-rp" className={labelClass}>Harga Pokok (Rp, opsional)</label>
+          <input
+            type="number"
+            min={0}
+            value={form.cost_price}
+            onChange={(e) => update("cost_price", e.target.value)}
+            className={inputClass}
+           id="harga-pokok-rp" />
+          <p className="mt-1 text-xs text-gray-400">
+            Biaya beli per unit, dipakai menghitung margin bahan. Tidak
+            tampil ke pelanggan.
+          </p>
         </div>
         <div>
           <label htmlFor="reorder-point-opsional" className={labelClass}>Reorder Point (opsional)</label>

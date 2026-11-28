@@ -36,6 +36,7 @@ const navItems = [
   { href: "/admin/plans", label: "Rencana", icon: ClipboardIcon },
   { href: "/admin/orders", label: "Pembelian", icon: CartIcon },
   { href: "/admin/staff", label: "Staff", icon: UserIcon },
+  { href: "/admin/social-media-types", label: "Tipe Sosial Media", icon: ExternalLinkIcon },
   { href: "/admin/settings", label: "Pengaturan", icon: SettingsIcon },
 ];
 

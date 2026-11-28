@@ -32,7 +32,7 @@ type BookingRef = Pick<Booking, "id" | "customer_name" | "phone" | "event_date">
 // Active product tagged with a vendor — feeds the picker's Vendor group.
 export type VendorProductRef = Pick<
   Product,
-  "id" | "name" | "price" | "vendor_id"
+  "id" | "name" | "price" | "vendor_price" | "vendor_id"
 > & { vendors: Pick<Vendor, "name"> };
 
 function variantTitle(
@@ -48,6 +48,8 @@ type EditableLine = {
   description: string;
   quantity: string;
   unit_price: string;
+  // Internal cost per unit (margin only). "" = unknown; never printed.
+  cost_snapshot: string;
   source_type: InvoiceLineSource;
 };
 
@@ -56,6 +58,7 @@ function toEditableLines(items: InvoiceItem[]): EditableLine[] {
     description: i.description,
     quantity: String(i.quantity),
     unit_price: String(i.unit_price),
+    cost_snapshot: i.cost_snapshot == null ? "" : String(i.cost_snapshot),
     source_type: i.source_type,
   }));
 }
@@ -69,9 +72,9 @@ type Props = {
   vendorProducts: VendorProductRef[];
   companyName: string | null;
   logoUrl: string | null;
-  /** Ledger-derived: Σ `in` transactions carrying this invoice. */
+  /** Ledger-derived net of this invoice: `in` − reversal `out`. */
   initialPaid: number;
-  /** Ledger-derived: Σ `in` transactions for the whole booking (DP etc). */
+  /** Ledger-derived net of the booking's invoice payments (DP etc). */
   bookingPaid: number;
 };
 
@@ -92,8 +95,12 @@ export default function InvoiceManager({
   const [invoice, setInvoice] = useState(initialInvoice);
   const [items, setItems] = useState(initialItems);
   // Paid/balance are calculated from the ledger — never stored on the
-  // invoice — so the manager carries them as plain state.
-  const [paid, setPaid] = useState(initialPaid);
+  // invoice — so the manager carries them as plain state. A final invoice
+  // bills the whole event, so the deposit already paid on the DP invoice
+  // counts against it; a DP invoice only sees its own payments.
+  const [paid, setPaid] = useState(
+    initialInvoice.invoice_type === "final" ? bookingPaid : initialPaid,
+  );
 
   const [lines, setLines] = useState<EditableLine[]>(() =>
     toEditableLines(initialItems),
@@ -136,6 +143,8 @@ export default function InvoiceManager({
         description: l.description.trim(),
         quantity: Number(l.quantity),
         unit_price: Number(l.unit_price),
+        cost_snapshot:
+          l.cost_snapshot.trim() === "" ? null : Number(l.cost_snapshot),
         source_type: l.source_type,
       })),
     [lines],
@@ -148,7 +157,9 @@ export default function InvoiceManager({
       !Number.isInteger(l.quantity) ||
       l.quantity <= 0 ||
       !Number.isFinite(l.unit_price) ||
-      l.unit_price < 0,
+      l.unit_price < 0 ||
+      (l.cost_snapshot != null &&
+        (!Number.isFinite(l.cost_snapshot) || l.cost_snapshot < 0)),
   );
 
   const subtotal = items.reduce((s, i) => s + Number(i.line_total), 0);
@@ -166,6 +177,7 @@ export default function InvoiceManager({
         description: "",
         quantity: "1",
         unit_price: "0",
+        cost_snapshot: "",
         source_type: "custom" as const,
       },
     ]);
@@ -234,6 +246,7 @@ export default function InvoiceManager({
           description: vendorProduct.name,
           quantity: "1",
           unit_price: String(vendorProduct.price),
+          cost_snapshot: String(vendorProduct.vendor_price ?? 0),
           source_type: "vendor" as const,
         },
       ]);
@@ -251,6 +264,10 @@ export default function InvoiceManager({
         ),
         quantity: "1",
         unit_price: String(found.variant.current_price),
+        cost_snapshot:
+          found.item.type === "consumable"
+            ? String(found.variant.cost_price ?? 0)
+            : "0",
         source_type: "item" as const,
       },
     ]);
@@ -426,6 +443,14 @@ export default function InvoiceManager({
             Baris Invoice
           </h2>
 
+          <div className="mb-1 hidden flex-wrap items-center gap-2 px-1 text-xs text-gray-500 sm:flex">
+            <span className="min-w-40 flex-1">Deskripsi</span>
+            <span className="w-20">Jml</span>
+            <span className="w-36">Harga jual</span>
+            <span className="w-32">Harga pokok</span>
+            <span className="w-32 text-right">Subtotal</span>
+          </div>
+
           <div className="space-y-2">
             {lines.map((line, i) => (
               <div key={i} className="flex flex-wrap items-center gap-2">
@@ -454,6 +479,17 @@ export default function InvoiceManager({
                   onChange={(e) => updateLine(i, "unit_price", e.target.value)}
                   className={inputClass + " w-36"}
                 />
+                <input
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  aria-label={`Harga pokok baris ${i + 1} (internal)`}
+                  title="Biaya internal per unit — hanya untuk margin, tidak tercetak di invoice"
+                  placeholder="Internal"
+                  value={line.cost_snapshot}
+                  onChange={(e) => updateLine(i, "cost_snapshot", e.target.value)}
+                  className={inputClass + " w-32"}
+                />
                 <span className="w-32 text-right text-sm tabular-nums text-gray-700">
                   {formatRupiah(
                     (Number(line.quantity) || 0) * (Number(line.unit_price) || 0),
@@ -476,6 +512,12 @@ export default function InvoiceManager({
               </p>
             )}
           </div>
+
+          <p className="mt-2 text-xs text-gray-500">
+            Harga pokok terisi otomatis dari katalog (biaya bahan / harga
+            vendor). Untuk baris yang diketik manual, isi biayanya agar margin
+            acara akurat — nilainya tidak pernah tampil di invoice pelanggan.
+          </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
@@ -665,7 +707,14 @@ export default function InvoiceManager({
                 </span>
               </div>
               <div className="flex justify-between text-gray-600">
-                <span>Dibayar</span>
+                <span>
+                  Dibayar
+                  {invoice.invoice_type === "final" && (
+                    <span className="block text-xs text-gray-400">
+                      termasuk DP yang sudah masuk
+                    </span>
+                  )}
+                </span>
                 <span className="tabular-nums">{formatRupiah(paid)}</span>
               </div>
               <div className="flex justify-between text-base font-semibold text-gray-900">
@@ -767,12 +816,23 @@ export default function InvoiceManager({
               <button
                 type="button"
                 onClick={() => setConfirmVoid(true)}
-                disabled={busy}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                disabled={busy || paid > 0}
+                title={
+                  paid > 0
+                    ? "Balikkan pembayaran di Buku Kas terlebih dahulu — invoice yang sudah menerima uang tidak bisa dibatalkan"
+                    : undefined
+                }
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <TrashIcon className="h-3.5 w-3.5" />
                 Batalkan Invoice
               </button>
+              {paid > 0 && (
+                <p className="mt-1 text-xs text-gray-400">
+                  Invoice sudah menerima pembayaran. Balikkan pembayarannya di
+                  Buku Kas dulu bila perlu dibatalkan.
+                </p>
+              )}
             </Card>
           )}
 
@@ -815,9 +875,8 @@ export default function InvoiceManager({
         onClose={() => setConfirmVoid(false)}
       >
         <p className="text-gray-600">
-          Invoice pengganti diterbitkan dari halaman booking setelah ini.
-          {paid > 0 &&
-            ` Pembayaran ${formatRupiah(paid)} yang sudah tercatat tetap ada di Buku Kas — balikkan di sana bila salah.`}
+          Invoice pengganti diterbitkan dari halaman booking setelah ini. Nomor
+          invoice tidak dipakai ulang.
         </p>
       </ConfirmModal>
     </div>

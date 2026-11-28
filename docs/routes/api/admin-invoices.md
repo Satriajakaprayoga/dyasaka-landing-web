@@ -16,8 +16,11 @@ Statuses: `draft` (editable) → `issued` (**FROZEN** — lines, totals,
 snapshots) → `paid` (derived: balance reaches zero) / `void`
 (read-only). Correction of an issued/paid invoice means **void +
 reissue** — never an edit. `amount_paid`/`balance_due` are not stored:
-paid = Σ ledger `in` rows carrying `invoice_id` (helper `paidAmount`),
-like `stock_quantity` from `stock_movements`.
+paid = **net** ledger rows (`in` minus reversal `out`) — helpers in
+`lib/invoice-payments.ts`. A `dp` invoice counts only rows carrying its
+own `invoice_id`; a `final` invoice bills the whole event, so it counts
+every invoice-linked payment of the booking, deposit included. Status
+`paid` is derived from those figures on every payment and reversal.
 
 ## POST — create draft
 
@@ -36,17 +39,25 @@ Lines are prefilled as copies:
 - **DP** — exactly one line: description `'Deposit (DP)'` (or
   `body.description` trimmed ≤200), qty 1, `amount` > 0 required (400
   `'Nominal DP harus lebih besar dari 0'`), `source_type 'custom'`.
-  The UI prefills a percentage of the booking total.
+  The UI opens a small form asking for the nominal + optional note and
+  sends both (`BookingDetailActions`).
 - **Final** — 1) the package first (`products(name, price)` embed,
   `source_type 'custom'`, sort 0) when the booking has a product;
   2) item lines from `booking_items`, labeled `"Name (Color, Size)"`
-  like the checklist, priced at the **live catalog price**
-  (`item_variants.current_price`) with fallback to the booking's frozen
-  `unit_price`; 3) `'Biaya Transport'` last when `transport_fee > 0`.
+  like the checklist, priced at the booking's frozen `unit_price`
+  (catalog `current_price` is only a default when an item is added to
+  the booking, never a reprice); 3) `'Biaya Transport'` last when
+  `transport_fee > 0`.
 
-Prices are copied either way — later catalog changes never touch an
-existing invoice. `subtotal = total` = Σ lines; `access_token` comes
-from the DB default. → `{ invoice }` 201.
+Each line also stores an internal `cost_snapshot` for margin: item
+lines take `booking_items.unit_cost` (fallback `item_variants.cost_price`
+for consumables, 0 for rentables); a consumable with neither stays NULL
+so the margin page can warn instead of treating it as free. DP/package/
+transport lines leave it NULL (the package's `vendor_price` is counted at
+booking level, and the transport's cost comes from the booking's
+bensin/toll fields, so neither is duplicated here). Prices are copied — later catalog changes never
+touch an existing invoice. `subtotal = total` = Σ lines; `access_token`
+comes from the DB default. → `{ invoice }` 201.
 
 ## PATCH — `{ id, action, … }` dispatch
 
@@ -57,10 +68,11 @@ Loads the invoice (404 `'Invoice tidak ditemukan'`), then:
 Body also carries `lines[]`, `due_date?`, `notes?`, `bank_account_id?`
 (`''` → null = clear). Lines validated (400 naming the row, `'Baris N:
 …'`): description trimmed non-empty ≤200, integer `quantity > 0`,
-`unit_price ≥ 0`; `source_type` ∈ `item | vendor | transport` else
-`custom`. The line set is **replace-all** (delete + insert,
-`sort_order = i*10`); `subtotal = total` recomputed. → `{ invoice,
-items }`.
+`unit_price ≥ 0`, optional `cost_snapshot` absent/`''` → NULL else
+`≥ 0`; `source_type` ∈ `item | vendor | transport` else `custom`. The
+line set is **replace-all** (delete + insert, `sort_order = i*10`);
+`subtotal = total` recomputed. `cost_snapshot` is internal (margin) and
+never returned by the public invoice RPC. → `{ invoice, items }`.
 
 ### `issue` (draft only — else 409 `'Invoice sudah diterbitkan'`)
 
@@ -86,20 +98,29 @@ constraint (`23505`) and the route retries with the next number up to
 
 Body: `{ amount, transaction_date?, account? }` — must satisfy
 `0 < amount ≤ balance_due` (else 400 naming the remaining balance).
+For a `final` invoice the balance is `total − (net payments of the
+whole booking)`, so a DP already collected cannot be charged twice.
 The payment lands in the **ledger** as an `in` row: category
 `'Customer payment'` (seeded; missing → 400 pointing at Kas settings),
 description `'Pembayaran invoice {number}'`, optional account, linked
-`booking_id` + `invoice_id`. The invoice row itself only flips to
-`'paid'` when the new paid total covers `total` — nothing else is
-edited. → `{ invoice, transaction, paid, balance_due }`. A wrong
-payment is fixed by reversing the ledger row in Kas, not here.
+`booking_id` + `invoice_id`. The invoice row only flips to `'paid'`
+when the new effective paid covers `total`;
+`statusFromPayments()` also drops it back to `'issued'` after a
+reversal. Paying a **DP** invoice also stamps `bookings.dp_received_at`
+(when still null), which fires the checklist trigger — recording the
+deposit is now enough to start prep work. → `{ invoice, transaction, paid, balance_due }`. A wrong
+payment is fixed by reversing the ledger row in Kas, not here — that
+path re-syncs the status too (`syncInvoiceStatus` in the transactions
+route).
 
 ### `void` (issued | paid — else 409 `'Hanya invoice terbit atau lunas yang dapat dibatalkan'`)
 
-Sets `status = 'void'`; the row is kept. Ledger payments are NOT
-touched (reverse them in Kas if they were wrong). The old public token
-stops rendering amounts and shows the "replaced" notice instead. →
-`{ invoice }`.
+Refused with 409 while the invoice has net payments
+(`'Invoice ini sudah menerima pembayaran. Balikkan pembayarannya di
+Buku Kas terlebih dahulu, baru batalkan invoice.'`) — a ledger row is
+the money and cannot be moved to the replacement invoice. Otherwise
+sets `status = 'void'`; the row is kept, the old public token stops
+rendering amounts and shows the "replaced" notice. → `{ invoice }`.
 
 Unknown action → 400.
 

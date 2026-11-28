@@ -45,7 +45,8 @@ app/
     login/               # admin sign-in (Supabase Auth)
     (panel)/             # dashboard, products, items, bookings, vendors,
                          # suppliers, staff, ledger, report, plans, orders,
-                         # categories, settings (sidebar + bottom-nav shell)
+                         # categories, social-media-types, settings
+                         # (sidebar + bottom-nav shell)
   api/admin/             # JSON CRUD per resource (session required)
 components/
   landing/               # public page sections

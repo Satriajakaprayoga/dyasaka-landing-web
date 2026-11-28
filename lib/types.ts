@@ -23,6 +23,14 @@ export type ProductImage = {
   sort_order: number;
 };
 
+export type ProductSocialLink = {
+  id: string;
+  product_id: string;
+  social_media: string; // 'youtube' or 'instagram'
+  url: string;
+  sort_order: number;
+};
+
 export type DateCapacity = {
   event_date: string; // ISO date, e.g. "2026-09-15"
   max_capacity: number;
@@ -39,6 +47,18 @@ export type ProjectStatus =
   | 'returning'
   | 'completed';
 
+// ---------- Social Media Types ----------
+export type SocialMediaType = {
+  id: string;
+  name: string; // 'youtube', 'instagram', etc.
+  display_name: string; // 'YouTube', 'Instagram'
+  icon_url: string | null;
+  domain: string | null; // e.g. 'youtube.com', 'instagram.com'
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+};
+
 export type Booking = {
   id: string;
   // Null = custom booking assembled per-item by the admin.
@@ -52,7 +72,11 @@ export type Booking = {
   status: BookingStatus;
   project_status: ProjectStatus;
   dp_received_at: string | null;
+  // What the customer is charged for the trip (billed on the invoice).
   transport_fee: number | null;
+  // Internal cost of the trip, split the way it is actually paid.
+  transport_fuel_cost: number | null;
+  transport_toll_cost: number | null;
 };
 
 // ---------- Item master data ----------
@@ -199,10 +223,12 @@ export type CompanyBankAccount = {
 // A booking has several invoices over its life: first a deposit
 // invoice, later the final one. At most one NON-VOID invoice of each
 // type per booking (partial unique index).
+
 export type InvoiceType = 'dp' | 'final';
 
 // paid is derived from the ledger (balance due reaches zero); issued
 // is frozen — correction means void + reissue.
+
 export type InvoiceStatus = 'draft' | 'issued' | 'paid' | 'void';
 
 export type InvoiceLineSource = 'item' | 'vendor' | 'transport' | 'custom';
@@ -242,6 +268,8 @@ export type InvoiceItem = {
   unit_price: number;
   line_total: number;
   source_type: InvoiceLineSource;
+  /** Internal cost per unit (margin only; never printed or exposed publicly). */
+  cost_snapshot: number | null;
   sort_order: number;
 };
 
@@ -258,6 +286,7 @@ export type TransactionCategory = {
 };
 
 // Append-only: mistakes are fixed with a reversing row, never edits.
+
 export type Transaction = {
   id: string;
   direction: TransactionDirection;

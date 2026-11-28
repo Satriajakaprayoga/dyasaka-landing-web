@@ -24,7 +24,7 @@ Keep claims verifiable against the code: file paths include the `(public)` / `(p
 
 - **Delete confirmation** (`components/admin/ConfirmModal.tsx`) — every admin delete opens a modal instead of `window.confirm`. Rows with RESTRICT-referencing children (categories, items, variants) first run count queries (`head: true`) against the referencing tables; blockers disable the confirm button and say what still uses the row ("masih dipakai N booking"), while CASCADE children are listed as "akan ikut terhapus" (N foto, N baris checklist, …). Product deletion is not blocked: its active bookings are cancelled by the `trg_products_cancel_bookings` trigger and the modal says so. Where bookings or products are part of the impact, the modal also renders them as **inspection links** — `ImpactBookingList` (customer + date + status, links to the booking detail; active ones marked "akan dibatalkan") and `ImpactProductList` (links to the recipe editor) — and the bookings-table modal links to the booking itself, so the admin can check every reference before confirming. Child-row deletes (recipe, booking items, checklist) use the same modal with a plain confirm or a small cascade count. The APIs also map PostgREST `23503` to a friendly Indonesian 409 as a race-condition backstop.
 - **Filter persistence** (`components/admin/usePersistentFilters.ts`) — the Produk, Inventori, and Booking tables keep their filters across navigation. URL search params are the source of truth (shareable, browser back/forward friendly); sessionStorage mirrors them per feature, so returning to the feature with a clean URL restores the last filters. **Reset Filter** clears both.
-- **Pagination** (`components/admin/Pagination.tsx`) — client-side slicing of the filtered rows with numbered pages + prev/next ("Menampilkan X–Y dari Z"). The page number lives in the same persistent filter state (`?page=`), any filter change resets to page 1, page changes scroll back to the top, and deleting the last row of the last page clamps safely.
+- **Infinite scroll lists** (`components/admin/useInfiniteList.ts`) — admin lists backed by a paginated `GET` endpoint returning `{ items, total, hasMore }` (`page` + `limit`, typically 12). `useInfiniteList` appends batches, drops stale responses (request id + `AbortController`), dedupes appended rows, resets to page 1 whenever a filter changes, and exposes `reload()` / `removeLocal()` for after mutations. The rendered sentinel (`useInfiniteSentinel`) triggers the next batch with an `IntersectionObserver`; the counter reads "X dari Y". `useInfiniteProducts` is the product-specific variant. The ledger uses the same hook and also reads server-side totals from the response body.
 
 ## Public site (`app/(public)` — shared header + footer, no auth)
 
@@ -40,7 +40,7 @@ Keep claims verifiable against the code: file paths include the `(public)` / `(p
 
 ## Admin panel (`app/admin/(panel)` — session required)
 
-Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — the Lainnya button slides the sidebar in as a drawer (backdrop + close button + scroll lock) exposing the remaining sidebar items (Vendor, Supplier, Kas, Laporan, Rencana, Pembelian, Staff, Kategori, Pengaturan, Lihat Situs, Keluar).
+Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — the Lainnya button slides the sidebar in as a drawer (backdrop + close button + scroll lock) exposing the remaining sidebar items (Vendor, Supplier, Kas, Laporan, Rencana, Pembelian, Staff, Kategori, Pengaturan, Tipe Sosial Media, Lihat Situs, Keluar).
 
 | Route | Doc | Purpose |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed botto
 | `/admin/login` | [admin/login.md](admin/login.md) | Standalone login (email/password) |
 | `/admin/products` | [admin/products-list.md](admin/products-list.md) | Product list, search/filters, pagination, delete |
 | `/admin/products/new` | [admin/products-new.md](admin/products-new.md) | Create product (vendor + cost price with margin hint) + upload photos |
-| `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, is_active, recipe ("Isi Paket") |
+| `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, social links, is_active, recipe ("Isi Paket") |
 | `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list, search/filters, pagination, inline status change |
 | `/admin/bookings/new` | [admin/bookings-new.md](admin/bookings-new.md) | Record a new booking (product or custom) |
 | `/admin/bookings/[id]` | [admin/bookings-detail.md](admin/bookings-detail.md) | Booking detail: item snapshot, 3-phase checklist, staff + margin, DP + project status + invoice slots |
@@ -69,6 +69,7 @@ Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed botto
 | `/admin/orders/[id]` | [admin/orders-detail.md](admin/orders-detail.md) | PO lifecycle: send to supplier, receive goods into stock, pay into the ledger |
 | `/admin/categories` | [admin/categories.md](admin/categories.md) | Product category CRUD (inline rename, pagination) |
 | `/admin/settings` | [admin/settings.md](admin/settings.md) | Company profile (single row, logo upload) + bank account list for invoices |
+| `/admin/social-media-types` | [admin/social-media-types.md](admin/social-media-types.md) | Master list of social-media platform types (YouTube, Instagram, …) used by product links |
 
 ## API routes (`app/api/admin` — JSON, session required)
 
@@ -95,6 +96,7 @@ Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed botto
 | `/api/admin/plan-lines` | [api/admin-plan-lines.md](api/admin-plan-lines.md) | POST, PATCH (incl. done_at / outcome), DELETE — each recomputes the parent plan status |
 | `/api/admin/purchase-orders` | [api/admin-purchase-orders.md](api/admin-purchase-orders.md) | POST (draft + plan links), PATCH (`action` dispatch: save / order / receive / cancel / pay), DELETE (draft only) |
 | `/api/admin/invoices` | [api/admin-invoices.md](api/admin-invoices.md) | POST (dp/final draft + prefill), PATCH (`action` dispatch: save-lines / issue / record-payment / void), DELETE (draft only) |
+| `/api/admin/social-media-types` | [api/admin-social-media-types.md](api/admin-social-media-types.md) | GET (paginated list, `search`), POST, PATCH, DELETE (409 while a product link still uses the type) |
 
 ## Infrastructure routes
 

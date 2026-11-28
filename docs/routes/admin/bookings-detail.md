@@ -34,17 +34,17 @@ the workflow controls (DP received, project status, invoices).
 
 Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", and `BookingDetailActions`:
 
-- **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist.
+- **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
 - **Status Proyek** `<select>` (manual) — `PATCH { project_status }` → refresh.
-- **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final** (`POST /api/admin/invoices { booking_id, invoice_type }` → push to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists). Voiding frees the slot for a reissue.
+- **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }`; the final button posts `{ booking_id, invoice_type: 'final' }` (prefilled lines). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
 
 ## Summary card
 
-Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transport (`formatRupiah`, "—" when null), alamat, tema, DP timestamp, pesan.
+Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan.
 
 ## Item Booking panel (`BookingItemsPanel`)
 
-- **Tambah Item** — optgroup variant picker (grouped by `item_category`), qty, price prefilled from `current_price` → `POST /api/admin/booking-items`. Rows added after DP got matching catch-up checklist rows.
+- **Tambah Item** — optgroup variant picker (grouped by `item_category`), qty, price prefilled from `current_price` → `POST /api/admin/booking-items` (server freezes `unit_cost` from `cost_price` for consumables). Rows added after DP got matching catch-up checklist rows.
 - Rows: item/variant label, inline qty + unit price edits (`PATCH` on blur), subtotal, `RentalStatusBadge` + keluar/kembali timestamps for rentables.
 - **Amber non-blocking warning** when a rentable's qty exceeds `quantity_owned − same-date confirmed demand`.
 - **Hapus** — `ConfirmModal` with impact check (counts the booking item's `checklist_items` cascade) → `DELETE ?id=`; checklist rows cascade via FK.
@@ -80,13 +80,22 @@ Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transp
 ## Margin Acara panel (server-rendered table, §14)
 
 Expected vs actual, side by side: Pendapatan (live final invoice's
-frozen total, else booking total + transport), Bahan (consumables at
-frozen `unit_cost` → variant `cost_price` fallback), Vendor
-(`products.vendor_price`), Helper (Σ planned / Σ ledger `out`), Biaya
-lain (actual `out` rows without PO or helper links), Total biaya, and
-the Margin row (actual red when negative). PO-linked purchases are
-cashflow-only — their material cost already entered through the cost
-snapshot; fixed salaries don't count unless linked to this booking.
+frozen total, else booking total + transport); Bahan, Vendor and Biaya
+lain from the invoice lines' `cost_snapshot` when the final invoice
+has one for every item line — otherwise Bahan falls back to the
+booking's consumables (`unit_cost` → `cost_price`) and Vendor to
+`products.vendor_price` plus invoice vendor lines; **Transport (bensin +
+toll)** from the booking's `transport_fuel_cost` + `transport_toll_cost`
+(an explicit cost on the invoice's transport line wins); Helper (Σ
+planned / Σ ledger `out`); Total biaya; and the Margin row (actual red
+when negative). Hand-typed invoice lines contribute to Biaya lain by
+their cost, so the admin can cost a vendor that was typed instead of
+picked. An amber note appears when consumable rows still have no cost
+(neither `unit_cost` nor `cost_price`) so a zero is never mistaken for
+a real material cost. PO-linked purchases are cashflow-only — their
+material cost already entered through the cost snapshot; the same rule
+applies to fuel/toll typed here, so it must not be entered again in
+Buku Kas. Fixed salaries don't count unless linked to this booking.
 
 ## Navigation
 

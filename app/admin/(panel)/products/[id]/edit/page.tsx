@@ -23,7 +23,7 @@ export default async function EditProductPage(props: {
     supabase
       .from("products")
       .select(
-        "*, product_images(*), product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))",
+        "*, product_images(*), product_social_links(*), product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))",
       )
       .eq("id", params.id)
       .single(),

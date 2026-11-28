@@ -25,21 +25,27 @@ the existing schema (`categories`, `products`, `product_images`, `bookings`,
 - Purchase plans (buy, create, fix, R&D, upgrade) linked to purchase orders
 - Cost data on items (plus the vendor cost already on products), so margin
   per event can be computed
+- Per-product social-media links (YouTube, Instagram, …) backed by a small
+  `social_media_types` master table, replacing one-column-per-platform
 
 Use this as the design reference for schema changes. Table names, field names,
 and relationships below should be followed exactly unless noted otherwise.
 
-> **Status (Nov 2026):** everything in sections 1–9 and 11–16 is applied, via
-> `supabase/migrations/` (26 tables). **Section 10 (traffic-source analytics)
-> is not built** — `bookings.source` / `bookings.utm_campaign` and
-> `page_visits` do not exist. `supabase/schema.sql` is a historical snapshot
-> of the original five-table schema and is *not* the current schema; always
-> read the migrations for the applied state. Route-level behavior is
-> documented in `docs/routes/`.
+> **Status (Nov 2026):** everything in sections 1–9 and 11–16 is applied, plus
+> the product social-media tables in section 1 (28 tables total), via
+> `supabase/migrations/`. **Section 10 (traffic-source analytics) is not
+> built** — `bookings.source` / `bookings.utm_campaign` and `page_visits` do
+> not exist. Booking creation from the public product page *is* built and is
+> throttled in the database: max 3 pending bookings per phone per 24h, plus no
+> second booking for the same phone + `event_date` while one is
+> pending/confirmed (`20261116100000_public_booking_throttle.sql`).
+> `supabase/schema.sql` is a historical snapshot of the original five-table
+> schema and is *not* the current schema; always read the migrations for the
+> applied state. Route-level behavior is documented in `docs/routes/`.
 
 ---
 
-## 1. Existing tables (unchanged)
+## 1. Core tables (plus the later product social-media tables)
 
 ### `categories`
 
@@ -59,6 +65,14 @@ directly by the app.
 - `event_date` (PK)
 - `max_capacity`
 - `booked_count`
+
+Since `20261127150000_booking_capacity_guard.sql` the limit is **enforced**,
+not just displayed: a `BEFORE INSERT/UPDATE` trigger
+(`bookings_enforce_capacity`) refuses a new booking — admin or public — when
+the confirmed bookings on that date already fill `max_capacity`. `done` and
+`cancelled` never consume capacity, and edits that leave `event_date`/`status`
+unchanged are not re-validated. The error text is surfaced by the booking
+forms (`'Tanggal … sudah penuh (kapasitas …)'`).
 
 ### `products`
 
@@ -99,7 +113,9 @@ here so the full picture of `bookings` is in one place):
 - `project_status` — operational pipeline status (section 4)
 - `dp_received_at` — down payment timestamp, triggers checklist generation
   (section 4)
-- `transport_fee` — manual transportation fee (section 7)
+- `transport_fee` — manual transportation fee billed to the customer (section 7)
+- `transport_fuel_cost`, `transport_toll_cost` — internal trip cost, split
+  fuel vs toll/parking (section 7)
 - `source` — where the customer came from (section 10)
 - `utm_campaign` — optional campaign tag (section 10)
 
@@ -121,6 +137,52 @@ cover/main image (no separate "is main" flag currently).
 - `image_url`
 - `sort_order`
 - `created_at`
+
+### `social_media_types`
+
+Reference table for the platforms a product can link to
+(`20261116110000_create_social_media_types.sql`). It exists so the admin adds a
+platform as data, and so `product_social_links.social_media` is validated by the
+database instead of by a hardcoded list in the form. Seeded with `youtube`
+(sort 1) and `instagram` (sort 2) in the create migration, then `tiktok`
+(sort 3) and `facebook` (sort 4) in
+`20261127120000_seed_tiktok_facebook_social_types.sql` (both are embeddable as
+single videos on the product page).
+
+- `id` (PK)
+- `name` — not null, **unique**; machine-readable value (`youtube`,
+  `instagram`, `tiktok`, `facebook`). Unique because it is the FK target from
+  `product_social_links.social_media` and the conflict target of the seed's
+  `on conflict (name)`
+- `display_name` — not null, human-readable ("YouTube")
+- `icon_url` — nullable, optional icon path/URL
+- `domain` — nullable (`youtube.com`, `instagram.com`, `tiktok.com`,
+  `facebook.com`)
+- `sort_order` — not null, default 0
+- `is_active` — not null, default true
+- `created_at`
+
+RLS: `public read` (select, `using (true)`) and `admin all` (authenticated,
+`using/with check (true)`). No anon write. The admin API refuses to delete a
+type still referenced by a product link (409); the FK is the backstop.
+
+### `product_social_links`
+
+One row per social-media link on a product
+(`20261116200000_create_product_social_links.sql`), replacing the idea of one
+column per platform.
+
+- `id` (PK)
+- `product_id` (FK → products, **cascade delete**)
+- `social_media` (FK → `social_media_types.name`, not null) — platform
+- `url` — not null
+- `sort_order` — not null, default 0 (display order on the public page)
+- `created_at`
+
+Indexes: `(product_id)`, `(social_media)`, `(sort_order)`. RLS mirrors
+`social_media_types`: public select, authenticated full CRUD — the admin form
+writes rows directly from the browser client, so `authenticated` (not the API
+route) is the writer for this table.
 
 ---
 
@@ -250,7 +312,10 @@ affecting the original product recipe.
 - `unit_cost` — nullable snapshot of `item_variants.cost_price` taken when this
   row is created, same freeze-at-creation pattern as `unit_price`. Only
   meaningful for consumable items, whose material cost is consumed by the
-  event. Rentable items are assets and carry no per-event material cost
+  event. Rentable items are assets and carry no per-event material cost.
+  Written by the booking seed and by `POST /api/admin/booking-items`; rows
+  created before the field was written were backfilled from `cost_price`
+  (NULL stays NULL when the catalog has no cost)
 - `rental_status` — nullable; only used when the linked variant's item is
   `rentable`. One of: `reserved`, `checked_out`, `returned`
 - `checked_out_at` — nullable timestamp
@@ -286,8 +351,17 @@ Note: `bookings.status` (`pending`/`confirmed`/`done`/`cancelled`) and
 
 A 3-phase operational checklist, generated automatically the moment
 `dp_received_at` is set on a booking (not at initial booking creation — no
-prep work starts until the deposit is in). Rows are seeded from that
+prep work starts until the deposit is in). Recording a payment against the
+`dp` invoice stamps `dp_received_at` when it is still null, so the money path
+itself starts prep work; the admin can also mark it by hand. Rows are seeded from that
 booking's `booking_items`.
+
+If the deposit arrives while the booking still has no items, the trigger
+seeds nothing (and its exactly-once guard keeps it quiet).
+`POST /api/admin/booking-items` then seeds the **whole** checklist for every
+item when the booking already has `dp_received_at` and no checklist rows —
+so a late first item gets the same rows the trigger would have produced. When
+rows already exist, it only appends rows for the new item.
 
 Phases and their behavior:
 
@@ -389,14 +463,19 @@ booking, same mechanism as swapping a balloon color.
 
 ## 7. Transportation fee
 
-Handled as a manual field on `bookings`, not a zone/lookup table, since
+Handled as manual fields on `bookings`, not a zone/lookup table, since
 pricing is sometimes negotiated case-by-case rather than fixed by distance.
+The charge and the cost are separate: the customer pays `transport_fee`,
+while the trip itself costs fuel plus toll/parking.
 
 ### Changes to `bookings`
 
-- `transport_fee` — numeric, nullable; entered manually by the admin per
-  booking, same spirit as `date_capacity` being admin-managed rather than
-  system-calculated
+- `transport_fee` — numeric, nullable; the amount billed to the customer,
+  entered manually by the admin per booking, same spirit as `date_capacity`
+  being admin-managed rather than system-calculated
+- `transport_fuel_cost`, `transport_toll_cost` — numeric, nullable, `>= 0`;
+  internal actual cost of the trip. Shown on the booking form and fed into
+  event margin (section 14); never billed and never public
 
 ---
 
@@ -440,8 +519,9 @@ live from bookings, items, or company settings. This is the same "freeze the
 price" principle as `booking_items.unit_price`. A booking can have several
 invoices over its life — first a deposit (`dp`) invoice, later a `final`
 invoice (see the decision below). Paid amount and balance due are **not
-stored columns**: they are calculated from the ledger's `in` transactions
-linked to the invoice (see "Link to the money ledger" below).
+stored columns**: they are calculated from the ledger's transactions linked
+to the invoice — net of reversals, and booking-wide for a `final` invoice
+(see "Link to the money ledger" below).
 
 ### `invoices`
 
@@ -453,11 +533,12 @@ linked to the invoice (see "Link to the money ledger" below).
 - `invoice_number` — unique, human-readable
 - `access_token` — unique, long and unguessable; this is what the customer's
   link contains, never the booking id or invoice id
-- `status` — one of: `draft`, `issued`, `partially_paid`, `paid`, `void`
-  (`partially_paid` added by `20261024090000_invoice_partially_paid.sql`).
-  Draft is editable and never visible to customers; issued is frozen;
-  `partially_paid` / `paid` follow from the ledger payments (below); void is
-  the correction path
+- `status` — one of: `draft`, `issued`, `paid`, `void` (`partially_paid`
+  existed briefly and was removed by `20261101100000_invoice_multi.sql`).
+  Draft is editable and never visible to customers; issued is frozen and
+  shows the live balance; `paid` is derived from the ledger (below) and can
+  step back to `issued` when a payment is reversed; void is the correction
+  path
 - `issue_date`
 - `due_date` — nullable
 - `subtotal`
@@ -488,6 +569,11 @@ the transport fee, or be typed freely by the admin.
 - `unit_price`
 - `line_total` — GENERATED ALWAYS AS (`quantity` * `unit_price`) STORED
 - `source_type` — one of: `item`, `vendor`, `transport`, `custom`
+- `cost_snapshot` — nullable internal cost per unit for event margin
+  (`>= 0`). Filled from `booking_items.unit_cost` / `cost_price` for
+  consumables, `products.vendor_price` for vendor lines, and editable by
+  the admin on free-text lines. Never printed and stripped from the public
+  invoice RPC payload
 - `sort_order`
 
 ### Customer access rules
@@ -519,31 +605,37 @@ later status.
   customer details are copied in at issue. Later changes to prices, items,
   customer details or company settings never alter an issued invoice. To
   correct one, void it and create a new invoice of the same type.
-- Paid amount and balance due are calculated from the ledger, not stored on
-  the invoice, so an issued invoice stays frozen while payments change.
+- Paid amount and balance due are calculated from the ledger (netted), not
+  stored on the invoice, so an issued invoice stays frozen while payments
+  change. A final invoice's balance subtracts the deposit already paid.
 - Draft lines are prefilled from the booking's items plus the transport fee;
   vendor lines are typed by the admin when needed, and drafts never
   auto-resync when the booking changes afterwards.
 - PDFs come from the browser print dialog, not a PDF library.
-- **Open decision:** whether the deposit is a fixed percentage of the total or
-  typed freely each time.
+- The deposit amount is typed freely in the DP dialog (no fixed percentage).
 
 ### Link to the money ledger (added with section 12)
 
 Customer payments are recorded in the ledger as `in` transactions with
-`invoice_id` (and `booking_id`) set. The invoice's paid amount and balance due
-are **calculated from those rows** — the same pattern as `stock_quantity` and
-`stock_movements`. The code path that records a payment writes the ledger row
-and re-derives the invoice's payment state in one step, so the two cannot
-drift. No separate invoice payments table exists.
+`invoice_id` (and `booking_id`) set; a reversal is an `out` row carrying the
+same links. The invoice's paid amount and balance due are **calculated from
+those rows, netted** (`in` − `out`) — the same pattern as `stock_quantity`
+and `stock_movements`. A `dp` invoice only counts its own rows; a `final`
+invoice counts every invoice-linked payment of the booking, deposit included,
+because it bills the whole event
+(`20261127130000_invoice_payments_netting.sql`). The code paths that record or
+reverse a payment re-derive the invoice's payment state in the same request
+(`lib/invoice-payments.ts`), so the two cannot drift. No separate invoice
+payments table exists.
 
 When the customer adds items after the deposit, the admin voids the final
 invoice and issues a new one; the total comes from the current booking lines
 and the balance due follows from the payments already received.
 
-**Open decision:** the rule that `paid` invoices accept no payment reversal.
-With the ledger, a wrong payment could be fixed by a reversing row; allowing
-that would mean letting a `paid` invoice step back to `issued`.
+- Reversing a payment is allowed and the invoice steps back to `issued` when
+the net paid falls below the total (and forward to `paid` again once it
+covers it). Voiding is refused while an invoice has net payments — reverse
+first, then void.
 
 ---
 
@@ -768,20 +860,37 @@ Rules:
     `unit_cost`.
   - Vendors: `out` transactions with the booking's `booking_id` and a
     `vendor_id`.
+  - Transport: `transport_fuel_cost` + `transport_toll_cost` (snapshot, the
+    same value as expected) unless the final invoice's transport line carries
+    an explicit `cost_snapshot`.
   - Helpers: `out` transactions with the booking's `booking_id` and a
     `staff_id`.
-  - Other event costs (gasoline, parking, repairs): `out` transactions with
-    the booking's `booking_id`.
-- **Direct costs, expected (before the event):** materials as above, plus
-  `products.vendor_price` when the booking's product has a vendor (section 5;
-  the product's margin is `price` minus `vendor_price`), plus `planned_pay` of
-  non-cancelled `booking_staff`.
+  - Other event costs (repairs, misc): `out` transactions with the booking's
+    `booking_id` that are not tied to a staff member or purchase order.
+- **Direct costs, expected (before the event):** taken from the live final
+  invoice's lines when every `item` line carries `cost_snapshot` — item
+  lines are materials, vendor lines are vendor cost, and `custom` lines are
+  other event costs. Transport uses the invoice's `transport` line cost when
+  the admin filled one in, otherwise `transport_fuel_cost` +
+  `transport_toll_cost`. Before a final invoice exists, or for invoices
+  issued before cost snapshots existed, materials fall back to consumable
+  `booking_items` (`unit_cost` → `cost_price`). In both cases the package
+  adds `products.vendor_price` when the booking's product has a vendor
+  (section 5; product margin is `price` minus `vendor_price`), plus
+  `planned_pay` of non-cancelled `booking_staff`.
+- **Unknown material cost:** a consumable row with neither
+  `booking_items.unit_cost` nor `item_variants.cost_price` counts as 0, and
+  the margin panel warns how many rows are missing a cost. Fill
+  `cost_price` on the variant form (internal, admin-only) to make the
+  margin real.
 - **Margin** is revenue minus direct costs. The report shows expected and
   actual side by side.
 - **Avoiding double counting:** transactions that carry a `purchase_order_id`
   are never counted in event margin. Material cost reaches the event through
   `booking_items.unit_cost`; counting the purchase payment too would count the
-  same goods twice. Purchase payments only appear in cashflow.
+  same goods twice. Purchase payments only appear in cashflow. The same rule
+  applies to fuel/toll booked on the booking: those snapshot fields already
+  count, so do not also enter the same expense in Buku Kas.
 - Fixed salaries and rent are not attached to events. They appear in the
   monthly report only, unless the admin links a payment to a booking.
 - Rentable items are assets; no depreciation or per-event cost is computed
@@ -872,9 +981,10 @@ Rules:
 - `product_items` is a reusable template and must not be modified by
   individual booking customizations; `booking_items` is the editable,
   per-booking copy.
-- The existing `date_capacity` table and its trigger-based recalculation stay
-  unchanged — it remains a separate, business-wide daily capacity check that
-  sits alongside (not replacing) per-item rentable availability.
+- `date_capacity` remains a separate, business-wide daily capacity check that
+  sits alongside (not replacing) per-item rentable availability. Its count is
+  trigger-derived and, since `20261127150000`, the limit is enforced on insert
+  and on event-date/status changes.
 - Vendors are admin-only data: no anon RLS policy, and invoice lines
   expose only the description, never the vendor. Items (inventory) carry no
   vendor link — the vendor relation lives on products (`products.vendor_id`
@@ -911,6 +1021,11 @@ Rules:
   clients. Where a table has public read access, protect these columns with
   column-level grants and list public columns explicitly in public queries
   (see the PostgREST caveat in section 5).
+- Product social links live in `product_social_links`, one row per platform
+  link, and the platform must exist in `social_media_types` (FK by `name`).
+  Do not add per-platform columns back to `products`. The old
+  `products.youtube_url` / `instagram_url` columns, if a project ever had them,
+  are dropped by the same migration.
 - Staff are warned about, never blocked, when double-booked on the same date.
 - Suppliers (goods you buy), vendors (services/property you source for an
   event) and staff (people you pay) are separate tables and separate admin

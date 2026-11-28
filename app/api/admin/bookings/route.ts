@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
+import { checkRentableAvailability } from '@/lib/booking-availability';
 
 const BOOKING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled'] as const;
 
@@ -156,6 +157,8 @@ export async function POST(req: NextRequest) {
     message,
     status, // 'pending' | 'confirmed' | 'done' | 'cancelled'
     transport_fee,
+    transport_fuel_cost,
+    transport_toll_cost,
   } = body;
 
   if (!customer_name || !phone || !event_date || !event_address) {
@@ -174,24 +177,33 @@ export async function POST(req: NextRequest) {
       message: message ?? null,
       status: status ?? 'confirmed',
       transport_fee: transport_fee ?? null,
+      transport_fuel_cost: transport_fuel_cost ?? null,
+      transport_toll_cost: transport_toll_cost ?? null,
     })
     .select()
     .single();
 
   if (error) {
-    return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+    // 23514 = the capacity guard's check_violation ('Tanggal … sudah penuh').
+    return NextResponse.json(
+      { error: apiErrorMessage(error) },
+      { status: error.code === '23514' ? 409 : 500 },
+    );
   }
 
   // Seed booking_items from the product recipe — unit_price is a frozen
   // snapshot: Rp 0 for rows flagged is_included (their cost lives
   // inside the package price), the variant's current price otherwise;
-  // rentables start as 'reserved'. The include flag is snapshotted so
-  // the invoice prefill keeps the 0 later. Custom bookings (no
-  // product) start empty.
+  // unit_cost is frozen from the consumable's cost_price so margin never
+  // drifts with later catalog edits; rentables start as 'reserved'. The
+  // include flag is snapshotted so the invoice prefill keeps the 0 later.
+  // Custom bookings (no product) start empty.
   if (data.product_id) {
     const { data: recipe, error: recipeError } = await supabase
       .from('product_items')
-      .select('item_variant_id, quantity, is_included, item_variants(current_price, items(type))')
+      .select(
+        'item_variant_id, quantity, is_included, item_variants(current_price, cost_price, items(type))',
+      )
       .eq('product_id', data.product_id);
 
     if (recipeError) {
@@ -206,9 +218,37 @@ export async function POST(req: NextRequest) {
       is_included: boolean;
       item_variants: {
         current_price: number;
+        cost_price: number | null;
         items: { type: string } | null;
       } | null;
     }[];
+
+    // Rentable stock is checked per variant for the event date before any
+    // row is written. A conflict removes the fresh booking (it has no
+    // children yet) so a failed create never leaves a half booking behind.
+    const requestedByVariant = new Map<string, number>();
+    for (const r of rows) {
+      if (r.item_variants?.items?.type !== 'rentable') continue;
+      requestedByVariant.set(
+        r.item_variant_id,
+        (requestedByVariant.get(r.item_variant_id) ?? 0) + r.quantity,
+      );
+    }
+    for (const [variantId, requested] of requestedByVariant) {
+      const availability = await checkRentableAvailability(supabase, {
+        bookingId: data.id,
+        eventDate: event_date,
+        variantId,
+        requested,
+      });
+      if (!availability.ok) {
+        await supabase.from('bookings').delete().eq('id', data.id);
+        return NextResponse.json(
+          { error: availability.message },
+          { status: 409 },
+        );
+      }
+    }
 
     if (rows.length > 0) {
       const { error: seedError } = await supabase.from('booking_items').insert(
@@ -220,6 +260,10 @@ export async function POST(req: NextRequest) {
           unit_price: r.is_included
             ? 0
             : (r.item_variants?.current_price ?? 0),
+          unit_cost:
+            r.item_variants?.items?.type === 'consumable'
+              ? (r.item_variants.cost_price ?? null)
+              : null,
           rental_status:
             r.item_variants?.items?.type === 'rentable' ? 'reserved' : null,
         })),
@@ -265,6 +309,8 @@ export async function PATCH(req: NextRequest) {
     'project_status',
     'product_id',
     'transport_fee',
+    'transport_fuel_cost',
+    'transport_toll_cost',
     'dp_received_at',
   ] as const;
 
@@ -276,6 +322,8 @@ export async function PATCH(req: NextRequest) {
   // Empty string means "clear" for the nullable FK / fee fields.
   if (updates.product_id === '') updates.product_id = null;
   if (updates.transport_fee === '') updates.transport_fee = null;
+  if (updates.transport_fuel_cost === '') updates.transport_fuel_cost = null;
+  if (updates.transport_toll_cost === '') updates.transport_toll_cost = null;
 
   const { data, error } = await supabase
     .from('bookings')
@@ -305,6 +353,40 @@ export async function DELETE(req: NextRequest) {
   const id = new URL(req.url).searchParams.get('id');
   if (!id) {
     return NextResponse.json({ error: 'Missing booking id' }, { status: 400 });
+  }
+
+  // Deleting a booking cascades to its invoices and detaches ledger rows.
+  // An issued/paid/void invoice is a permanent document and booking-linked
+  // money must stay explainable, so refuse instead of destroying history.
+  // Drafts have no financial effect and can be deleted first.
+  const [{ data: issuedInvoices }, { data: ledgerRows }] = await Promise.all([
+    supabase
+      .from('invoices')
+      .select('id')
+      .eq('booking_id', id)
+      .neq('status', 'draft')
+      .limit(1),
+    supabase.from('transactions').select('id').eq('booking_id', id).limit(1),
+  ]);
+
+  if (issuedInvoices && issuedInvoices.length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          'Booking ini punya invoice yang sudah diterbitkan — invoice adalah dokumen permanen, jadi booking tidak bisa dihapus. Batalkan invoice bila perlu, atau selesaikan booking.',
+      },
+      { status: 409 },
+    );
+  }
+
+  if (ledgerRows && ledgerRows.length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          'Booking ini punya catatan di Buku Kas — hapus/lepaskan transaksinya dulu agar laporan keuangan tetap utuh.',
+      },
+      { status: 409 },
+    );
   }
 
   const { error } = await supabase.from('bookings').delete().eq('id', id);

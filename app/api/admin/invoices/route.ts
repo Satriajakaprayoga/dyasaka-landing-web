@@ -3,7 +3,14 @@ import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { revalidateInvoices } from '@/lib/revalidate-public';
 import { todayKey } from '@/lib/date';
-import type { InvoiceLineSource } from '@/lib/types';
+import {
+  balanceDue as computeBalance,
+  canVoidInvoice,
+  effectivePaid,
+  netPaid,
+  statusFromPayments,
+} from '@/lib/invoice-payments';
+import type { InvoiceLineSource, InvoiceStatus, InvoiceType } from '@/lib/types';
 
 /**
  * Admin-only invoice state machine (§9). Several invoices per booking:
@@ -43,6 +50,7 @@ type LineInput = {
   quantity?: unknown;
   unit_price?: unknown;
   source_type?: unknown;
+  cost_snapshot?: unknown;
 };
 
 function parseLines(raw: unknown): { lines: {
@@ -50,6 +58,7 @@ function parseLines(raw: unknown): { lines: {
   quantity: number;
   unit_price: number;
   source_type: InvoiceLineSource;
+  cost_snapshot: number | null;
   sort_order: number;
 }[] } | { error: string } {
   if (!Array.isArray(raw)) return { error: 'Lines harus berupa array' };
@@ -79,23 +88,55 @@ function parseLines(raw: unknown): { lines: {
         ? rawSource
         : 'custom';
 
-    lines.push({ description, quantity, unit_price, source_type, sort_order: i * 10 });
+    // Internal cost, sent by the draft editor. Empty/NULL means "unknown".
+    let cost_snapshot: number | null = null;
+    if (row.cost_snapshot !== undefined && row.cost_snapshot !== null && row.cost_snapshot !== '') {
+      const cost = Number(row.cost_snapshot);
+      if (!Number.isFinite(cost) || cost < 0) {
+        return { error: `Baris ${i + 1}: harga pokok tidak boleh negatif` };
+      }
+      cost_snapshot = cost;
+    }
+
+    lines.push({
+      description,
+      quantity,
+      unit_price,
+      source_type,
+      cost_snapshot,
+      sort_order: i * 10,
+    });
   }
   return { lines };
 }
 
-/** Paid = sum of ledger `in` rows linked to this invoice. */
-async function paidAmount(
-  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+type ServerClient = Awaited<ReturnType<typeof createServerSupabase>>;
+
+/** Net money received on one invoice: `in` minus reversal `out` rows. */
+async function netInvoicePaid(
+  supabase: ServerClient,
   invoiceId: string,
 ): Promise<number> {
   const { data } = await supabase
     .from('transactions')
-    .select('amount')
-    .eq('invoice_id', invoiceId)
-    .eq('direction', 'in');
+    .select('direction, amount')
+    .eq('invoice_id', invoiceId);
 
-  return (data ?? []).reduce((s, r) => s + Number(r.amount), 0);
+  return netPaid(data ?? []);
+}
+
+/** Net invoice-linked payments across the whole booking (DP included). */
+async function netBookingPaid(
+  supabase: ServerClient,
+  bookingId: string,
+): Promise<number> {
+  const { data } = await supabase
+    .from('transactions')
+    .select('direction, amount')
+    .eq('booking_id', bookingId)
+    .not('invoice_id', 'is', null);
+
+  return netPaid(data ?? []);
 }
 
 export async function POST(req: NextRequest) {
@@ -164,6 +205,7 @@ export async function POST(req: NextRequest) {
     quantity: number;
     unit_price: number;
     source_type: InvoiceLineSource;
+    cost_snapshot: number | null;
     sort_order: number;
   };
 
@@ -188,19 +230,20 @@ export async function POST(req: NextRequest) {
         quantity: 1,
         unit_price: amount,
         source_type: 'custom',
+        cost_snapshot: null,
         sort_order: 0,
       },
     ];
   } else {
-    // Final invoice: prefilled from the booking's item snapshot. Add-on
-    // lines reprice at the CURRENT catalog price (falling back to the
-    // booking's frozen price when the variant is gone); included lines
-    // (part of the package) keep the booking's price — usually Rp 0 —
-    // so a free component can never reappear as a chargeable line.
+    // Final invoice: prefilled from the booking's frozen prices. The
+    // catalog price is only a default when an item is ADDED to a booking
+    // later; it must never reprice an existing deal. Included lines keep
+    // their frozen price — usually Rp 0 — so a free component can never
+    // reappear as a chargeable line.
     const { data: bookingItems } = await supabase
       .from('booking_items')
       .select(
-        'quantity, unit_price, is_included, item_variants(color, size, current_price, items(name))',
+        'quantity, unit_price, is_included, unit_cost, item_variants(color, size, cost_price, items(name, type))',
       )
       .eq('booking_id', booking_id)
       .order('id');
@@ -209,39 +252,46 @@ export async function POST(req: NextRequest) {
       quantity: number;
       unit_price: number;
       is_included: boolean;
+      unit_cost: number | null;
       item_variants: {
         color: string | null;
         size: string | null;
-        current_price: number | null;
-        items: { name: string } | null;
+        cost_price: number | null;
+        items: { name: string; type: string } | null;
       } | null;
     }[];
 
     // 1) The package itself, first on the bill.
     if (product_id && pkg) {
+      // The package's vendor price is counted at booking level by the
+      // margin page, so its line carries no cost snapshot (no double count).
       lines.push({
         description: pkg.name,
         quantity: 1,
         unit_price: Number(pkg.price),
         source_type: 'custom',
+        cost_snapshot: null,
         sort_order: 0,
       });
     }
 
-    // 2) Item lines — add-ons at live catalog prices, included lines
-    //    at the frozen booking price.
+    // 2) Item lines at the booking's frozen price (included or add-on).
     rows.forEach((r, i) => {
-      const livePrice = r.item_variants?.current_price;
-      const unitPrice = r.is_included
-        ? Number(r.unit_price)
-        : livePrice != null
-          ? Number(livePrice)
-          : Number(r.unit_price);
+      // Unknown cost stays NULL so the margin page can tell "not filled
+      // in" apart from a genuine zero. Rentables are assets, cost 0.
+      const isConsumable = r.item_variants?.items?.type === 'consumable';
+      const knownCost = r.unit_cost ?? r.item_variants?.cost_price ?? null;
+      const unitCost = isConsumable
+        ? knownCost == null
+          ? null
+          : Number(knownCost)
+        : 0;
       lines.push({
         description: describeVariant(r.item_variants),
         quantity: r.quantity,
-        unit_price: unitPrice,
+        unit_price: Number(r.unit_price),
         source_type: 'item',
+        cost_snapshot: unitCost,
         sort_order: (i + 1) * 10,
       });
     });
@@ -253,6 +303,7 @@ export async function POST(req: NextRequest) {
         quantity: 1,
         unit_price: Number(booking.transport_fee),
         source_type: 'transport',
+        cost_snapshot: null,
         sort_order: lines.length * 10,
       });
     }
@@ -523,12 +574,20 @@ export async function PATCH(req: NextRequest) {
     }
 
     const amount = Number(body.amount);
-    const paid = await paidAmount(supabase, invoice.id);
-    const balanceDue = Number(invoice.total) - paid;
+    const invoicePaid = await netInvoicePaid(supabase, invoice.id);
+    const bookingPaid = await netBookingPaid(supabase, invoice.booking_id);
+    // A final invoice bills the whole event, so the DP paid earlier on
+    // another invoice reduces what can still be collected here.
+    const paid = effectivePaid(
+      invoice.invoice_type as InvoiceType,
+      invoicePaid,
+      bookingPaid,
+    );
+    const balance = computeBalance(Number(invoice.total), paid);
 
-    if (!Number.isFinite(amount) || amount <= 0 || amount > balanceDue) {
+    if (!Number.isFinite(amount) || amount <= 0 || amount > balance) {
       return NextResponse.json(
-        { error: `Nominal pembayaran harus di antara 0 dan sisa tagihan (${balanceDue})` },
+        { error: `Nominal pembayaran harus di antara 0 dan sisa tagihan (${balance})` },
         { status: 400 },
       );
     }
@@ -575,12 +634,30 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: apiErrorMessage(txError) }, { status: 500 });
     }
 
+    // Money against a DP invoice IS the deposit: mark it received so the
+    // checklist trigger fires. Without this the normal path (record the
+    // DP payment here) never generated any prep work. Best-effort — the
+    // payment is already recorded and must not be rolled back for this.
+    if (invoice.invoice_type === 'dp') {
+      await supabase
+        .from('bookings')
+        .update({ dp_received_at: new Date().toISOString() })
+        .eq('id', invoice.booking_id)
+        .is('dp_received_at', null);
+    }
+
     // Settled → paid; otherwise the invoice stays issued. The row is
     // never edited — status follows the ledger, nothing else changes.
     const newPaid = paid + amount;
     const { data: updated, error: updError } = await supabase
       .from('invoices')
-      .update({ status: newPaid >= Number(invoice.total) ? 'paid' : 'issued' })
+      .update({
+        status: statusFromPayments(
+          invoice.status as InvoiceStatus,
+          Number(invoice.total),
+          newPaid,
+        ),
+      })
       .eq('id', invoice.id)
       .select()
       .single();
@@ -596,7 +673,7 @@ export async function PATCH(req: NextRequest) {
       invoice: updated,
       transaction,
       paid: newPaid,
-      balance_due: Math.max(Number(invoice.total) - newPaid, 0),
+      balance_due: computeBalance(Number(invoice.total), newPaid),
     });
   }
 
@@ -605,6 +682,19 @@ export async function PATCH(req: NextRequest) {
     if (invoice.status !== 'issued' && invoice.status !== 'paid') {
       return NextResponse.json(
         { error: 'Hanya invoice terbit atau lunas yang dapat dibatalkan' },
+        { status: 409 },
+      );
+    }
+
+    // The ledger row is the money; it cannot be moved onto a replacement
+    // invoice later. Refund it in Buku Kas (reversal) first, then void.
+    const invoicePaid = await netInvoicePaid(supabase, invoice.id);
+    if (!canVoidInvoice(invoice.status as InvoiceStatus, invoicePaid)) {
+      return NextResponse.json(
+        {
+          error:
+            'Invoice ini sudah menerima pembayaran. Balikkan pembayarannya di Buku Kas terlebih dahulu, baru batalkan invoice.',
+        },
         { status: 409 },
       );
     }

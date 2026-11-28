@@ -11,6 +11,7 @@ import InvoiceManager, {
 } from "@/components/admin/InvoiceManager";
 import type { BookingCatalogItem } from "@/components/admin/BookingItemsPanel";
 import { BackLink, Breadcrumbs, InvoiceStatusBadge } from "@/components/admin/ui";
+import { netPaid } from "@/lib/invoice-payments";
 
 type BookingRef = Pick<
   Booking,
@@ -58,29 +59,29 @@ export default async function InvoiceManagerPage(props: {
     supabase
       .from("items")
       .select(
-        "id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price)",
+        "id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price, cost_price)",
       )
       .order("name"),
     supabase
       .from("products")
-      .select("id, name, price, vendor_id, vendors(name)")
+      .select("id, name, price, vendor_price, vendor_id, vendors(name)")
       .not("vendor_id", "is", null)
       .eq("is_active", true)
       .order("name"),
-    // Paid amounts live in the ledger, not on the invoice. This
-    // invoice's `in` rows feed the payment panel; the whole booking's
-    // `in` rows feed the "already received (incl. DP)" strip that a
-    // final draft shows.
+    // Paid amounts live in the ledger, not on the invoice. Rows are
+    // netted (`in` minus reversal `out`) because a refunded payment must
+    // not keep an invoice settled. This invoice's rows feed the payment
+    // panel; the booking's invoice-linked rows feed the "already
+    // received (incl. DP)" strip and the final invoice's balance.
     supabase
       .from("transactions")
-      .select("amount")
-      .eq("invoice_id", params.invoiceId)
-      .eq("direction", "in"),
+      .select("direction, amount")
+      .eq("invoice_id", params.invoiceId),
     supabase
       .from("transactions")
-      .select("amount")
+      .select("direction, amount")
       .eq("booking_id", params.id)
-      .eq("direction", "in"),
+      .not("invoice_id", "is", null),
   ]);
 
   const booking = (bookingRes.data ?? null) as BookingRef | null;
@@ -97,8 +98,9 @@ export default async function InvoiceManagerPage(props: {
   const vendorProducts = (vendorProductsRes.data ??
     []) as unknown as VendorProductRef[];
 
-  const sumIn = (rows: { amount: number }[] | null) =>
-    (rows ?? []).reduce((s, r) => s + Number(r.amount), 0);
+  const sumNet = (
+    rows: { direction: string; amount: number }[] | null,
+  ) => netPaid(rows ?? []);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -130,8 +132,8 @@ export default async function InvoiceManagerPage(props: {
         vendorProducts={vendorProducts}
         companyName={profileRes.data?.company_name ?? null}
         logoUrl={profileRes.data?.logo_url ?? null}
-        initialPaid={sumIn(invoicePaidRes.data)}
-        bookingPaid={sumIn(bookingPaidRes.data)}
+        initialPaid={sumNet(invoicePaidRes.data)}
+        bookingPaid={sumNet(bookingPaidRes.data)}
       />
     </div>
   );
