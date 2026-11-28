@@ -16,6 +16,10 @@ API docs instead use: header table (`Access`, `Source`), then one `## METHOD —
 
 Keep claims verifiable against the code: file paths include the `(public)` / `(panel)` groups, the gate is `proxy.ts` (Next 16 middleware), and `supabase/migrations/` is the schema source of truth (`schema.sql` is a historical snapshot).
 
+## Diagrams
+
+- [`docs/diagrams/booking-flow.excalidraw`](../diagrams/booking-flow.excalidraw) — swimlane overview of the booking lifecycle (customer / admin / database) from the public booking request to DP, invoicing, event day and closing. Open it at [excalidraw.com](https://excalidraw.com) (File → Open).
+
 ## Shared patterns
 
 - **Delete confirmation** (`components/admin/ConfirmModal.tsx`) — every admin delete opens a modal instead of `window.confirm`. Rows with RESTRICT-referencing children (categories, items, variants) first run count queries (`head: true`) against the referencing tables; blockers disable the confirm button and say what still uses the row ("masih dipakai N booking"), while CASCADE children are listed as "akan ikut terhapus" (N foto, N baris checklist, …). Product deletion is not blocked: its active bookings are cancelled by the `trg_products_cancel_bookings` trigger and the modal says so. Where bookings or products are part of the impact, the modal also renders them as **inspection links** — `ImpactBookingList` (customer + date + status, links to the booking detail; active ones marked "akan dibatalkan") and `ImpactProductList` (links to the recipe editor) — and the bookings-table modal links to the booking itself, so the admin can check every reference before confirming. Child-row deletes (recipe, booking items, checklist) use the same modal with a plain confirm or a small cascade count. The APIs also map PostgREST `23503` to a friendly Indonesian 409 as a race-condition backstop.
