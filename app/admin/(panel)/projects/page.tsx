@@ -1,0 +1,305 @@
+import Link from "next/link";
+import { createServerSupabase } from "@/lib/supabase-server";
+import type {
+  BookingStaffStatus,
+  ChecklistPhase,
+  ChecklistStatus,
+  ProjectStatus,
+} from "@/lib/types";
+import {
+  assessProjectReadiness,
+  projectDateGroup,
+  type ProjectDateGroup,
+  type ReadinessBlocker,
+} from "@/lib/project-readiness";
+import { addDaysKey, todayKey } from "@/lib/date";
+import {
+  Badge,
+  Breadcrumbs,
+  Card,
+  PageHeader,
+  ProjectStatusBadge,
+  formatDate,
+} from "@/components/admin/ui";
+import { ChevronRightIcon } from "@/components/admin/icons";
+
+type ProjectRow = {
+  id: string;
+  customer_name: string;
+  celebrant_name: string | null;
+  event_date: string;
+  project_status: ProjectStatus;
+  dp_received_at: string | null;
+  products: { name: string } | null;
+  checklist_items: { phase: ChecklistPhase; status: ChecklistStatus }[] | null;
+  booking_staff: { status: BookingStaffStatus }[] | null;
+};
+
+const HORIZONS = [
+  { value: "7", label: "7 hari" },
+  { value: "30", label: "30 hari" },
+  { value: "all", label: "Semua aktif" },
+] as const;
+
+type Horizon = (typeof HORIZONS)[number]["value"];
+
+const GROUP_ORDER: ProjectDateGroup[] = [
+  "overdue",
+  "today",
+  "tomorrow",
+  "this_week",
+  "later",
+];
+
+const GROUP_LABEL: Record<ProjectDateGroup, string> = {
+  overdue: "Terlewat",
+  today: "Hari ini",
+  tomorrow: "Besok",
+  this_week: "Minggu ini",
+  later: "Berikutnya",
+};
+
+function hrefFor(horizon: Horizon, showReady: boolean) {
+  const sp = new URLSearchParams();
+  if (horizon !== "30") sp.set("horizon", horizon);
+  if (showReady) sp.set("ready", "1");
+  const qs = sp.toString();
+  return qs ? `/admin/projects?${qs}` : "/admin/projects";
+}
+
+function BlockerChip({ blocker }: { blocker: ReadinessBlocker }) {
+  switch (blocker.code) {
+    case "checklist_missing":
+      return <Badge tone="amber">Checklist belum dibuat</Badge>;
+    case "checklist_incomplete":
+      return (
+        <Badge tone="amber">
+          Checklist {blocker.done}/{blocker.total}
+        </Badge>
+      );
+    case "stock_need_order":
+      return (
+        <Badge tone="red">
+          {blocker.count} item perlu dipesan
+        </Badge>
+      );
+    case "staff_planned":
+      return (
+        <Badge tone="red">
+          {blocker.count} staff belum konfirmasi
+        </Badge>
+      );
+  }
+}
+
+export default async function ProjectsPage(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await props.searchParams;
+  const rawHorizon = sp.horizon;
+  const horizon: Horizon =
+    rawHorizon === "7" || rawHorizon === "all" ? rawHorizon : "30";
+  const showReady = sp.ready === "1";
+  const today = todayKey();
+
+  const supabase = await createServerSupabase();
+
+  let query = supabase
+    .from("bookings")
+    .select(
+      "id, customer_name, celebrant_name, event_date, project_status, dp_received_at, products(name), checklist_items(phase, status), booking_staff(status)",
+    )
+    // Entry gate: a booking becomes a project when its DP is received.
+    .not("dp_received_at", "is", null)
+    .neq("status", "cancelled")
+    .neq("project_status", "completed")
+    .order("event_date", { ascending: true })
+    .limit(200);
+
+  if (horizon !== "all") {
+    const end = addDaysKey(today, horizon === "7" ? 7 : 30);
+    query = query.gte("event_date", today).lte("event_date", end);
+  }
+
+  const { data, error } = await query.returns<ProjectRow[]>();
+  const rows = error ? [] : (data ?? []);
+
+  const projects = rows.map((row) => {
+    const readiness = assessProjectReadiness({
+      checklist: row.checklist_items ?? [],
+      staff: row.booking_staff ?? [],
+    });
+    return {
+      ...row,
+      ready: readiness.ready,
+      blockers: readiness.blockers,
+      group: projectDateGroup(row.event_date, today),
+    };
+  });
+
+  const notReady = projects.filter((p) => !p.ready).length;
+  const visible = showReady ? projects : projects.filter((p) => !p.ready);
+  const grouped = GROUP_ORDER.map((group) => ({
+    group,
+    rows: visible.filter((p) => p.group === group),
+  })).filter((g) => g.rows.length > 0);
+
+  const capped = rows.length === 200;
+
+  return (
+    <div>
+      <div className="mb-4">
+        <Breadcrumbs
+          items={[{ label: "Dashboard", href: "/admin" }, { label: "Project" }]}
+        />
+      </div>
+
+      <PageHeader
+        title="Project"
+        subtitle="Acara ber-DP yang sedang dikerjakan — terdekat dan belum siap lebih dulu."
+      >
+        <Link
+          href="/admin/bookings"
+          className="inline-flex items-center gap-1 text-sm font-medium text-gray-600 transition hover:text-gray-900"
+        >
+          Booking
+          <ChevronRightIcon className="h-4 w-4" />
+        </Link>
+      </PageHeader>
+
+      <p className="mb-3 text-sm text-gray-500">
+        <span className="font-semibold text-gray-900">{projects.length}</span>{" "}
+        project ·{" "}
+        <span className="font-semibold text-gray-900">{notReady}</span> belum
+        siap
+        {capped && (
+          <span className="text-gray-400"> · menampilkan 200 teratas</span>
+        )}
+      </p>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {HORIZONS.map((h) => (
+          <Link
+            key={h.value}
+            href={hrefFor(h.value, showReady)}
+            className={
+              "rounded-full border px-3 py-1.5 text-xs font-medium transition " +
+              (horizon === h.value
+                ? "border-gray-900 bg-gray-900 text-white"
+                : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900")
+            }
+          >
+            {h.label}
+          </Link>
+        ))}
+
+        <Link
+          href={hrefFor(horizon, !showReady)}
+          className={
+            "ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition " +
+            (showReady
+              ? "border-emerald-600 bg-emerald-600 text-white"
+              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900")
+          }
+        >
+          <span
+            className={
+              "flex h-3.5 w-3.5 items-center justify-center rounded border " +
+              (showReady ? "border-white bg-white/20" : "border-gray-300")
+            }
+            aria-hidden="true"
+          >
+            {showReady ? "✓" : ""}
+          </span>
+          Tampilkan yang sudah siap
+        </Link>
+      </div>
+
+      {error ? (
+        <Card className="p-6">
+          <p className="text-center text-sm text-red-600">
+            Gagal memuat project. Muat ulang halaman untuk mencoba lagi.
+          </p>
+        </Card>
+      ) : visible.length === 0 ? (
+        <Card className="p-6">
+          {projects.length === 0 ? (
+            <div className="space-y-1 text-center text-sm text-gray-500">
+              <p className="font-medium text-gray-900">
+                Tidak ada project pada rentang ini
+              </p>
+              <p>
+                Booking muncul di sini setelah DP-nya ditandai diterima. Booking
+                yang belum DP ada di daftar Booking.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2 text-center text-sm text-gray-500">
+              <p className="font-medium text-gray-900">
+                Semua project sudah siap
+              </p>
+              <p>Tidak ada yang perlu dikerjakan pada rentang ini.</p>
+              <Link
+                href={hrefFor(horizon, true)}
+                className="inline-block text-sm font-medium text-gray-900 underline underline-offset-4"
+              >
+                Tampilkan yang sudah siap
+              </Link>
+            </div>
+          )}
+        </Card>
+      ) : (
+        <div className="space-y-5">
+          {grouped.map(({ group, rows: groupRows }) => (
+            <section key={group}>
+              <h2 className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-gray-400">
+                {GROUP_LABEL[group]}
+                <span className="text-gray-300">{groupRows.length}</span>
+              </h2>
+              <Card className="overflow-hidden divide-y divide-gray-100">
+                {groupRows.map((p) => (
+                  <Link
+                    key={p.id}
+                    href={`/admin/bookings/${p.id}`}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-gray-50"
+                  >
+                    <span className="w-20 shrink-0 text-xs text-gray-500">
+                      {formatDate(p.event_date)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-gray-900">
+                        {p.customer_name}
+                        {p.celebrant_name && (
+                          <span className="font-normal text-gray-500">
+                            {" "}
+                            · {p.celebrant_name}
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate text-xs text-gray-400">
+                        {p.products?.name ?? "Booking custom"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <ProjectStatusBadge status={p.project_status} />
+                      {p.ready ? (
+                        <Badge tone="green">Siap</Badge>
+                      ) : (
+                        p.blockers.map((blocker) => (
+                          <BlockerChip
+                            key={blocker.code}
+                            blocker={blocker}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </Card>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

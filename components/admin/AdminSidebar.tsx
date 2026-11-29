@@ -31,6 +31,7 @@ const navItems = [
   { href: "/admin/vendors", label: "Vendor", icon: UsersIcon },
   { href: "/admin/suppliers", label: "Supplier", icon: TruckIcon },
   { href: "/admin/bookings", label: "Booking", icon: CalendarIcon },
+  { href: "/admin/projects", label: "Project", icon: ClipboardIcon },
   { href: "/admin/ledger", label: "Kas", icon: WalletIcon },
   { href: "/admin/report", label: "Laporan", icon: ChartIcon },
   { href: "/admin/plans", label: "Rencana", icon: ClipboardIcon },

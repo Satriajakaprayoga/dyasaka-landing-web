@@ -33,6 +33,7 @@ the next 5 upcoming bookings, and four operational views (§5) in a
 - Stat cards link to their list pages.
 - Quick actions: **+ Produk** → `/admin/products/new`, **+ Booking** → `/admin/bookings/new`.
 - **Lihat semua →** → `/admin/bookings`.
+- **Lihat semua project →** at the bottom of the **Perlu Persiapan** card → `/admin/projects`.
 
 ## Navigation
 

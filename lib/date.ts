@@ -58,6 +58,19 @@ export function formatDateID(iso: string): string {
   });
 }
 
+/**
+ * Shifts a YYYY-MM-DD key by whole days.
+ *
+ * UTC arithmetic, so adding a day never trips over DST in the server's
+ * local zone and the key always stays a calendar day.
+ */
+export function addDaysKey(key: string, days: number): string {
+  const [year, month, day] = key.split("-").map(Number);
+  if (!year || !month || !day) return key;
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+  return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`;
+}
+
 export function addMonths(date: Date, months: number): Date {
   const d = new Date(date);
   d.setMonth(d.getMonth() + months);

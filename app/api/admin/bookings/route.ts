@@ -29,7 +29,8 @@ function bookingWriteError(error: { code?: string; message?: string }) {
 
 // Paginated + filtered list for the admin bookings screen (infinite
 // scroll). Query params: page, limit, search, status, period
-// (upcoming | past).
+// (upcoming | past), dp (unpaid | paid | all — default all so the API
+// stays backward compatible; the page sends its own 'unpaid' default).
 export async function GET(req: NextRequest) {
   const supabase = await createServerSupabase();
 
@@ -47,6 +48,7 @@ export async function GET(req: NextRequest) {
   const search = (sp.get('search') ?? '').trim();
   const status = sp.get('status') ?? '';
   const period = sp.get('period') ?? '';
+  const dp = sp.get('dp') ?? '';
 
   // Search spans bookings columns AND the embedded product name, but
   // PostgREST's or= logic tree cannot mix embedded filters with plain
@@ -115,6 +117,11 @@ export async function GET(req: NextRequest) {
   }
   if ((BOOKING_STATUSES as readonly string[]).includes(status)) {
     query = query.eq('status', status);
+  }
+  if (dp === 'unpaid') {
+    query = query.is('dp_received_at', null);
+  } else if (dp === 'paid') {
+    query = query.not('dp_received_at', 'is', null);
   }
   if (period === 'upcoming' || period === 'past') {
     // Admin audience works in Asia/Jakarta — matches the previous

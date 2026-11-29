@@ -388,6 +388,12 @@ async function PrepNeeded({ today }: { today: string }) {
           subtitle="Semua checklist booking ber-DP sudah selesai."
         />
       )}
+      <Link
+        href="/admin/projects"
+        className="block border-t border-gray-100 px-4 py-3 text-center text-xs font-medium text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
+      >
+        Lihat semua project →
+      </Link>
     </Card>
   );
 }

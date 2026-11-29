@@ -1,0 +1,124 @@
+# `/admin/projects` — Project board
+
+| | |
+| --- | --- |
+| **URL** | `/admin/projects` |
+| **Access** | Admin (session required) |
+| **Rendering** | Dynamic Server Component — filters are query-string links, no client state |
+| **Source** | `app/admin/(panel)/projects/page.tsx`, `lib/project-readiness.ts`, `lib/date.ts` |
+
+## Purpose
+
+The execution view of paid jobs. A booking is a **transaction** (find it,
+take the DP, issue the DP invoice) and lives on `/admin/bookings`; once
+its DP is received it becomes a **project** that must be delivered, and
+shows up here sorted by event date with the reason it is not ready yet.
+
+## Entry gate
+
+A booking appears on this page only when **all** hold:
+
+1. `dp_received_at is not null` — the deal is paid. This is the gate;
+   unpaid bookings never appear here and are the booking list's default
+   queue instead.
+2. `status != 'cancelled'`.
+3. `project_status != 'completed'` — an admin-marked finished project is
+   excluded even if a checklist row is still open.
+4. Within the selected horizon (default today … today + 30).
+
+There is no “create project” action and no `projects` table. A booking
+becomes a project the moment its DP is marked received.
+
+## Data
+
+One query on `bookings`:
+
+```
+select id, customer_name, celebrant_name, event_date, project_status,
+       dp_received_at, products(name),
+       checklist_items(phase, status), booking_staff(status)
+where dp_received_at is not null
+  and status != 'cancelled'
+  and project_status != 'completed'
+  [and event_date between today and today + 7/30]
+order by event_date asc
+limit 200
+```
+
+- `today` comes from `todayKey()` in `lib/date.ts` (Asia/Jakarta), never
+  `toISOString()` — the server runs in UTC.
+- The horizon end uses `addDaysKey(key, days)` (UTC arithmetic).
+- Embeds make the page one round trip; readiness is computed in JS.
+- 200 rows cap; the summary says when the list is capped.
+
+## Readiness (`assessProjectReadiness`)
+
+Ready only when:
+
+1. Every existing `design`, `stock_check`, and `pickup` (loading) row is
+   `done`, and at least one of those rows exists — an empty checklist is
+   not ready.
+2. No `stock_check` row has status `need_order`.
+3. No non-cancelled `booking_staff` row has status `planned`.
+
+Installation and teardown rows do not affect readiness — they happen
+after the project leaves. A project with no staff assigned at all passes
+rule 3; only an assignment still waiting for confirmation blocks it.
+Vendor readiness is deliberately absent: there is no `booking_vendors`
+table.
+
+Blocker chips, in order:
+
+| Code | Chip |
+| --- | --- |
+| `checklist_missing` | `Checklist belum dibuat` |
+| `checklist_incomplete` | `Checklist 3/8` |
+| `stock_need_order` | `2 item perlu dipesan` |
+| `staff_planned` | `1 staff belum konfirmasi` |
+
+A ready project shows one green **Siap** chip instead.
+
+## Filters
+
+| Param | Values | Default |
+| --- | --- | --- |
+| `horizon` | `7`, `30`, `all` | `30` |
+| `ready` | `0`, `1` | `0` |
+
+- `horizon` limits `event_date`; `all` has no upper bound and includes past
+  projects under **Terlewat**.
+- `ready=0` hides ready projects; `ready=1` shows everything.
+- Chips are plain links; the active one is highlighted.
+- Summary: `N project · M belum siap` (plus a cap note at 200 rows).
+
+## Groups
+
+`projectDateGroup` buckets by event date: **Terlewat** (only with
+`horizon=all`), **Hari ini**, **Besok**, **Minggu ini** (within 7 days of
+today, after tomorrow), **Berikutnya**.
+
+## Screen
+
+Each row is a link to `/admin/bookings/[id]`: short date, customer +
+celebrant, package name (or "Booking custom"), `ProjectStatusBadge`, then
+the blocker chips. Rows keep the event order inside each group.
+
+Empty states:
+
+- no projects in the horizon → “Tidak ada project pada rentang ini” with
+  the note that a booking appears after its DP is received;
+- all projects ready (`ready=0`) → “Semua project sudah siap” plus a link
+  to show them.
+
+## Links
+
+- Sidebar **Project** (after **Booking**), `ClipboardIcon`.
+- Dashboard **Perlu Persiapan** card ends with **Lihat semua project →**.
+- Booking list defaults to **Belum DP** and links here via the empty state
+  copy; every project row links back to its booking detail.
+
+## Not built
+
+- Editing checklist/staff/DP from this page (open the booking instead).
+- Kanban, drag-and-drop, calendar, notifications.
+- A vendor readiness blocker (no booking-level vendors).
