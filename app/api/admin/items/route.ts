@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { revalidatePublicCatalog } from '@/lib/revalidate-public';
+import { parseItemUnits } from '@/lib/units';
 import type { ItemType } from '@/lib/types';
 
 const itemTypes: ItemType[] = ['consumable', 'rentable'];
@@ -130,8 +131,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { item_category, name, type, pieces_per_unit, quantity_owned } =
-    await req.json();
+  const body = await req.json();
+  const { item_category, name, type, quantity_owned } = body;
 
   if (!item_category || !name || !itemTypes.includes(type)) {
     return NextResponse.json(
@@ -140,13 +141,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const units = parseItemUnits({
+    base_unit: body.base_unit ?? 'pcs',
+    purchase_unit: body.purchase_unit ?? null,
+    units_per_purchase: body.units_per_purchase ?? 1,
+  });
+  if (!units.ok) {
+    return NextResponse.json({ error: units.error }, { status: 400 });
+  }
+
   const { data, error } = await supabase
     .from('items')
     .insert({
       item_category,
       name,
       type,
-      pieces_per_unit: pieces_per_unit ?? null,
+      ...units.fields,
       quantity_owned: type === 'rentable' ? (quantity_owned ?? 0) : 0,
     })
     .select()
@@ -189,8 +199,46 @@ export async function PATCH(req: NextRequest) {
     }
     patch.type = body.type;
   }
-  if (body.pieces_per_unit !== undefined)
-    patch.pieces_per_unit = body.pieces_per_unit;
+  // Validate units only when one of them is part of this PATCH, so a
+  // name-only edit of a legacy row is never blocked. Absent keys fall
+  // back to the stored values, then the same pair rules apply.
+  if (
+    body.base_unit !== undefined ||
+    body.purchase_unit !== undefined ||
+    body.units_per_purchase !== undefined
+  ) {
+    const { data: current, error: readError } = await supabase
+      .from('items')
+      .select('base_unit, purchase_unit, units_per_purchase')
+      .eq('id', id)
+      .single();
+
+    if (readError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(readError) },
+        { status: readError.code === 'PGRST116' ? 404 : 500 },
+      );
+    }
+
+    const units = parseItemUnits({
+      base_unit:
+        body.base_unit !== undefined ? body.base_unit : current.base_unit,
+      purchase_unit:
+        body.purchase_unit !== undefined
+          ? body.purchase_unit
+          : current.purchase_unit,
+      units_per_purchase:
+        body.units_per_purchase !== undefined
+          ? body.units_per_purchase
+          : current.units_per_purchase,
+    });
+    if (!units.ok) {
+      return NextResponse.json({ error: units.error }, { status: 400 });
+    }
+    patch.base_unit = units.fields.base_unit;
+    patch.purchase_unit = units.fields.purchase_unit;
+    patch.units_per_purchase = units.fields.units_per_purchase;
+  }
   if (body.quantity_owned !== undefined)
     patch.quantity_owned = body.quantity_owned;
 

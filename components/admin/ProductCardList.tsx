@@ -31,7 +31,14 @@ function recipeTitle(row: RecipeDetailRow) {
  * time the card expands, then cached in state for re-expands (fresh
  * data on the next page render).
  */
-function ProductRecipeDetails({ productId }: { productId: string }) {
+function ProductRecipeDetails({
+  productId,
+  count,
+}: {
+  productId: string;
+  /** Recipe size from the list aggregate, shown before rows load. */
+  count?: number;
+}) {
   const [rows, setRows] = useState<RecipeDetailRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +73,7 @@ function ProductRecipeDetails({ productId }: { productId: string }) {
       }}
     >
       <summary className="cursor-pointer text-xs font-medium text-gray-500 hover:text-gray-900">
-        Isi Paket{rows ? ` (${rows.length} item)` : ""}
+        Isi Paket ({rows ? rows.length : (count ?? 0)} item)
       </summary>
       <div className="mt-3">
         {loading && (
@@ -179,10 +186,11 @@ export default function ProductCardList({
                   )}
                 </div>
               </div>
-              <div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
                 <Badge tone={p.is_active ? "green" : "gray"}>
                   {p.is_active ? "Aktif" : "Nonaktif"}
                 </Badge>
+                {p.cost_source === "vendor" && <Badge tone="blue">Vendor</Badge>}
               </div>
             </div>
 
@@ -204,7 +212,10 @@ export default function ProductCardList({
               )}
             </div>
 
-            <ProductRecipeDetails productId={p.id} />
+            <ProductRecipeDetails
+              productId={p.id}
+              count={p.product_items?.[0]?.count ?? 0}
+            />
 
             {/* mt-auto pins actions to the bottom so grid rows stretch
                 to equal heights even when the vendor strip is absent. */}

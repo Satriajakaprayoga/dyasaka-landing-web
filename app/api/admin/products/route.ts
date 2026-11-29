@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
+import { parseProductSource } from '@/lib/product-source';
 import { revalidatePublicCatalog } from '@/lib/revalidate-public';
 
 // PostgREST rejects non-uuid literals for uuid columns with a 400, so a
@@ -30,9 +31,10 @@ export async function GET(req: NextRequest) {
 
   let query = supabase
     .from('products')
-    .select('*, categories(name), product_images(image_url, sort_order)', {
-      count: 'exact',
-    })
+    .select(
+      '*, categories(name), product_images(image_url, sort_order), product_items(count)',
+      { count: 'exact' },
+    )
     .order('created_at', { ascending: false });
 
   if (search) {
@@ -73,11 +75,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { category_id, name, description, price, vendor_id, vendor_price } =
-    await req.json();
+  const body = await req.json();
+  const { category_id, name, description, price } = body;
 
   if (!category_id || !name || !price) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+  }
+
+  const source = parseProductSource({
+    cost_source: body.cost_source ?? 'recipe',
+    vendor_id: body.vendor_id,
+    vendor_price: body.vendor_price,
+  });
+  if (!source.ok) {
+    return NextResponse.json({ error: source.error }, { status: 400 });
   }
 
   const { data, error } = await supabase
@@ -87,11 +98,8 @@ export async function POST(req: NextRequest) {
       name,
       description: description ?? null,
       price,
-      vendor_id: vendor_id || null,
-      vendor_price:
-        vendor_price === '' || vendor_price == null
-          ? null
-          : Number(vendor_price),
+      ...source.fields,
+      is_active: body.is_active ?? true,
     })
     .select()
     .single();
@@ -117,16 +125,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const {
-    id,
-    category_id,
-    name,
-    description,
-    price,
-    is_active,
-    vendor_id,
-    vendor_price,
-  } = body;
+  const { id, category_id, name, description, price, is_active } = body;
 
   if (!id) {
     return NextResponse.json({ error: 'Missing product id' }, { status: 400 });
@@ -138,10 +137,42 @@ export async function PATCH(req: NextRequest) {
   if (description !== undefined) updates.description = description;
   if (price !== undefined) updates.price = price;
   if (is_active !== undefined) updates.is_active = is_active;
-  if (vendor_id !== undefined) updates.vendor_id = vendor_id || null;
-  if (vendor_price !== undefined)
-    updates.vendor_price =
-      vendor_price === null || vendor_price === '' ? null : Number(vendor_price);
+
+  // Validate only when the source or a vendor field is part of this
+  // PATCH, so a name-only edit of a legacy row is never blocked. Absent
+  // keys fall back to the stored values before applying the same rules.
+  if (
+    body.cost_source !== undefined ||
+    body.vendor_id !== undefined ||
+    body.vendor_price !== undefined
+  ) {
+    const { data: current, error: readError } = await supabase
+      .from('products')
+      .select('cost_source, vendor_id, vendor_price')
+      .eq('id', id)
+      .single();
+
+    if (readError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(readError) },
+        { status: readError.code === 'PGRST116' ? 404 : 500 },
+      );
+    }
+
+    const source = parseProductSource({
+      cost_source:
+        body.cost_source !== undefined ? body.cost_source : current.cost_source,
+      vendor_id: body.vendor_id !== undefined ? body.vendor_id : current.vendor_id,
+      vendor_price:
+        body.vendor_price !== undefined ? body.vendor_price : current.vendor_price,
+    });
+    if (!source.ok) {
+      return NextResponse.json({ error: source.error }, { status: 400 });
+    }
+    updates.cost_source = source.fields.cost_source;
+    updates.vendor_id = source.fields.vendor_id;
+    updates.vendor_price = source.fields.vendor_price;
+  }
 
   const { data, error } = await supabase
     .from('products')

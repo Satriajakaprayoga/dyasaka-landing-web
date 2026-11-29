@@ -18,8 +18,8 @@ partial deliveries into stock, pay the bill into the ledger.
   `booking:bookings(id, customer_name)` — `.maybeSingle()`, miss →
   "Pesanan tidak ditemukan" empty state.
 - `purchase_order_items` +
-  `item_variants(color, size, items(name, type))`, `.order("id")`
-  (the table has no timestamps).
+  `item_variants(color, size, items(name, type, base_unit, purchase_unit,
+  units_per_purchase))`, `.order("id")` (the table has no timestamps).
 - Active `out` transaction categories (payment picker) and the order's
   ledger rows (`transactions` where `purchase_order_id = id`).
 
@@ -38,12 +38,27 @@ reopen — → PATCH `cancel`).
 
 ## Lines table
 
-Variant / Dipesan / Diterima / Harga Pokok / Subtotal. While the order
-is ordered/partially_received, each line with a remaining balance gets
-a **Terima** button → inline receiving row (qty, default = remaining,
-max remaining) → PATCH `receive { lines: [{ id, quantity }] }` →
-order + items state replaced from the response. A footnote explains
-the stock side effect (restock/purchased + checklist flip).
+Variant / Dipesan / Diterima / Harga Pokok / Subtotal. Dipesan and
+Diterima are base quantities rendered with `formatStockWithUnit`, so a
+line also shows its derived pack form (`100 pcs (2 bungkus)`).
+
+While the order is ordered/partially_received, each line with a
+remaining balance gets a **Terima** button → inline receiving row. The
+row shows the remaining in base units plus the pack equivalent and,
+when the item has a purchase unit, a **Satuan** selector (`pcs` or
+`bungkus`). It defaults to the purchase unit when the remaining is a
+whole number of packs, otherwise the base unit; switching units
+converts the typed value. The client converts to base units and sends
+PATCH `receive { lines: [{ id, quantity }] }`, rejecting a non-integer
+or out-of-range base quantity inline. The order + items state is then
+replaced from the response.
+
+The lines card header also shows **Barang sudah sampai — Terima
+semua** while the order is active and any line has a remaining
+balance. It `window.confirm`s, builds one line per remaining balance
+(base units) and sends the same `receive` action; the server applies
+every line atomically. A footnote explains the stock side effect
+(restock/purchased + checklist flip).
 
 ## Payment card
 

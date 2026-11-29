@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Item, ItemType } from "@/lib/types";
+import { parseItemUnits } from "@/lib/units";
 import {
   Card,
   btnPrimary,
@@ -223,7 +224,11 @@ export default function ItemForm({ itemCategories, item }: Props) {
     name: item?.name ?? "",
     item_category: item?.item_category ?? "",
     type: (item?.type ?? "consumable") as ItemType,
-    pieces_per_unit: item?.pieces_per_unit ? String(item.pieces_per_unit) : "",
+    base_unit: item?.base_unit ?? "pcs",
+    purchase_unit: item?.purchase_unit ?? "",
+    units_per_purchase: item?.units_per_purchase
+      ? String(item.units_per_purchase)
+      : "1",
     quantity_owned: item ? String(item.quantity_owned) : "0",
   });
   const [error, setError] = useState<string | null>(null);
@@ -239,11 +244,23 @@ export default function ItemForm({ itemCategories, item }: Props) {
     setError(null);
 
     try {
+      const units = parseItemUnits({
+        base_unit: form.base_unit,
+        purchase_unit: form.purchase_unit,
+        units_per_purchase: form.purchase_unit
+          ? form.units_per_purchase
+          : "1",
+      });
+      if (!units.ok) {
+        setError(units.error);
+        return;
+      }
+
       const payload = {
         name: form.name,
         item_category: form.item_category,
         type: form.type,
-        pieces_per_unit: form.pieces_per_unit ? Number(form.pieces_per_unit) : null,
+        ...units.fields,
         quantity_owned: form.type === "rentable" ? Number(form.quantity_owned) : 0,
       };
 
@@ -343,38 +360,85 @@ export default function ItemForm({ itemCategories, item }: Props) {
           <p className="mt-1.5 text-xs text-gray-400">{activeHint}</p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-3">
           <div>
-            <label htmlFor="pieces-per-unit-opsional" className={labelClass}>Pieces per Unit (opsional)</label>
+            <label htmlFor="satuan-stok" className={labelClass}>
+              Satuan stok
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={12}
+              value={form.base_unit}
+              onChange={(e) => update("base_unit", e.target.value)}
+              className={inputClass}
+              placeholder="pcs"
+              id="satuan-stok"
+            />
+          </div>
+          <div>
+            <label htmlFor="satuan-beli" className={labelClass}>
+              Satuan beli (opsional)
+            </label>
+            <input
+              type="text"
+              maxLength={12}
+              value={form.purchase_unit}
+              onChange={(e) => {
+                const value = e.target.value;
+                setForm((f) => ({
+                  ...f,
+                  purchase_unit: value,
+                  units_per_purchase: value.trim() ? f.units_per_purchase : "1",
+                }));
+              }}
+              className={inputClass}
+              placeholder="bungkus"
+              id="satuan-beli"
+            />
+          </div>
+          <div>
+            <label htmlFor="isi-satuan-beli" className={labelClass}>
+              Isi per satuan beli
+            </label>
             <input
               type="number"
+              min={1}
+              step={1}
+              required
+              disabled={!form.purchase_unit.trim()}
+              value={form.units_per_purchase}
+              onChange={(e) => update("units_per_purchase", e.target.value)}
+              className={inputClass + (form.purchase_unit.trim() ? "" : " bg-gray-50 text-gray-400")}
+              placeholder="mis. 50"
+              id="isi-satuan-beli"
+            />
+          </div>
+        </div>
+        <p className="text-xs text-gray-400">
+          Stok, resep, dan pemakaian dicatat dalam satuan stok. Satuan beli
+          hanya dipakai saat membuat pesanan pembelian.
+        </p>
+
+        {form.type === "rentable" && (
+          <div>
+            <label htmlFor="quantity-owned" className={labelClass}>
+              Quantity Owned ({form.base_unit.trim() || "unit"})
+            </label>
+            <input
+              type="number"
+              required
               min={0}
-              value={form.pieces_per_unit}
-              onChange={(e) => update("pieces_per_unit", e.target.value)}
+              value={form.quantity_owned}
+              onChange={(e) => update("quantity_owned", e.target.value)}
               className={inputClass}
-              placeholder="mis. 6"
-             id="pieces-per-unit-opsional" />
+              id="quantity-owned"
+            />
             <p className="mt-1 text-xs text-gray-400">
-              Informasional — mis. 1 unit stand terdiri dari 6 piece.
+              Jumlah unit sewa utuh yang dimiliki, dalam satuan stok.
             </p>
           </div>
-          {form.type === "rentable" && (
-            <div>
-              <label htmlFor="quantity-owned" className={labelClass}>Quantity Owned</label>
-              <input
-                type="number"
-                required
-                min={0}
-                value={form.quantity_owned}
-                onChange={(e) => update("quantity_owned", e.target.value)}
-                className={inputClass}
-               id="quantity-owned" />
-              <p className="mt-1 text-xs text-gray-400">
-                Jumlah unit sewa utuh yang dimiliki.
-              </p>
-            </div>
-          )}
-        </div>
+        )}
 
         {error && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">

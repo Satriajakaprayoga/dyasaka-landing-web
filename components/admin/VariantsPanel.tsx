@@ -9,6 +9,7 @@ import type {
   StockMovementType,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { formatStockWithUnit } from "@/lib/units";
 import {
   Badge,
   Card,
@@ -74,12 +75,14 @@ function variantTitle(v: ItemVariant) {
 
 function VariantForm({
   initial,
+  baseUnit,
   busy,
   error,
   onSubmit,
   onCancel,
 }: {
   initial?: ItemVariant;
+  baseUnit: string;
   busy: boolean;
   error: string | null;
   onSubmit: (payload: Record<string, unknown>) => void;
@@ -152,7 +155,7 @@ function VariantForm({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="harga-saat-ini-rp" className={labelClass}>Harga Saat Ini (Rp)</label>
+          <label htmlFor="harga-saat-ini-rp" className={labelClass}>Harga Saat Ini (Rp / {baseUnit})</label>
           <input
             type="number"
             required
@@ -168,7 +171,7 @@ function VariantForm({
           )}
         </div>
         <div>
-          <label htmlFor="harga-pokok-rp" className={labelClass}>Harga Pokok (Rp, opsional)</label>
+          <label htmlFor="harga-pokok-rp" className={labelClass}>Harga Pokok (Rp / {baseUnit}, opsional)</label>
           <input
             type="number"
             min={0}
@@ -177,12 +180,12 @@ function VariantForm({
             className={inputClass}
            id="harga-pokok-rp" />
           <p className="mt-1 text-xs text-gray-400">
-            Biaya beli per unit, dipakai menghitung margin bahan. Tidak
+            Biaya beli per {baseUnit}, dipakai menghitung margin bahan. Tidak
             tampil ke pelanggan.
           </p>
         </div>
         <div>
-          <label htmlFor="reorder-point-opsional" className={labelClass}>Reorder Point (opsional)</label>
+          <label htmlFor="reorder-point-opsional" className={labelClass}>Reorder Point ({baseUnit}, opsional)</label>
           <input
             type="number"
             min={0}
@@ -196,7 +199,7 @@ function VariantForm({
         </div>
         {!isEdit && (
           <div>
-            <label htmlFor="stok-awal" className={labelClass}>Stok Awal</label>
+            <label htmlFor="stok-awal" className={labelClass}>Stok Awal ({baseUnit})</label>
             <input
               type="number"
               min={0}
@@ -232,11 +235,13 @@ function VariantForm({
 // ---------- Stock movement form ----------
 
 function MovementForm({
+  baseUnit,
   onSubmit,
   onCancel,
   busy,
   error,
 }: {
+  baseUnit: string;
   onSubmit: (payload: {
     type: StockMovementType;
     quantity: number;
@@ -274,7 +279,7 @@ function MovementForm({
           </select>
         </div>
         <div>
-          <label htmlFor="jumlah" className={labelClass}>Jumlah</label>
+          <label htmlFor="jumlah" className={labelClass}>Jumlah ({baseUnit})</label>
           <input
             type="number"
             required
@@ -319,6 +324,9 @@ type Props = {
   variants: ItemVariant[];
   movements: StockMovement[];
   priceHistory: ItemPriceHistory[];
+  baseUnit: string;
+  purchaseUnit: string | null;
+  unitsPerPurchase: number;
 };
 
 export default function VariantsPanel({
@@ -326,6 +334,9 @@ export default function VariantsPanel({
   variants,
   movements,
   priceHistory,
+  baseUnit,
+  purchaseUnit,
+  unitsPerPurchase,
 }: Props) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -545,6 +556,7 @@ export default function VariantsPanel({
       {creating && (
         <Card className="p-4">
           <VariantForm
+            baseUnit={baseUnit}
             busy={busy}
             error={error}
             onSubmit={handleCreate}
@@ -575,6 +587,7 @@ export default function VariantsPanel({
                 {editingId === v.id ? (
                   <VariantForm
                     initial={v}
+                    baseUnit={baseUnit}
                     busy={busy}
                     error={error}
                     onSubmit={(payload) => handleUpdate(v.id, payload)}
@@ -595,7 +608,7 @@ export default function VariantsPanel({
                         <p className="mt-0.5 text-xs text-gray-400">
                           {v.sku ? `SKU: ${v.sku} · ` : ""}
                           {v.reorder_point != null
-                            ? `Reorder point: ${v.reorder_point}`
+                            ? `Reorder point: ${v.reorder_point} ${baseUnit}`
                             : "Tanpa reorder point"}
                         </p>
                       </div>
@@ -612,7 +625,13 @@ export default function VariantsPanel({
                                 : "text-gray-500")
                             }
                           >
-                            Stok: {v.stock_quantity}
+                            Stok:{" "}
+                            {formatStockWithUnit(
+                              v.stock_quantity,
+                              baseUnit,
+                              purchaseUnit,
+                              unitsPerPurchase,
+                            )}
                           </p>
                         </div>
                         <div className="flex gap-1">
@@ -657,6 +676,7 @@ export default function VariantsPanel({
 
                     {movingId === v.id && (
                       <MovementForm
+                        baseUnit={baseUnit}
                         busy={busy}
                         error={error}
                         onSubmit={(payload) => handleMovement(v.id, payload)}
@@ -694,7 +714,7 @@ export default function VariantsPanel({
                                     }
                                   >
                                     {m.quantity > 0 ? "+" : ""}
-                                    {m.quantity}
+                                    {m.quantity} {baseUnit}
                                   </span>
                                 </li>
                               ))}

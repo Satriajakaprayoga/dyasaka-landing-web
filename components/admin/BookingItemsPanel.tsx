@@ -24,7 +24,12 @@ export type BookingItemVariant = {
   // What one unit costs the business — margin fallback when the
   // booking item has no frozen unit_cost (older rows).
   cost_price: number | null;
-  items: { name: string; type: string; quantity_owned: number } | null;
+  items: {
+    name: string;
+    type: string;
+    quantity_owned: number;
+    base_unit: string;
+  } | null;
 };
 
 export type BookingItemRow = BookingItem & {
@@ -91,6 +96,9 @@ function AddBookingItemForm({
     ),
   );
 
+  const baseUnit =
+    variantById.get(variantId)?.item.base_unit ?? "unit";
+
   function selectVariant(id: string) {
     setVariantId(id);
     const found = variantById.get(id);
@@ -156,7 +164,7 @@ function AddBookingItemForm({
         </div>
         <div>
           <label htmlFor="jumlah" className="block text-sm font-medium text-gray-700 mb-1.5">
-            Jumlah
+            Jumlah ({baseUnit})
           </label>
           <input
             type="number"
@@ -463,7 +471,7 @@ export default function BookingItemsPanel({
 
                   <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
                     <label className="flex items-center gap-2">
-                      Jumlah
+                      Jumlah ({v?.items?.base_unit ?? "unit"})
                       <input
                         type="number"
                         min={1}

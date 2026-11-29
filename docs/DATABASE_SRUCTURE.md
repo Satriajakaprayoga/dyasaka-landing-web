@@ -87,6 +87,11 @@ not a single physical thing.
 - `is_active`
 - `vendor_id` — nullable FK → `vendors` (section 5, added 20261025100000)
 - `vendor_price` — nullable internal cost, `>= 0`
+- `cost_source` — `'recipe'` | `'vendor'`, not null, default `'recipe'`
+  (20261129110000). Says which cost basis the margin uses: the recipe's
+  material cost or `vendor_price`. A vendor product may keep a recipe for
+  display/checklist, but that recipe is not costed. Internal — excluded
+  from the anon column grants
 - `created_at`, `updated_at`
 
 ### `bookings`
@@ -103,6 +108,10 @@ attach to (`booking_items`, `checklist_items`,
   reprice an existing booking (20261129100000)
 - `package_vendor_price` — nullable, `>= 0`; the matching frozen
   `products.vendor_price`, so the package's cost in the margin stays put
+- `package_cost_source` — nullable (`'recipe'` | `'vendor'`); the matching
+  frozen `products.cost_source` (20261129110000). The margin reads this
+  snapshot, not the product's live source, so switching a product later
+  never rewrites an existing booking. Null for custom bookings
 - `customer_name` — the person booking/paying
 - `celebrant_name` — nullable; the person being celebrated (e.g. the
   birthday child), distinct from `customer_name`
@@ -228,8 +237,17 @@ that controls how its stock behaves.
   existing categories easy to reuse.
 - `name`
 - `type` — one of: `consumable`, `rentable`
-- `pieces_per_unit` — nullable, informational only (e.g. a stand "unit" may
-  physically consist of 6 pieces; this does not affect availability math)
+- `base_unit` — smallest tracked unit (default `'unit'`; new items use `pcs`).
+  Stock, recipes, booking quantities, reorder points and costs are all in
+  this unit (20261129120000)
+- `purchase_unit` — nullable supplier unit (e.g. `bungkus`). A UI/conversion
+  layer only; nothing is stored in it
+- `units_per_purchase` — integer `>= 1`, how many base units one purchase
+  unit contains. Must be `1` when `purchase_unit` is null (DB check
+  `items_purchase_unit_pair`)
+- `pieces_per_unit` — **deprecated**, informational and no longer read or
+  written by the app. Existing rows keep their value; this plan does not
+  convert old data
 - `quantity_owned` — only meaningful for rentable items; total number of
   complete rentable units the business owns
 - `created_at`, `updated_at`
@@ -245,15 +263,15 @@ stand set) still gets exactly one variant row.
 - `color` — nullable
 - `size` — nullable
 - `sku` — optional, nullable
-- `stock_quantity` — current stock on hand (consumable: units remaining;
-  rentable: usable units currently owned, reflecting real-world condition, not
-  date-based availability)
-- `current_price`
-- `cost_price` — nullable; what one unit costs the business, updated from the
-  `unit_cost` of the latest received purchase order line (section 11). Never
-  shown to customers. Used only for margin reporting (section 14)
-- `reorder_point` — nullable; triggers a low-stock warning in the admin UI
-  when `stock_quantity` falls at or below this value
+- `stock_quantity` — current stock on hand in **base units** (consumable:
+  units remaining; rentable: usable units currently owned, reflecting
+  real-world condition, not date-based availability)
+- `current_price` — per base unit (reference/selling price)
+- `cost_price` — nullable; what one **base unit** costs the business, updated
+  from the `unit_cost` of the latest received purchase order line (section
+  11). Never shown to customers. Used only for margin reporting (section 14)
+- `reorder_point` — nullable, in base units; triggers a low-stock warning in
+  the admin UI when `stock_quantity` falls at or below this value
 - `created_at`, `updated_at`
 
 ### `item_price_history`
@@ -434,9 +452,14 @@ price". Current state:
   original (stock_check + pickup for everything, return for rentable only).
 - **Built:** the product relation (20261025100000) — `products.vendor_id`
   (nullable FK → vendors, `on delete set null`) and `products.vendor_price`
-  (nullable cost, `>= 0`). Margin = `products.price − vendor_price`,
-  always computed, never hand-entered. Vendor offerings that are simpler
-  than inventory items live as plain product rows. Because products has a
+  (nullable cost, `>= 0`). Since 20261129110000 the cost basis is explicit:
+  `products.cost_source` is `recipe` (margin = recipe material cost) or
+  `vendor` (margin = `vendor_price`), never both. A vendor product may keep
+  a recipe for the public "Paket Termasuk" list and the checklist, but its
+  material cost is not counted. Switching to `recipe` clears
+  `vendor_id` / `vendor_price`. Margin is always computed, never
+  hand-entered. Vendor offerings that are simpler than inventory items
+  live as plain product rows. Because products has a
   public-read RLS policy, the migration re-grants anon SELECT at column
   level (public-safe columns only), so `vendor_id` / `vendor_price` are
   admin-only. **PostgREST caveat (verified):** anon `select=*` on products
@@ -749,13 +772,25 @@ are service providers booked for an event.
 - `id` (PK)
 - `purchase_order_id` (FK → purchase_orders, cascade delete)
 - `item_variant_id` (FK → item_variants)
-- `quantity_ordered`
-- `quantity_received` — starts at zero; supports deliveries that arrive in
-  parts
-- `unit_cost` — what was actually paid
+- `quantity_ordered` — in base units (`items.base_unit`), even when the admin
+  typed purchase units in the form
+- `quantity_received` — in base units, starts at zero; supports deliveries
+  that arrive in parts
+- `unit_cost` — what was actually paid per base unit (2-decimal rounding
+  accepted when a pack price does not divide evenly)
 
 ### Receiving goods
 
+- One Postgres function, `receive_purchase_order_lines(p_order_id, p_lines)`,
+  owns the whole receipt in a single transaction: it locks the order, checks
+  status/remaining quantities, writes `stock_movements`, increments
+  `item_variants.stock_quantity`, updates `cost_price` for consumables when
+  the line cost is `> 0`, bumps `quantity_received`, recomputes the order
+  status and flips the booking's `need_order` checklist rows. Any invalid
+  line rolls every change back, and the row lock makes a double click safe
+  (20261129120000)
+- The receive UI sends base quantities (it converts from the selected unit),
+  and **Terima semua** sends every remaining line in one call
 - Receiving a line writes a row to `stock_movements`: type `restock` for
   consumable items, `purchased` for rentable items. Stock is never edited
   directly, so purchases and stock cannot drift apart.
@@ -839,8 +874,14 @@ both.
 - `name`
 - `phone` — nullable
 - `role` — plain string, nullable (e.g. "Helper", "Driver", "Decorator")
-- `pay_basis` — plain string, nullable and informational only (e.g. "monthly",
-  "weekly", "per event")
+- `pay_basis` — **legacy** plain string, nullable and informational only
+  (e.g. "monthly", "per event"). Kept for old rows; the UI now uses the money
+  fields below and shows this only as a fallback
+- `base_salary` — nullable `numeric(12,2) >= 0`; optional fixed pay per period
+- `base_salary_period` — nullable, `weekly` | `monthly`. Must be set exactly
+  when `base_salary` is set (constraint `staff_base_salary_pair`, 20261129130000)
+- `event_rate` — nullable `numeric(12,2) >= 0`; default pay per event, frozen
+  onto each `booking_staff.planned_pay` when the assignment is created
 - `is_active`
 - `notes` — nullable
 - `created_at`, `updated_at`
@@ -868,6 +909,36 @@ Rules:
   same `event_date`. This never blocks the admin.
 - Planned pay of non-cancelled assignments is the expected helper cost of the
   event; actual helper cost is the sum of the matching ledger rows.
+- `planned_pay` defaults to the staff member's `event_rate` when the API body
+  omits it; a value sent by the admin wins and stays frozen.
+
+### `staff_payrolls`
+
+Admin-only obligation rows for the base-salary side (20261129130000). RLS is
+enabled with one `authenticated` policy; there is no anon policy.
+
+- `id` (PK)
+- `staff_id` (FK → staff)
+- `period_type` — `weekly` | `monthly`
+- `period_start`, `period_end` — dates; `period_end >= period_start`
+- `base_amount` — snapshot of `staff.base_salary` at creation
+- `adjustment` — bonus (+) or deduction (-), default 0
+- `amount` — **generated** (`base_amount + adjustment`), always `>= 0`
+- `note` — nullable
+- `created_at`, `updated_at`
+- Unique `(staff_id, period_start, period_end)`; the API also rejects any
+  overlapping period with a 409. Status is never stored — it is derived from
+  ledger rows linked through `transactions.staff_payroll_id`.
+
+Staff payments in the ledger:
+
+- Per-event pay: `staff_id` + `booking_staff_id` (and the booking's
+  `booking_id`), counted in the event margin exactly as before.
+- Base salary: `staff_id` + `staff_payroll_id`, **never** linked to a booking;
+  it is operational overhead and not part of any booking margin.
+- `POST /api/admin/transactions` rejects an `out` amount above the remaining
+  payroll/assignment balance, and reversal rows copy `staff_payroll_id` so
+  netting works like `booking_staff_id`.
 
 ---
 
@@ -899,11 +970,20 @@ Rules:
   the admin filled one in, otherwise `transport_fuel_cost` +
   `transport_toll_cost`. Before a final invoice exists, or for invoices
   issued before cost snapshots existed, materials fall back to consumable
-  `booking_items` (  `unit_cost` → `cost_price`). In both cases the package
-  adds the frozen `bookings.package_vendor_price` (falling back to
-  `products.vendor_price` for rows created before the snapshot; product
-  margin is `price` minus `vendor_price`, section 5), plus
-  `planned_pay` of non-cancelled `booking_staff`.
+  `booking_items` (  `unit_cost` → `cost_price`).
+- **Package cost source:** the snapshotted `bookings.package_cost_source`
+  (falling back to the product's `cost_source`, then to whether a vendor
+  price exists, for rows created before the snapshot) selects exactly one
+  package cost:
+  - `vendor` → materials are 0 (the recipe is display/checklist only) and
+    vendor cost adds the frozen `bookings.package_vendor_price` (falling
+    back to `products.vendor_price`).
+  - `recipe` → materials are the recipe material cost above and the
+    package adds no vendor cost; invoice vendor lines still count.
+
+  Both cases then add `planned_pay` of non-cancelled `booking_staff` and
+  the invoice's own vendor lines. A vendor booking never shows the
+  "unknown material cost" warning.
 - **Unknown material cost:** a consumable row with neither
   `booking_items.unit_cost` nor `item_variants.cost_price` counts as 0, and
   the margin panel warns how many rows are missing a cost. Fill
@@ -1057,9 +1137,9 @@ Rules:
 - Transactions that carry a `purchase_order_id` are excluded from event
   margin, because material cost already enters through
   `booking_items.unit_cost`.
-- `item_variants.cost_price`, `booking_items.unit_cost` and
-  `products.vendor_price` are internal and must never be readable by public
-  clients. Where a table has public read access, protect these columns with
+- `item_variants.cost_price`, `booking_items.unit_cost`,
+  `products.vendor_price` and `products.cost_source` are internal and must
+  never be readable by public clients. Where a table has public read access, protect these columns with
   column-level grants and list public columns explicitly in public queries
   (see the PostgREST caveat in section 5).
 - Product social links live in `product_social_links`, one row per platform

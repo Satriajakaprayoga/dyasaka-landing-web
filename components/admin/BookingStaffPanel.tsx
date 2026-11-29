@@ -46,6 +46,8 @@ export default function BookingStaffPanel({
   const [error, setError] = useState<string | null>(null);
   const [payFormFor, setPayFormFor] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<StaffAssignmentRow | null>(null);
+  const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [payValue, setPayValue] = useState("");
 
   const activeStaff = staff.filter((s) => s.is_active);
   const expectedTotal = assignments
@@ -91,11 +93,15 @@ export default function BookingStaffPanel({
     await run(async () => {
       await api("/api/admin/booking-staff", "POST", {
         booking_id: bookingId,
-        staff_id: (f.namedItem("staff_id") as HTMLSelectElement).value,
+        staff_id: selectedStaffId,
         role: (f.namedItem("role") as HTMLInputElement).value,
-        planned_pay: (f.namedItem("planned_pay") as HTMLInputElement).value || 0,
+        // Empty falls back to the API's event_rate prefill; a typed 0
+        // stays 0 and is respected.
+        planned_pay: payValue,
       });
       form.reset();
+      setSelectedStaffId("");
+      setPayValue("");
     });
   }
 
@@ -143,7 +149,15 @@ export default function BookingStaffPanel({
             name="staff_id"
             required
             className={inputClass}
-            defaultValue=""
+            value={selectedStaffId}
+            onChange={(e) => {
+              const id = e.target.value;
+              setSelectedStaffId(id);
+              const chosen = activeStaff.find((s) => s.id === id);
+              setPayValue(
+                chosen?.event_rate != null ? String(chosen.event_rate) : "",
+              );
+            }}
           >
             <option value="" disabled>
               Pilih staff…
@@ -151,6 +165,9 @@ export default function BookingStaffPanel({
             {activeStaff.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
+                {s.event_rate != null
+                  ? ` — ${formatRupiah(Number(s.event_rate))}`
+                  : ""}
               </option>
             ))}
           </select>
@@ -166,6 +183,8 @@ export default function BookingStaffPanel({
             min="0"
             step="1000"
             placeholder="Bayar"
+            value={payValue}
+            onChange={(e) => setPayValue(e.target.value)}
             className={inputClass}
           />
           <button

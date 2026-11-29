@@ -4,6 +4,11 @@ export type Category = {
   slug: string;
 };
 
+// Where a product's cost comes from: its own recipe (material cost) or
+// a vendor package (vendor price). A vendor product may keep a recipe
+// for display/checklist, but that recipe is not costed in margin.
+export type ProductCostSource = 'recipe' | 'vendor';
+
 export type Product = {
   id: string;
   category_id: string;
@@ -13,6 +18,7 @@ export type Product = {
   // Admin-only columns — the anon column grants on products exclude them.
   vendor_id: string | null;
   vendor_price: number | null;
+  cost_source: ProductCostSource;
   is_active: boolean;
 };
 
@@ -93,6 +99,9 @@ export type Booking = {
   package_price: number | null;
   // Matching internal cost snapshot from products.vendor_price.
   package_vendor_price: number | null;
+  // Frozen at creation from products.cost_source, so changing the
+  // product later never rewrites an existing booking's margin rules.
+  package_cost_source: ProductCostSource | null;
   // What the customer is charged for the trip (billed on the invoice).
   transport_fee: number | null;
   // Internal cost of the trip, split the way it is actually paid.
@@ -119,7 +128,11 @@ export type Item = {
   item_category: string;
   name: string;
   type: ItemType;
-  pieces_per_unit: number | null;
+  // Smallest unit: stock, recipes, bookings and costs all use this.
+  base_unit: string;
+  // Optional supplier unit (e.g. bungkus); a UI/conversion layer only.
+  purchase_unit: string | null;
+  units_per_purchase: number;
   quantity_owned: number;
 };
 
@@ -326,6 +339,8 @@ export type Transaction = {
   plan_line_id: string | null;
   staff_id: string | null;
   booking_staff_id: string | null;
+  // Links a base-salary payment to its payroll obligation.
+  staff_payroll_id: string | null;
   vendor_id: string | null;
   period_start: string | null;
   period_end: string | null;
@@ -335,15 +350,39 @@ export type Transaction = {
 
 // ---------- Staff & planned helper cost (§13) ----------
 
+export type BaseSalaryPeriod = 'weekly' | 'monthly';
+
 export type StaffMember = {
   id: string;
   name: string;
   phone: string | null;
   role: string | null;
-  // Informational only (e.g. "monthly", "weekly", "per event").
+  // Legacy informational text; new records use the money fields below.
   pay_basis: string | null;
+  // Optional fixed pay for a period. Both are set together or both null.
+  base_salary: number | null;
+  base_salary_period: BaseSalaryPeriod | null;
+  // Optional default pay per event; booking_staff snapshots it.
+  event_rate: number | null;
   is_active: boolean;
   notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StaffPayroll = {
+  id: string;
+  staff_id: string;
+  period_type: BaseSalaryPeriod;
+  period_start: string;
+  period_end: string;
+  // Snapshot of staff.base_salary at creation.
+  base_amount: number;
+  // Bonus (+) or deduction (-).
+  adjustment: number;
+  // Generated column: base_amount + adjustment.
+  amount: number;
+  note: string | null;
   created_at: string;
   updated_at: string;
 };

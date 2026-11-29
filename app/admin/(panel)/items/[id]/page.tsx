@@ -54,9 +54,12 @@ export default async function ItemDetailPage(props: {
           </div>
           <p className="mt-1 text-sm text-gray-500">
             {item.item_category}
-            {item.type === "rentable" && ` · Dimiliki: ${item.quantity_owned} unit`}
-            {item.pieces_per_unit != null &&
-              ` · ${item.pieces_per_unit} piece/unit`}
+            {item.type === "rentable" &&
+              ` · Dimiliki: ${item.quantity_owned} ${item.base_unit}`}
+            {` · Satuan: ${item.base_unit}`}
+            {item.purchase_unit
+              ? ` · Beli: ${item.purchase_unit} (${item.units_per_purchase} ${item.base_unit})`
+              : " · Tanpa satuan beli"}
           </p>
         </div>
         <Link
@@ -69,7 +72,13 @@ export default async function ItemDetailPage(props: {
       </div>
 
       <Suspense fallback={<VariantsPanelSkeleton />}>
-        <VariantsSection itemId={item.id} variants={variants} />
+        <VariantsSection
+          itemId={item.id}
+          variants={variants}
+          baseUnit={item.base_unit}
+          purchaseUnit={item.purchase_unit}
+          unitsPerPurchase={item.units_per_purchase}
+        />
       </Suspense>
     </div>
   );
@@ -78,9 +87,15 @@ export default async function ItemDetailPage(props: {
 async function VariantsSection({
   itemId,
   variants,
+  baseUnit,
+  purchaseUnit,
+  unitsPerPurchase,
 }: {
   itemId: string;
   variants: ItemVariant[];
+  baseUnit: string;
+  purchaseUnit: string | null;
+  unitsPerPurchase: number;
 }) {
   const supabase = await createServerSupabase();
   const variantIds = variants.map((v) => v.id);
@@ -111,6 +126,9 @@ async function VariantsSection({
       variants={variants}
       movements={movements}
       priceHistory={priceHistory}
+      baseUnit={baseUnit}
+      purchaseUnit={purchaseUnit}
+      unitsPerPurchase={unitsPerPurchase}
     />
   );
 }

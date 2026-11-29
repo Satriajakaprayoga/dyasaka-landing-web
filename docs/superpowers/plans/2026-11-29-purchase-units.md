@@ -1,6 +1,12 @@
 # Purchase Units Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Status (2026-11-29):** Code implemented, uncommitted. The migration
+> `20261129120000` is written but **not applied** in this session (Supabase
+> access was intentionally off; the user migrates manually). The SQL apply,
+> constraint/RPC verification and final sanity queries are therefore still
+> unchecked. `npm run typecheck`, `npm run lint` and `npm test` pass.
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Track inventory in the smallest unit (pcs) while letting purchase orders be entered in the supplier's unit (bungkus), and add one atomic “Terima semua” action that updates stock and cost price.
 
@@ -46,7 +52,7 @@
 - Produces: `items.base_unit`, `items.purchase_unit`, `items.units_per_purchase`.
 - Produces: `receive_purchase_order_lines(p_order_id uuid, p_lines jsonb) returns jsonb`.
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 ```sql
 -- Smallest-unit inventory + purchase units.
@@ -234,7 +240,7 @@ rollback;
 
 Expected: exception `Baris pesanan tidak ditemukan`; no stock change after rollback.
 
-- [ ] **Step 4: Update `Item`**
+- [x] **Step 4: Update `Item`**
 
 Add to `lib/types.ts`:
 
@@ -246,7 +252,7 @@ units_per_purchase: number;
 
 Remove `pieces_per_unit` from `Item` (the DB column stays, the app stops using it).
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `npx tsc --noEmit`
 Expected: FAIL on the old `pieces_per_unit` usages. Those are fixed in Tasks 3–4. Do not leave this task's typecheck green by re-adding the field; finish the usages in the next tasks.
@@ -262,7 +268,7 @@ Expected: FAIL on the old `pieces_per_unit` usages. Those are fixed in Tasks 3�
 **Interfaces:**
 - Produces: `parseItemUnits`, `toBaseQuantity`, `toPurchaseQuantity`, `toBaseUnitCost`, `toPurchaseUnitCost`, `formatStockWithUnit`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `lib/units.test.ts`:
 
@@ -312,12 +318,12 @@ test("parseItemUnits validates the pair", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `node --test lib/units.test.ts`
 Expected: FAIL — `lib/units.ts` does not exist.
 
-- [ ] **Step 3: Implement `lib/units.ts`**
+- [x] **Step 3: Implement `lib/units.ts`**
 
 ```ts
 export type ItemUnitFields = {
@@ -351,12 +357,12 @@ Rules:
 - `toBaseUnitCost` rounds to 2 decimals (`Math.round(x * 100) / 100`).
 - `formatStockWithUnit`: when a purchase unit exists and conversion `> 1`, render `"{stock} {base} ({qty} {purchase})"` with `Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 })`; otherwise `"{stock} {base}"`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `node --test lib/units.test.ts`
 Expected: PASS (5 tests).
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `npx tsc --noEmit`; then `git checkout -- tsconfig.tsbuildinfo`.
 
@@ -372,7 +378,7 @@ Run: `npx tsc --noEmit`; then `git checkout -- tsconfig.tsbuildinfo`.
 - Consumes: `parseItemUnits`, `ItemUnitFields` from `lib/units.ts`.
 - Produces: create/update payloads with `base_unit`, `purchase_unit`, `units_per_purchase`.
 
-- [ ] **Step 1: Update the items API**
+- [x] **Step 1: Update the items API**
 
 `POST`:
 - Replace `pieces_per_unit` in the parsed body with `base_unit`, `purchase_unit`, `units_per_purchase`.
@@ -384,7 +390,7 @@ Run: `npx tsc --noEmit`; then `git checkout -- tsconfig.tsbuildinfo`.
 - Remove the `pieces_per_unit` branch.
 - Do not validate units on a name-only patch.
 
-- [ ] **Step 2: Update `ItemForm`**
+- [x] **Step 2: Update `ItemForm`**
 
 State becomes:
 
@@ -403,7 +409,7 @@ units_per_purchase: item?.units_per_purchase ? String(item.units_per_purchase) :
 - Client validation mirrors `parseItemUnits`; show the API's inline error otherwise.
 - Remove `pieces_per_unit` from the payload.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint app/api/admin/items/route.ts components/admin/ItemForm.tsx`.
 Expected: PASS for these files; other `pieces_per_unit` usages are fixed in Task 4. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -421,7 +427,7 @@ Expected: PASS for these files; other `pieces_per_unit` usages are fixed in Task
 **Interfaces:**
 - Consumes: `Item.base_unit`, `purchase_unit`, `units_per_purchase`; `formatStockWithUnit`.
 
-- [ ] **Step 1: Item detail header**
+- [x] **Step 1: Item detail header**
 
 Replace the `pieces_per_unit` line with:
 
@@ -433,7 +439,7 @@ Use `base_unit`, `purchase_unit`, `units_per_purchase`. For rentables, `Dimiliki
 
 Pass `baseUnit`, `purchaseUnit`, `unitsPerPurchase` to `VariantsPanel`.
 
-- [ ] **Step 2: Variants panel labels**
+- [x] **Step 2: Variants panel labels**
 
 `VariantsPanel` props gain:
 
@@ -450,12 +456,12 @@ unitsPerPurchase: number;
 - Stock summary shows `formatStockWithUnit(...)`.
 - Existing stock movement form stays integer base units; label the quantity with the base unit.
 
-- [ ] **Step 3: Lists**
+- [x] **Step 3: Lists**
 
 - `ItemsTable`: rentable “Dimiliki: X unit” uses `item.base_unit`.
 - `ItemCardList`: any “unit” label or variant stock label uses the base unit; show the pack equivalent where a purchase unit exists.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint 'app/admin/(panel)/items/[id]/page.tsx' components/admin/VariantsPanel.tsx components/admin/ItemsTable.tsx components/admin/ItemCardList.tsx`.
 Expected: PASS, and no `pieces_per_unit` references remain in these files. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -471,7 +477,7 @@ Expected: PASS, and no `pieces_per_unit` references remain in these files. Then 
 - Consumes: `toBaseQuantity`, `toBaseUnitCost`, `toPurchaseQuantity`, `toPurchaseUnitCost`.
 - Produces: `POST /api/admin/purchase-orders` payload with base `quantity_ordered` and base `unit_cost`.
 
-- [ ] **Step 1: Fetch the unit fields**
+- [x] **Step 1: Fetch the unit fields**
 
 In the catalog query, select:
 
@@ -481,14 +487,14 @@ In the catalog query, select:
 
 Extend `CatalogVariant["items"]` with `base_unit`, `purchase_unit`, `units_per_purchase`.
 
-- [ ] **Step 2: Convert the prefill**
+- [x] **Step 2: Convert the prefill**
 
 When a variant is selected:
 - The quantity stays `"1"` in purchase units.
 - The cost prefill becomes `toPurchaseUnitCost(v.cost_price ?? v.current_price, conversion)` so the input is per purchase unit.
 - Show `Satuan: pcs · Beli: bungkus (50)` and live hints `= X pcs` / `= Rp Y/pcs`.
 
-- [ ] **Step 3: Convert on submit**
+- [x] **Step 3: Convert on submit**
 
 In `handleCreate`:
 
@@ -499,7 +505,7 @@ unit_cost: toBaseUnitCost(l.unit_cost === "" ? 0 : Number(l.unit_cost), conversi
 
 `conversion` comes from the selected variant's `items.units_per_purchase`, default `1`.
 
-- [ ] **Step 4: Fix the checklist shortcut**
+- [x] **Step 4: Fix the checklist shortcut**
 
 `?item_variant_id=…&quantity=…` passes the quantity in base units. When the item has a purchase unit, convert it for the input:
 
@@ -509,11 +515,11 @@ quantity: String(toPurchaseQuantity(Number(qty), conversion))
 
 If the result is fractional, keep it (the admin can see `= X pcs`); the PO payload converts back to an integer base quantity. Reject a resulting base quantity that is not an integer before submit.
 
-- [ ] **Step 5: Labels**
+- [x] **Step 5: Labels**
 
 In `LinesEditor`, the quantity and cost labels include the selected item's purchase unit (`Jumlah (bungkus)`, `Harga Pokok (/bungkus)`), or base unit when there is no purchase unit. Add the live base-equivalent hint under each input.
 
-- [ ] **Step 6: Verify**
+- [x] **Step 6: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint 'app/admin/(panel)/orders/page.tsx'`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -532,7 +538,7 @@ Manual check (admin session): item `pcs/bungkus/50`, PO `2` packs at `20.000` �
 - Consumes: `receive_purchase_order_lines` RPC.
 - Produces: one receive action for single-line and receive-all, with all base quantities.
 
-- [ ] **Step 1: Replace the receive loop**
+- [x] **Step 1: Replace the receive loop**
 
 In the `receive` action:
 - Keep the array/quantity validation.
@@ -553,7 +559,7 @@ const { error: receiveError } = await supabase.rpc(
 - Keep the plan-status recompute after the RPC (the RPC does not touch plans).
 - Return `{ order, items }` as before.
 
-- [ ] **Step 2: Receive UI**
+- [x] **Step 2: Receive UI**
 
 `ItemRow.item_variants.items` gains `base_unit`, `purchase_unit`, `units_per_purchase`.
 
@@ -561,7 +567,7 @@ const { error: receiveError } = await supabase.rpc(
 - The receive form has a unit selector (`pcs` / purchase unit). Default to the purchase unit when the remaining is a whole number of packs, otherwise base. Convert the typed value to base before calling `patchAction`.
 - Max is the remaining in the selected unit; validate the converted base quantity is a positive integer <= remaining.
 
-- [ ] **Step 3: “Terima semua”**
+- [x] **Step 3: “Terima semua”**
 
 Add a button in the lines card, visible when `isActive` and any line has remaining:
 
@@ -574,7 +580,7 @@ Barang sudah sampai — Terima semua
 - Call `patchAction("receive", { lines })`.
 - On success, update `order`/`items` from the response and show the existing inline error area empty. The updated rows already show the new status.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint app/api/admin/purchase-orders/route.ts 'app/admin/(panel)/orders/[id]/page.tsx'`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -599,21 +605,21 @@ SQL/manual checks:
 - Consumes: `Item.base_unit` (already on the item select for booking catalog).
 - Produces: quantity labels with the base unit.
 
-- [ ] **Step 1: Recipe panel**
+- [x] **Step 1: Recipe panel**
 
 - `RecipeRow.item_variants.items` gains `{ name: string; base_unit: string } | null`.
 - `RecipeCatalogItem` already extends `Item`, so `base_unit` is available.
 - The add form quantity label reads `Jumlah ({selectedBaseUnit})`; the row quantity label does the same.
 - Products edit page select: `item_variants(color, size, current_price, items(name, base_unit))`.
 
-- [ ] **Step 2: Booking items panel**
+- [x] **Step 2: Booking items panel**
 
 - `BookingItemVariant.items` gains `base_unit`.
 - The add form and row quantity labels read `Jumlah ({base_unit})`.
 - Booking detail items select: `items(name, type, quantity_owned, base_unit)` for both the booking items and the catalog query.
 - No change to booking seeding or pricing; quantities are already base units.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint components/admin/RecipePanel.tsx 'app/admin/(panel)/products/[id]/edit/page.tsx' components/admin/BookingItemsPanel.tsx 'app/admin/(panel)/bookings/[id]/page.tsx'`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -637,7 +643,7 @@ Manual check (admin session): a balloon recipe of 12 shows `12 (pcs)`, not a pac
 - Modify: `docs/routes/admin/bookings-detail.md` (quantity unit note)
 - Modify: `docs/FEATURE_SPECIFICATION.md` (inventory unit note)
 
-- [ ] **Step 1: Update the docs**
+- [x] **Step 1: Update the docs**
 
 Document exactly:
 - Base unit / purchase unit / conversion; base units everywhere.
@@ -650,7 +656,7 @@ Document exactly:
 
 Do not claim behavior that was not implemented.
 
-- [ ] **Step 2: Run the full verification**
+- [x] **Step 2: Run the full verification**
 
 1. `npm run typecheck`
 2. `npm run lint`
@@ -671,7 +677,7 @@ select count(*) from public.items where units_per_purchase < 1;         -- 0
 select proname from pg_proc where proname = 'receive_purchase_order_lines'; -- 1
 ```
 
-- [ ] **Step 4: Report**
+- [x] **Step 4: Report**
 
 State exactly what was run and what was not (no admin session → no visual/end-to-end verification). Do not commit.
 

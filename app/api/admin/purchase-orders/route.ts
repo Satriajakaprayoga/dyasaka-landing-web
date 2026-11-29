@@ -311,7 +311,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const byId = new Map(orderItems.map((it) => [it.id, it]));
-    const updates: { itemId: string; variantId: string; qty: number }[] = [];
+    const updates: { itemId: string; qty: number }[] = [];
 
     for (let i = 0; i < raw.length; i++) {
       const row = raw[i] as { id?: unknown; quantity?: unknown };
@@ -338,111 +338,44 @@ export async function PATCH(req: NextRequest) {
         );
       }
 
-      updates.push({ itemId: item.id, variantId: item.item_variant_id, qty });
+      updates.push({ itemId: item.id, qty });
     }
 
-    // Movement type follows the item: consumables restock, rentables
-    // were purchased (real ownership change).
-    const variantIds = [...new Set(updates.map((u) => u.variantId))];
-    const { data: variants } = await supabase
-      .from('item_variants')
-      .select('id, stock_quantity, items(type)')
-      .in('id', variantIds);
-
-    const variantById = new Map(
-      ((variants ?? []) as unknown as {
-        id: string;
-        stock_quantity: number;
-        items: { type: string } | null;
-      }[]).map((v) => [v.id, v]),
+    // One transaction owns stock movement, stock increment, cost price,
+    // PO line, order status and the booking checklist. A failure rolls
+    // every line back; the row lock plus remaining check makes a double
+    // click safe.
+    const { error: receiveError } = await supabase.rpc(
+      'receive_purchase_order_lines',
+      {
+        p_order_id: order.id,
+        p_lines: updates.map((u) => ({ id: u.itemId, quantity: u.qty })),
+      },
     );
 
-    const poLabel = `PO ${order.order_date ?? order.created_at.slice(0, 10)}`;
-
-    for (const u of updates) {
-      const variant = variantById.get(u.variantId);
-      const type = variant?.items?.type === 'consumable' ? 'restock' : 'purchased';
-
-      const { error: mvError } = await supabase.from('stock_movements').insert({
-        item_variant_id: u.variantId,
-        type,
-        quantity: u.qty,
-        booking_id: order.booking_id,
-        note: poLabel,
-      });
-      if (mvError) {
-        return NextResponse.json({ error: apiErrorMessage(mvError) }, { status: 500 });
-      }
-
-      if (variant) {
-        const { error: stockError } = await supabase
-          .from('item_variants')
-          .update({ stock_quantity: Number(variant.stock_quantity) + u.qty })
-          .eq('id', u.variantId);
-        if (stockError) {
-          return NextResponse.json({ error: apiErrorMessage(stockError) }, { status: 500 });
-        }
-      }
+    if (receiveError) {
+      const status =
+        receiveError.code === 'P0002'
+          ? 404
+          : receiveError.code === 'P0001'
+            ? 400
+            : 500;
+      return NextResponse.json(
+        {
+          error:
+            status === 500
+              ? apiErrorMessage(receiveError)
+              : receiveError.message,
+        },
+        { status },
+      );
     }
 
-    // Booking-linked order: the matching stock-check rows the admin
-    // marked need_order flip to in_stock automatically.
-    if (order.booking_id) {
-      const { data: bookingItems } = await supabase
-        .from('booking_items')
-        .select('id')
-        .eq('booking_id', order.booking_id)
-        .in('item_variant_id', variantIds);
-
-      const bookingItemIds = (bookingItems ?? []).map((r) => r.id);
-      if (bookingItemIds.length > 0) {
-        await supabase
-          .from('checklist_items')
-          .update({ status: 'in_stock' })
-          .eq('booking_id', order.booking_id)
-          .eq('status', 'need_order')
-          .in('booking_item_id', bookingItemIds);
-      }
-    }
-
-    for (const u of updates) {
-      const item = byId.get(u.itemId)!;
-      const { error: updError } = await supabase
-        .from('purchase_order_items')
-        .update({ quantity_received: item.quantity_received + u.qty })
-        .eq('id', u.itemId);
-      if (updError) {
-        return NextResponse.json({ error: apiErrorMessage(updError) }, { status: 500 });
-      }
-    }
-
-    // Recompute the order status from the fresh line state.
-    const { data: freshItems } = await supabase
-      .from('purchase_order_items')
-      .select('quantity_ordered, quantity_received')
-      .eq('purchase_order_id', order.id);
-
-    const rows = freshItems ?? [];
-    const allReceived =
-      rows.length > 0 && rows.every((r) => r.quantity_received >= r.quantity_ordered);
-    const anyReceived = rows.some((r) => r.quantity_received > 0);
-
-    const nextStatus = allReceived
-      ? 'received'
-      : anyReceived
-        ? 'partially_received'
-        : order.status;
-
-    const { data: updated, error: orderError } = await supabase
+    const { data: updated } = await supabase
       .from('purchase_orders')
-      .update({ status: nextStatus })
+      .select('*')
       .eq('id', order.id)
-      .select()
       .single();
-
-    if (orderError) {
-      return NextResponse.json({ error: apiErrorMessage(orderError) }, { status: 500 });
-    }
 
     // Plan lines fulfilled through this order may now be done.
     const { data: linkedPlanLines } = await supabase

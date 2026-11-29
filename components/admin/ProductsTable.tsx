@@ -68,8 +68,11 @@ export default function ProductsTable({
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-gray-900">
+                        <p className="flex items-center gap-1.5 truncate font-medium text-gray-900">
                           {p.name}
+                          {p.cost_source === "vendor" && (
+                            <Badge tone="blue">Vendor</Badge>
+                          )}
                         </p>
                         {p.description && (
                           <p className="max-w-xs truncate text-xs text-gray-400">

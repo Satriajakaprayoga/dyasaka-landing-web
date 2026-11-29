@@ -12,11 +12,13 @@ survive); deleting is only for mistakes before any payment exists.
 ## POST — assign
 
 Body: `{ booking_id, staff_id, role?, planned_pay?, note? }` — booking
-and staff required (400 `'Booking dan staff wajib dipilih'`);
-`planned_pay` defaults to 0 and must be finite ≥ 0 (400 `'Rencana bayar
-tidak boleh negatif'`); nullable text fields `''` → null. Inserted with
-`status 'planned'`. `23503` (bad FK) → 400 `'Staff atau booking tidak
-ditemukan'`. → `{ assignment }` 201.
+and staff required (400 `'Booking dan staff wajib dipilih'`); when
+`planned_pay` is omitted/null/`''` it defaults to the staff member's
+`event_rate` (0 when the staff has none); an explicit value must be
+finite ≥ 0 (400 `'Rencana bayar tidak boleh negatif'`) and is frozen on
+the assignment — later `event_rate` edits do not rewrite it. Nullable
+text fields `''` → null. Inserted with `status 'planned'`. `23503` (bad
+FK) → 400 `'Staff atau booking tidak ditemukan'`. → `{ assignment }` 201.
 
 ## PATCH — update
 

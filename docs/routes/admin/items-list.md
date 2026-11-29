@@ -32,11 +32,11 @@ Inventory master list: items (balloons, stands, cards, …) with variant counts 
 
 ### Table
 
-Columns `ITEM | KATEGORI | TIPE | VARIAN | AKSI`. Sticky header (`sticky top-0`), `overflow-x-auto` wrapper, AKSI column has a fixed min-width so Varian/Ubah/Hapus never clip. Rentable items show a muted "Dimiliki: N unit" sub-line; the VARIAN cell shows the variant count plus a red "N stok rendah" badge when applicable.
+Columns `ITEM | KATEGORI | TIPE | VARIAN | AKSI`. Sticky header (`sticky top-0`), `overflow-x-auto` wrapper, AKSI column has a fixed min-width so Varian/Ubah/Hapus never clip. The name cell shows a muted `Satuan: {base_unit}` (plus `· Beli: {purchase_unit} ({n} {base_unit})` when set); rentables add "Dimiliki: …" via `formatStockWithUnit`. The VARIAN cell shows the variant count plus a red "N stok rendah" badge when applicable.
 
 ### Card
 
-White rounded card: item name (link) + type badge ("Sewa" amber / "Habis Pakai" blue), chips for category and variant count, red low-stock badge, "Dimiliki: N unit" line for rentables, divider, then Varian / Ubah / Hapus — ≥ 44px tall buttons on phones, right-aligned on desktop.
+White rounded card: item name (link) + type badge ("Sewa" amber / "Habis Pakai" blue), chips for category and variant count, red low-stock badge, a base/purchase-unit line, a `formatStockWithUnit` "Dimiliki" line for rentables, divider, then Varian / Ubah / Hapus — ≥ 44px tall buttons on phones, right-aligned on desktop.
 
 ## Search & filters (server-side)
 

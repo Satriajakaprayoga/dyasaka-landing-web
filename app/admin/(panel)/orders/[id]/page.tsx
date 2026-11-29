@@ -5,6 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { todayKey } from "@/lib/date";
+import {
+  formatStockWithUnit,
+  toBaseQuantity,
+  toPurchaseQuantity,
+} from "@/lib/units";
 import type {
   PurchaseOrder,
   PurchaseOrderItem,
@@ -35,7 +40,13 @@ type ItemRow = PurchaseOrderItem & {
   item_variants: {
     color: string | null;
     size: string | null;
-    items: { name: string; type: string } | null;
+    items: {
+      name: string;
+      type: string;
+      base_unit: string;
+      purchase_unit: string | null;
+      units_per_purchase: number;
+    } | null;
   } | null;
 };
 
@@ -71,6 +82,7 @@ export default function OrderDetailPage() {
   // Receive flow (one line at a time).
   const [receivingLine, setReceivingLine] = useState<ItemRow | null>(null);
   const [receiveQty, setReceiveQty] = useState("1");
+  const [receiveUnit, setReceiveUnit] = useState<"base" | "purchase">("base");
 
   // Payment form.
   const [paying, setPaying] = useState(false);
@@ -99,7 +111,7 @@ export default function OrderDetailPage() {
           supabase
             .from("purchase_order_items")
             .select(
-              "*, item_variants(color, size, items(name, type))",
+              "*, item_variants(color, size, items(name, type, base_unit, purchase_unit, units_per_purchase))",
             )
             .eq("purchase_order_id", id)
             .order("id"),
@@ -207,16 +219,77 @@ export default function OrderDetailPage() {
     }
   }
 
+  function lineUnits(it: ItemRow) {
+    const meta = it.item_variants?.items;
+    const factor =
+      meta?.units_per_purchase && meta.units_per_purchase > 0
+        ? meta.units_per_purchase
+        : 1;
+    return {
+      baseUnit: meta?.base_unit ?? "unit",
+      purchaseUnit: meta?.purchase_unit ?? null,
+      factor,
+    };
+  }
+
+  function startReceive(it: ItemRow) {
+    const remaining = it.quantity_ordered - it.quantity_received;
+    const { purchaseUnit, factor } = lineUnits(it);
+    const wholePacks =
+      purchaseUnit != null && factor > 1 && remaining % factor === 0;
+    setReceivingLine(it);
+    setReceiveUnit(wholePacks ? "purchase" : "base");
+    setReceiveQty(String(wholePacks ? remaining / factor : remaining));
+  }
+
   async function performReceive() {
     if (!receivingLine) return;
+
+    const { baseUnit, factor } = lineUnits(receivingLine);
+    const remaining =
+      receivingLine.quantity_ordered - receivingLine.quantity_received;
+    const typed = Number(receiveQty);
+    const baseQty = receiveUnit === "purchase" ? toBaseQuantity(typed, factor) : typed;
+
+    if (!Number.isInteger(baseQty) || baseQty <= 0 || baseQty > remaining) {
+      setError(
+        `Jumlah diterima harus bilangan bulat ${baseUnit} antara 1 dan ${remaining}.`,
+      );
+      return;
+    }
+
     const body = await patchAction("receive", {
-      lines: [{ id: receivingLine.id, quantity: Number(receiveQty) }],
+      lines: [{ id: receivingLine.id, quantity: baseQty }],
     });
     if (body?.order) {
       setOrder(body.order);
       if (body.items) setItems(body.items);
       setReceivingLine(null);
       setReceiveQty("1");
+      setReceiveUnit("base");
+    }
+  }
+
+  async function handleReceiveAll() {
+    const lines = items
+      .filter((it) => it.quantity_ordered > it.quantity_received)
+      .map((it) => ({
+        id: it.id,
+        quantity: it.quantity_ordered - it.quantity_received,
+      }));
+    if (lines.length === 0) return;
+    if (
+      !confirm(
+        "Terima semua sisa barang? Stok dan harga pokok langsung diperbarui.",
+      )
+    )
+      return;
+
+    const body = await patchAction("receive", { lines });
+    if (body?.order) {
+      setOrder(body.order);
+      if (body.items) setItems(body.items);
+      setReceivingLine(null);
     }
   }
 
@@ -447,13 +520,25 @@ export default function OrderDetailPage() {
       </Card>
 
       <Card className="mb-4">
-        <div className="border-b border-gray-100 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
           <p className="text-sm font-semibold text-gray-900">Baris Pesanan</p>
+          {isActive && items.some((it) => it.quantity_ordered > it.quantity_received) && (
+            <button
+              type="button"
+              onClick={handleReceiveAll}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-green-700 disabled:opacity-50"
+            >
+              <CheckIcon className="h-3.5 w-3.5" />
+              Barang sudah sampai — Terima semua
+            </button>
+          )}
         </div>
         {/* Mobile: stacked rows — the 6-column table doesn't fit narrow screens. */}
         <ul className="divide-y divide-gray-50 md:hidden">
           {items.map((it) => {
             const lineRemaining = it.quantity_ordered - it.quantity_received;
+            const { baseUnit, purchaseUnit, factor } = lineUnits(it);
             return (
               <li key={it.id} className="space-y-2 px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
@@ -471,10 +556,7 @@ export default function OrderDetailPage() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          setReceivingLine(it);
-                          setReceiveQty(String(lineRemaining));
-                        }}
+                        onClick={() => startReceive(it)}
                         disabled={busy}
                         className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
                       >
@@ -486,11 +568,25 @@ export default function OrderDetailPage() {
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <div className="flex items-baseline justify-between gap-2">
                     <dt className="text-xs text-gray-400">Dipesan</dt>
-                    <dd className="tabular-nums text-gray-700">{it.quantity_ordered}</dd>
+                    <dd className="tabular-nums text-gray-700">
+                      {formatStockWithUnit(
+                        it.quantity_ordered,
+                        baseUnit,
+                        purchaseUnit,
+                        factor,
+                      )}
+                    </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
                     <dt className="text-xs text-gray-400">Diterima</dt>
-                    <dd className="tabular-nums text-gray-700">{it.quantity_received}</dd>
+                    <dd className="tabular-nums text-gray-700">
+                      {formatStockWithUnit(
+                        it.quantity_received,
+                        baseUnit,
+                        purchaseUnit,
+                        factor,
+                      )}
+                    </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
                     <dt className="text-xs text-gray-400">Harga Pokok</dt>
@@ -526,6 +622,7 @@ export default function OrderDetailPage() {
             <tbody className="divide-y divide-gray-50">
               {items.map((it) => {
                 const lineRemaining = it.quantity_ordered - it.quantity_received;
+                const { baseUnit, purchaseUnit, factor } = lineUnits(it);
                 return (
                   <tr key={it.id}>
                     <td className="px-4 py-2.5 text-gray-900">
@@ -535,10 +632,20 @@ export default function OrderDetailPage() {
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
-                      {it.quantity_ordered}
+                      {formatStockWithUnit(
+                        it.quantity_ordered,
+                        baseUnit,
+                        purchaseUnit,
+                        factor,
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
-                      {it.quantity_received}
+                      {formatStockWithUnit(
+                        it.quantity_received,
+                        baseUnit,
+                        purchaseUnit,
+                        factor,
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
                       {formatRupiah(Number(it.unit_cost))}
@@ -553,10 +660,7 @@ export default function OrderDetailPage() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => {
-                              setReceivingLine(it);
-                              setReceiveQty(String(lineRemaining));
-                            }}
+                            onClick={() => startReceive(it)}
                             disabled={busy}
                             className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
                           >
@@ -572,45 +676,103 @@ export default function OrderDetailPage() {
           </table>
         </div>
 
-        {receivingLine && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              performReceive();
-            }}
-            className="flex flex-wrap items-end gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3"
-          >
-            <div className="text-sm text-gray-700">
-              Terima <span className="font-medium">{variantTitle(receivingLine.item_variants)}</span> —
-              sisa {receivingLine.quantity_ordered - receivingLine.quantity_received}
-            </div>
-            <div className="w-24">
-              <label htmlFor="jumlah" className={`${labelClass} text-xs`}>Jumlah</label>
-              <input
-                type="number"
-                min={1}
-                max={receivingLine.quantity_ordered - receivingLine.quantity_received}
-                required
-                value={receiveQty}
-                onChange={(e) => setReceiveQty(e.target.value)}
-                className={inputClass}
-               id="jumlah" />
-            </div>
-            <div className="flex gap-2 pb-0.5">
-              <button
-                type="button"
-                onClick={() => setReceivingLine(null)}
-                className={btnSecondary}
+        {receivingLine &&
+          (() => {
+            const { baseUnit, purchaseUnit, factor } = lineUnits(receivingLine);
+            const remaining =
+              receivingLine.quantity_ordered - receivingLine.quantity_received;
+            const typed = Number(receiveQty);
+            const baseEquivalent =
+              receiveUnit === "purchase"
+                ? toBaseQuantity(typed, factor)
+                : typed;
+            return (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  performReceive();
+                }}
+                className="flex flex-wrap items-end gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3"
               >
-                Batal
-              </button>
-              <button type="submit" disabled={busy} className={btnPrimary}>
-                <CheckIcon className="h-4 w-4" />
-                Terima
-              </button>
-            </div>
-          </form>
-        )}
+                <div className="text-sm text-gray-700">
+                  Terima{" "}
+                  <span className="font-medium">
+                    {variantTitle(receivingLine.item_variants)}
+                  </span>{" "}
+                  — sisa{" "}
+                  {formatStockWithUnit(
+                    remaining,
+                    baseUnit,
+                    purchaseUnit,
+                    factor,
+                  )}
+                </div>
+                {purchaseUnit && factor > 1 && (
+                  <div className="w-32">
+                    <label htmlFor="satuan-terima" className={`${labelClass} text-xs`}>
+                      Satuan
+                    </label>
+                    <select
+                      id="satuan-terima"
+                      value={receiveUnit}
+                      onChange={(e) => {
+                        const next = e.target.value as "base" | "purchase";
+                        if (next === receiveUnit) return;
+                        const converted =
+                          next === "purchase"
+                            ? toPurchaseQuantity(typed, factor)
+                            : toBaseQuantity(typed, factor);
+                        setReceiveUnit(next);
+                        setReceiveQty(String(converted));
+                      }}
+                      className={inputClass}
+                    >
+                      <option value="base">{baseUnit}</option>
+                      <option value="purchase">{purchaseUnit}</option>
+                    </select>
+                  </div>
+                )}
+                <div className="w-24">
+                  <label htmlFor="jumlah" className={`${labelClass} text-xs`}>
+                    Jumlah
+                  </label>
+                  <input
+                    type="number"
+                    min={receiveUnit === "purchase" ? 0.01 : 1}
+                    step={receiveUnit === "purchase" ? "any" : 1}
+                    max={
+                      receiveUnit === "purchase"
+                        ? toPurchaseQuantity(remaining, factor)
+                        : remaining
+                    }
+                    required
+                    value={receiveQty}
+                    onChange={(e) => setReceiveQty(e.target.value)}
+                    className={inputClass}
+                    id="jumlah"
+                  />
+                  {receiveUnit === "purchase" && Number.isFinite(typed) && (
+                    <p className="mt-1 text-[11px] text-gray-400">
+                      = {baseEquivalent} {baseUnit}
+                    </p>
+                  )}
+                </div>
+                <div className="flex gap-2 pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setReceivingLine(null)}
+                    className={btnSecondary}
+                  >
+                    Batal
+                  </button>
+                  <button type="submit" disabled={busy} className={btnPrimary}>
+                    <CheckIcon className="h-4 w-4" />
+                    Terima
+                  </button>
+                </div>
+              </form>
+            );
+          })()}
 
         <p className="border-t border-gray-100 px-4 py-3 text-xs text-gray-400">
           Menerima barang otomatis menambah stok (restock untuk consumable,

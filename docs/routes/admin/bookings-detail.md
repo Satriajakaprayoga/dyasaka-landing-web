@@ -16,11 +16,11 @@ the workflow controls (DP received, project status, invoices).
 
 ## Data
 
-- `bookings("*, products(name, vendor_price)")` single — unknown id →
-  `notFound()`. Margin uses the booking's frozen `package_price` /
-  `package_vendor_price`, falling back to the product's live values only
-  for rows created before the snapshot; the product name still comes
-  from the embed.
+- `bookings("*, products(name, price, vendor_price, cost_source)")` single —
+  unknown id → `notFound()`. Margin uses the booking's frozen `package_price`
+  / `package_vendor_price` and `package_cost_source`, falling back to the
+  product's live values only for rows created before the snapshot; the
+  product name still comes from the embed.
 - Every invoice of the booking (`id, status, invoice_type`, oldest
   first) — the action buttons render one slot per type.
 - Async section under `<Suspense fallback={<BookingPanelsSkeleton />}>` fetches in parallel:
@@ -64,7 +64,10 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
 ## Staff panel (`BookingStaffPanel`)
 
 - **Tambah** — staff `<select>` (active only), role, rencana bayar →
-  `POST /api/admin/booking-staff` (starts `planned`).
+  `POST /api/admin/booking-staff` (starts `planned`). Picking a staff
+  member prefills **Rencana bayar** with their `event_rate` (label shows
+  `Tarif event Rp …`); editing the amount wins and is sent explicitly.
+  Clearing the selection clears the prefill.
 - Rows: name, role, status badge (`Rencana` amber / `Dikonfirmasi`
   green / `Dibatalkan` gray), planned pay vs **actual pay read from the
   ledger** (Σ `out` rows carrying that `booking_staff_id` — never typed
@@ -87,11 +90,30 @@ frozen total, else booking total + transport); Bahan, Vendor and Biaya
 lain from the invoice lines' `cost_snapshot` when the final invoice
 has at least one item line and every one of them carries a cost —
 otherwise Bahan falls back to the booking's consumables (`unit_cost` →
-`cost_price`) and Vendor to the frozen `package_vendor_price` plus
-invoice vendor lines; **Transport (bensin + toll)** from the booking's
-`transport_fuel_cost` + `transport_toll_cost` (an explicit cost on the
-invoice's transport line wins); Helper (Σ planned / Σ ledger `out`);
+`cost_price`).
+
+**Package cost source** (`packageMarginCosts` in `lib/product-source.ts`)
+resolves the snapshotted `package_cost_source` (then the product's
+`cost_source`, then whether a vendor price exists) and applies exactly one
+basis:
+
+- `vendor` → Bahan is 0 (the recipe is display/checklist only) and Vendor is
+  the frozen `package_vendor_price` plus invoice vendor lines. No "unknown
+  material cost" warning is shown; a blue note under the table explains the
+  recipe is not costed.
+- `recipe` → Bahan uses the material calculation above; Vendor is only the
+  invoice vendor lines (extra vendor products), never the package vendor
+  price.
+
+Either way, the panel also shows **Transport (bensin + toll)** from the
+booking's `transport_fuel_cost` + `transport_toll_cost` (an explicit cost
+on the invoice's transport line wins); Helper (Σ planned / Σ ledger `out`);
 Total biaya; and the Margin row (actual red when negative).
+
+**Quantity units:** booking items and the recipe catalog select include the
+item's `base_unit`, and the item panel labels quantity inputs with it. Booking
+and recipe quantities are already base units (e.g. 12 balloons is `12 pcs`),
+so margin uses `quantity × cost_price per base unit` with no pack conversion.
 
 Hand-typed invoice lines contribute to Biaya lain by their cost, so the
 admin can cost a vendor that was typed instead of picked. The Aktual

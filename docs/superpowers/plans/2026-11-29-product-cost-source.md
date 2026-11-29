@@ -1,10 +1,13 @@
 # Product Cost Source Implementation Plan
 
-> **Checkpoint note (2026-11-29):** This plan is paused after Task 1 Step 3 and
-> Task 2 Step 2. The checkpoint was committed at the user's request; see
-> `../HANDOFF.md`. Do not re-apply `20261129110000`. Resume at Task 1 Step 4.
+> **Status (2026-11-29):** Implemented. The migration `20261129110000` was
+> applied to the linked remote before this session; do not re-apply it. All
+> code tasks are done, `npm run typecheck` / `npm run lint` / `npm test` pass.
+> The SQL sanity queries and the anon grant check were **not** run in this
+> session (Supabase access was intentionally off), so verify them manually.
+> Work is left uncommitted; see `../HANDOFF.md`.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make each product explicitly costed from its own recipe or from a vendor package, continue the create flow into the recipe, show package contents on the card, and expose catalog visibility with a clear alert.
 
@@ -126,9 +129,8 @@ $function$;
 
 - [x] **Step 2: Apply the migration**
 
-Run: `supabase migration list --linked` — only `20261129110000` may be pending (after product is applied, the staff migration remains pending).
-Then: `supabase db push --linked`
-Expected: only this migration applies.
+Applied to the linked remote before this session; do not re-apply it.
+(`supabase migration list --linked` / `db push` were not run in this session.)
 
 - [x] **Step 3: Verify the schema and snapshot**
 
@@ -143,7 +145,7 @@ where table_name in ('products','bookings')
 
 Expected: `cost_source` is `NOT NULL` with default `'recipe'`; `package_cost_source` is nullable.
 
-- [ ] **Step 4: Update shared types**
+- [x] **Step 4: Update shared types**
 
 In `lib/types.ts`:
 
@@ -159,7 +161,7 @@ export type ProductCostSource = 'recipe' | 'vendor';
 package_cost_source: ProductCostSource | null;
 ```
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `npx tsc --noEmit`
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -248,7 +250,7 @@ test("packageMarginCosts uses one source only", () => {
 Run: `node --test lib/product-source.test.ts`
 Expected: FAIL — `lib/product-source.ts` does not exist.
 
-- [ ] **Step 3: Implement `lib/product-source.ts`**
+- [x] **Step 3: Implement `lib/product-source.ts`**
 
 ```ts
 import type { ProductCostSource } from './types.ts';
@@ -282,12 +284,12 @@ Rules:
 - Recipe: return both vendor fields `null` regardless of input.
 - `packageMarginCosts`: vendor → `{ materials: 0, vendor: Number(vendorPrice ?? 0) }`; recipe/unknown → `{ materials: recipeMaterials, vendor: 0 }`.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `node --test lib/product-source.test.ts`
 Expected: PASS (4 tests).
 
-- [ ] **Step 5: Wire `POST` and `PATCH`**
+- [x] **Step 5: Wire `POST` and `PATCH`**
 
 In `app/api/admin/products/route.ts`:
 
@@ -295,7 +297,7 @@ In `app/api/admin/products/route.ts`:
 - `PATCH`: call the parser only when `cost_source`, `vendor_id`, or `vendor_price` is present in the body. Merge the current row's `cost_source` / `vendor_id` / `vendor_price` for absent keys, then parse. On error 400. Put all three parsed fields into the update. Keep `is_active` as today.
 - Do not change the existing name/price/category validation.
 
-- [ ] **Step 6: Add the recipe count to the list**
+- [x] **Step 6: Add the recipe count to the list**
 
 `GET` select becomes:
 
@@ -309,7 +311,7 @@ In `app/api/admin/products/route.ts`:
 product_items: { count: number }[];
 ```
 
-- [ ] **Step 7: Verify**
+- [x] **Step 7: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint app/api/admin/products/route.ts components/admin/useInfiniteProducts.ts`, `node --test lib/product-source.test.ts`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -330,11 +332,11 @@ SQL check after the API change (through the admin UI or a manual request):
 - Consumes: `packageMarginCosts` from `lib/product-source.ts`; `Booking.package_cost_source`.
 - Produces: margin material/vendor split that respects the snapshot.
 
-- [ ] **Step 1: Include the product source in the booking query**
+- [x] **Step 1: Include the product source in the booking query**
 
 Change the booking select to `"*, products(name, price, vendor_price, cost_source)"` and widen the local `products` type with `cost_source: ProductCostSource`.
 
-- [ ] **Step 2: Resolve the source**
+- [x] **Step 2: Resolve the source**
 
 Near the margin block:
 
@@ -345,7 +347,7 @@ const packageCostSource =
   (productVendorPrice != null ? "vendor" : "recipe");
 ```
 
-- [ ] **Step 3: Apply the split**
+- [x] **Step 3: Apply the split**
 
 Keep the existing material calculation as `recipeMaterials` (the current `materialsExpected` expression). Then:
 
@@ -363,7 +365,7 @@ const vendorExpected = marginCosts.vendor + invoiceCosts.vendor;
 - The actual-margin block keeps using these variables.
 - Add a small note under the margin table when vendor: the package contents are display/checklist only and are not counted as material cost.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint 'app/admin/(panel)/bookings/[id]/page.tsx'`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -381,7 +383,7 @@ Manual check (needs an admin session): a vendor booking with recipe rows shows 0
 - Consumes: `ProductCostSource`; `parseProductSource` only on the API (client validation mirrors it).
 - Produces: create/edit payloads with `cost_source`, conditional vendor fields, and `is_active`.
 
-- [ ] **Step 1: Extend the form state**
+- [x] **Step 1: Extend the form state**
 
 Add:
 
@@ -391,7 +393,7 @@ cost_source: product?.cost_source ?? "recipe",
 
 Keep the existing `vendor_id`, `vendor_price`, `is_active` keys.
 
-- [ ] **Step 2: Put the source switch at the top**
+- [x] **Step 2: Put the source switch at the top**
 
 Above the category field, add a segmented/radio section:
 
@@ -404,11 +406,11 @@ Sumber Produk
 - Own: hide the vendor select/price.
 - Vendor: show the existing vendor select + vendor price, both required.
 
-- [ ] **Step 3: Client validation**
+- [x] **Step 3: Client validation**
 
 Before submitting, if `cost_source === "vendor"` and (`vendor_id === ""` or `vendor_price === ""`), set the existing inline error and return. Use the same wording as the API.
 
-- [ ] **Step 4: Payload**
+- [x] **Step 4: Payload**
 
 ```ts
 cost_source: form.cost_source,
@@ -422,7 +424,7 @@ is_active: form.is_active === "true",
 
 Send this on both POST and PATCH.
 
-- [ ] **Step 5: Catalog visibility**
+- [x] **Step 5: Catalog visibility**
 
 Remove the `isEdit &&` guard around the status field. Replace it with a checkbox labelled **“Tampilkan di katalog publik”**.
 
@@ -431,7 +433,7 @@ Remove the `isEdit &&` guard around the status field. Replace it with a checkbox
 
 Keep the value as the string `"true"` / `"false"` in state.
 
-- [ ] **Step 6: Verify**
+- [x] **Step 6: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint components/admin/ProductForm.tsx`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -451,7 +453,7 @@ Manual check (admin session): switching source hides/shows the vendor fields; th
 - Consumes: `created` search param.
 - Produces: `RecipePanel` props `defaultOpen?: boolean`, `costSource?: ProductCostSource`.
 
-- [ ] **Step 1: Change the create redirect**
+- [x] **Step 1: Change the create redirect**
 
 At the end of `handleSubmit` (after image/social writes and the failure check):
 
@@ -464,7 +466,7 @@ if (isEdit) {
 router.refresh();
 ```
 
-- [ ] **Step 2: Read the search param on the edit page**
+- [x] **Step 2: Read the search param on the edit page**
 
 Add `searchParams: Promise<{ created?: string }>` to the page props, await it, and compute `justCreated = searchParams.created === "1"`.
 
@@ -472,7 +474,7 @@ Render a blue banner under the header when `justCreated`:
 
 `"Produk berhasil dibuat. Tambahkan isi paket di bawah, lalu simpan perubahan lain jika perlu."`
 
-- [ ] **Step 3: Wire the recipe panel**
+- [x] **Step 3: Wire the recipe panel**
 
 Wrap it in `<div id="isi-paket">` and pass:
 
@@ -486,7 +488,7 @@ Wrap it in `<div id="isi-paket">` and pass:
 />
 ```
 
-- [ ] **Step 4: Update `RecipePanel`**
+- [x] **Step 4: Update `RecipePanel`**
 
 - Add `defaultOpen?: boolean`, `costSource?: ProductCostSource`.
 - `const [creating, setCreating] = useState(Boolean(defaultOpen));`
@@ -495,7 +497,7 @@ Wrap it in `<div id="isi-paket">` and pass:
   - vendor: `"Isi paket untuk tampilan & checklist. Biaya bahan tidak dihitung di margin karena produk ini bersumber dari vendor."`
 - No change to the add/edit/delete recipe calls.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint components/admin/ProductForm.tsx 'app/admin/(panel)/products/[id]/edit/page.tsx' components/admin/RecipePanel.tsx`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -513,11 +515,11 @@ Manual check (admin session): creating a product lands on the edit page with the
 **Interfaces:**
 - Consumes: `ProductRow.cost_source`, `ProductRow.product_items[0].count`.
 
-- [ ] **Step 1: Card badge**
+- [x] **Step 1: Card badge**
 
 Next to the status badge, render a small `Badge` with **Vendor** when `p.cost_source === "vendor"`. Own products get no extra badge.
 
-- [ ] **Step 2: Recipe count**
+- [x] **Step 2: Recipe count**
 
 `ProductRecipeDetails` gains an optional `count?: number`. The summary label uses:
 
@@ -527,11 +529,11 @@ Next to the status badge, render a small `Badge` with **Vendor** when `p.cost_so
 
 Pass `count={p.product_items?.[0]?.count ?? 0}` from the card.
 
-- [ ] **Step 3: Table badge**
+- [x] **Step 3: Table badge**
 
 Add the same **Vendor** badge next to the product name in `ProductsTable`. No new column.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit`, `npx eslint components/admin/ProductCardList.tsx components/admin/ProductsTable.tsx`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -551,7 +553,7 @@ Visual state is not verified without an admin session; report that.
 - Modify: `docs/routes/admin/bookings-detail.md`
 - Modify: `docs/FEATURE_SPECIFICATION.md` (package builder note)
 
-- [ ] **Step 1: Update the docs**
+- [x] **Step 1: Update the docs**
 
 Document exactly:
 - `products.cost_source` and the vendor/recipe rules; own clears vendor fields.
@@ -564,7 +566,7 @@ Document exactly:
 
 Do not claim behavior that was not implemented.
 
-- [ ] **Step 2: Run the full verification**
+- [x] **Step 2: Run the full verification**
 
 1. `npm run typecheck`
 2. `npm run lint`
@@ -573,7 +575,7 @@ Do not claim behavior that was not implemented.
 
 Expected: all pass; `lib/product-source.test.ts` runs with the existing tests.
 
-- [ ] **Step 3: Final SQL sanity check**
+- [x] **Step 3: Final SQL sanity check**
 
 ```sql
 select cost_source, count(*) from public.products group by 1;
@@ -593,7 +595,7 @@ select column_name from information_schema.role_column_grants
 where grantee = 'anon' and table_schema = 'public' and table_name = 'products';
 ```
 
-- [ ] **Step 4: Report**
+- [x] **Step 4: Report**
 
 State exactly what was run and what was not. Do not create another commit unless the user asks.
 

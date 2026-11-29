@@ -45,7 +45,7 @@
 - Produces: DB columns `staff.base_salary`, `staff.base_salary_period`, `staff.event_rate`; table `staff_payrolls`; column `transactions.staff_payroll_id`.
 - Produces: `type BaseSalaryPeriod = 'weekly' | 'monthly'`; `type StaffPayroll` in `lib/types.ts`.
 
-- [ ] **Step 1: Write the migration**
+- [x] **Step 1: Write the migration**
 
 ```sql
 -- Staff pay: optional base salary + optional per-event rate, and the
@@ -145,7 +145,7 @@ order by conname;
 
 Expected: `staff_base_salary_pair`, `staff_base_salary_period_check`, `staff_base_salary_nonneg`, `staff_event_rate_nonneg`.
 
-- [ ] **Step 4: Update shared types**
+- [x] **Step 4: Update shared types**
 
 In `lib/types.ts`:
 
@@ -181,7 +181,7 @@ export type StaffPayroll = {
 };
 ```
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `npx tsc --noEmit`
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -198,7 +198,7 @@ Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
 - Consumes: `BaseSalaryPeriod` from `lib/types.ts`.
 - Produces: `parseStaffPayFields`, `isAssignmentDue`, `payrollStatus`, `netPayments`, `summarizeStaffPay`, `periodsOverlap`, and their input/output types.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `lib/staff-pay.test.ts` with these cases (use `node:test` + `node:assert/strict`, same style as `lib/date.test.ts`):
 
@@ -300,12 +300,12 @@ test("periodsOverlap includes touching days", () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `node --test lib/staff-pay.test.ts`
 Expected: FAIL — `lib/staff-pay.ts` does not exist.
 
-- [ ] **Step 3: Implement `lib/staff-pay.ts`**
+- [x] **Step 3: Implement `lib/staff-pay.ts`**
 
 Exact exported API:
 
@@ -399,12 +399,12 @@ Rules:
 - `summarizeStaffPay` filters to `staffId`; skips assignments with `status === 'cancelled'` or `booking.status === 'cancelled'`; `earned` = gross planned of non-cancelled assignments (due + upcoming) + payroll amounts; `paid` = `netPayments(...).total`; `remaining` = due remaining + payroll remaining; `due`/`upcoming` are remaining, not gross.
 - `periodsOverlap` is inclusive on both ends.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `node --test lib/staff-pay.test.ts`
 Expected: PASS (7 tests).
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `npx tsc --noEmit`; then `git checkout -- tsconfig.tsbuildinfo`.
 
@@ -419,23 +419,23 @@ Run: `npx tsc --noEmit`; then `git checkout -- tsconfig.tsbuildinfo`.
 - Consumes: `parseStaffPayFields` and `StaffPayFields` from `lib/staff-pay.ts`.
 - Produces: `POST`/`PATCH` return the staff row with `base_salary`, `base_salary_period`, `event_rate`.
 
-- [ ] **Step 1: Modify `POST`**
+- [x] **Step 1: Modify `POST`**
 
 Parse `body.base_salary`, `body.base_salary_period`, `body.event_rate` with `parseStaffPayFields`. On error return `{ error }` with status 400. Insert the three parsed fields.
 
-- [ ] **Step 2: Modify `PATCH`**
+- [x] **Step 2: Modify `PATCH`**
 
 When any of the three keys is present in the body, fetch the current staff row (`base_salary`, `base_salary_period`, `event_rate`), merge the provided values over it, and run `parseStaffPayFields` on the merged object. On error return 400. Put all three parsed fields into the patch (so switching from base salary to none clears both together).
 
 Do not touch `pay_basis` in the patch.
 
-- [ ] **Step 3: Fix the delete message**
+- [x] **Step 3: Fix the delete message**
 
 A staff member can now be blocked by assignments **or** payroll history. Change the 23503 message to:
 
 `"Staff ini masih memiliki penugasan atau riwayat gaji — nonaktifkan saja sebagai gantinya"`
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint app/api/admin/staff/route.ts`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -455,7 +455,7 @@ SQL/manual check after the route is wired:
 - Consumes: `summarizeStaffPay`, `AssignmentPayInput`, `PayrollPayInput`, `StaffPaymentInput` from `lib/staff-pay.ts`; `todayKey` from `lib/date.ts`.
 - Produces: each `items[]` row gains `summary: StaffPaySummary`.
 
-- [ ] **Step 1: Batch-load the three sets for the page's staff ids**
+- [x] **Step 1: Batch-load the three sets for the page's staff ids**
 
 After the paginated staff query succeeds and `data` is non-empty, run in parallel:
 
@@ -475,7 +475,7 @@ supabase.from('transactions')
 
 Cast the embed result `as unknown as AssignmentPayInput[]` (child→parent embeds come back as objects).
 
-- [ ] **Step 2: Attach summaries**
+- [x] **Step 2: Attach summaries**
 
 Build `const summaryByStaff = new Map<string, StaffPaySummary>()` and call `summarizeStaffPay(id, { assignments, payrolls, payments, today: todayKey() })` for each staff id. Return:
 
@@ -485,7 +485,7 @@ Build `const summaryByStaff = new Map<string, StaffPaySummary>()` and call `summ
 
 If `data` is empty, skip the three queries and return `items: []`.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint app/api/admin/staff/route.ts`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -501,7 +501,7 @@ Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
 - Consumes: `periodsOverlap` from `lib/staff-pay.ts`.
 - Produces: `POST` → `{ payroll }` (201); `DELETE` → `{ ok: true }`.
 
-- [ ] **Step 1: Implement `POST`**
+- [x] **Step 1: Implement `POST`**
 
 Body: `{ staff_id, period_type, period_start, period_end, adjustment?, note? }`.
 
@@ -517,11 +517,11 @@ Validation order (return 400 with a readable Indonesian message):
 
 Insert `{ staff_id, period_type, period_start, period_end, base_amount: staff.base_salary, adjustment, note }` — never insert `amount` (generated column). Return the row.
 
-- [ ] **Step 2: Implement `DELETE`**
+- [x] **Step 2: Implement `DELETE`**
 
 Read `?id=`. Fetch the payroll. If any `transactions` row references it (`staff_payroll_id`), return 409 `"Tagihan gaji yang sudah dibayar tidak bisa dihapus"`. Otherwise delete and return `{ ok: true }`.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint app/api/admin/staff-payrolls/route.ts`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -542,13 +542,13 @@ Do not leave test rows: wrap inserts in a transaction with `rollback`, or delete
 - Consumes: existing `staff_id`, `booking_staff_id`, `period_start`, `period_end` handling.
 - Produces: `transactions.staff_payroll_id` is written on payment; reversal copies it.
 
-- [ ] **Step 1: Add the link**
+- [x] **Step 1: Add the link**
 
 Add `staff_payroll_id: clean(body.staff_payroll_id)` to the inserted row.
 
 Reject requests that set both `booking_staff_id` and `staff_payroll_id` (400 `"Pilih salah satu: penugasan atau tagihan gaji"`).
 
-- [ ] **Step 2: Validate the remaining amount (direction `out` only)**
+- [x] **Step 2: Validate the remaining amount (direction `out` only)**
 
 If `staff_payroll_id` is set:
 - Fetch `{ id, staff_id, amount }` from `staff_payrolls`.
@@ -562,7 +562,7 @@ If `booking_staff_id` is set:
 
 Do the same check only when `direction === 'out'`; `in` rows (refunds/reversals) are allowed.
 
-- [ ] **Step 3: Copy the link on reversal**
+- [x] **Step 3: Copy the link on reversal**
 
 In the reversal insert (the block that copies `booking_staff_id`), add:
 
@@ -570,7 +570,7 @@ In the reversal insert (the block that copies `booking_staff_id`), add:
 staff_payroll_id: original.staff_payroll_id,
 ```
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint app/api/admin/transactions/route.ts`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -591,11 +591,11 @@ Then verify with SQL in a rolled-back transaction:
 - Consumes: `staff.event_rate` from `lib/types.ts`.
 - Produces: `POST /api/admin/booking-staff` defaults `planned_pay` to the staff's `event_rate` when the body omits it.
 
-- [ ] **Step 1: API prefill**
+- [x] **Step 1: API prefill**
 
 In `POST`, when `body.planned_pay` is `null`, `undefined`, or `''`, fetch the staff row's `event_rate` and use it (`0` when null). When the body sends a value, keep the existing validation.
 
-- [ ] **Step 2: UI prefill**
+- [x] **Step 2: UI prefill**
 
 In `BookingStaffPanel.tsx`:
 - Add `const [selectedStaffId, setSelectedStaffId] = useState("")` and `const [payValue, setPayValue] = useState("")`.
@@ -603,7 +603,7 @@ In `BookingStaffPanel.tsx`:
 - Make the `planned_pay` input controlled with `payValue`.
 - On submit success, reset both states. Change `handleAdd` to send `planned_pay: payValue` instead of `value || 0`, so an empty field reaches the API's prefill branch. A typed `0` stays `0` and is respected.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint app/api/admin/booking-staff/route.ts components/admin/BookingStaffPanel.tsx`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -622,7 +622,7 @@ Manual check (requires an admin session): select a staff member with an `event_r
 - Consumes: `StaffMember` (new fields), `StaffPaySummary` from `lib/staff-pay.ts`.
 - Produces: `type StaffRow = StaffMember & { summary: StaffPaySummary }`.
 
-- [ ] **Step 1: Add the pay fields to create/edit state**
+- [x] **Step 1: Add the pay fields to create/edit state**
 
 `EditState` gains `base_salary: string`, `base_salary_period: "" | "weekly" | "monthly"`, `event_rate: string`. Remove `pay_basis` from the state and the form payload (leave the DB column untouched).
 
@@ -632,7 +632,7 @@ Edit form: same fields and an Aktif checkbox.
 
 `POST`/`PATCH` bodies include the three fields as strings; empty strings are cleared by the API.
 
-- [ ] **Step 2: Show the summary on each row**
+- [x] **Step 2: Show the summary on each row**
 
 Use `useInfiniteList<StaffRow>`.
 
@@ -648,7 +648,7 @@ Show `Sisa` only when `summary.remaining > 0`; show `Akan datang` only when `sum
 
 Add a **Lihat** link to `/admin/staff/${s.id}` in the actions area (keep Ubah/Hapus).
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint components/admin/StaffView.tsx`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -668,7 +668,7 @@ The visual state is not verified without an admin session; note this in the hand
 - Consumes: `summarizeStaffPay`, `netPayments`, `payrollStatus`, `isAssignmentDue` from `lib/staff-pay.ts`; `StaffMember`, `StaffPayroll`, `TransactionCategory` from `lib/types.ts`.
 - Produces: `/admin/staff/[id]` route and the client panel `StaffPayActions`.
 
-- [ ] **Step 1: Server page data**
+- [x] **Step 1: Server page data**
 
 `app/admin/(panel)/staff/[id]/page.tsx` (server component, `params: Promise<{ id: string }>`):
 
@@ -687,7 +687,7 @@ Compute:
 - For each assignment: `paid`, `remaining = max(planned - paid, 0)`, `due = isAssignmentDue(...)`.
 - For each payroll: `paid`, `remaining`, `status = payrollStatus(amount, paid)`.
 
-- [ ] **Step 2: Page shell**
+- [x] **Step 2: Page shell**
 
 Breadcrumbs: Dashboard / Staff / name. Header: name, role, active badge, BackLink.
 
@@ -695,7 +695,7 @@ Summary card grid: Gaji pokok, Tarif event, Terkumpul, Sudah dibayar, Sisa, Akan
 
 Below: `<StaffPayActions staff={staff} assignments={rows} payrolls={payrollRows} categories={categories} />`.
 
-- [ ] **Step 3: Client action panel**
+- [x] **Step 3: Client action panel**
 
 `components/admin/StaffPayActions.tsx` (`"use client"`), props from Step 2. It renders:
 
@@ -714,7 +714,7 @@ Use the existing `Card`, `Badge`, `btnPrimary`, `btnSecondary`, `inputClass`, `l
 
 Default date ranges: use `todayKey()` and the business timezone; a simple helper in the component is fine (start of current month → end of current month, or Monday → Sunday for weekly). Do not use `toISOString()`.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `npx tsc --noEmit` and `npx eslint app/admin/(panel)/staff/[id]/page.tsx components/admin/StaffPayActions.tsx`.
 Expected: PASS. Then `git checkout -- tsconfig.tsbuildinfo`.
@@ -735,7 +735,7 @@ Manual check (requires an admin session): open a staff row, create a payroll, pa
 - Modify: `docs/routes/api/admin-booking-staff.md`
 - Modify: `docs/routes/admin/bookings-detail.md` (prefill note only)
 
-- [ ] **Step 1: Update the docs**
+- [x] **Step 1: Update the docs**
 
 Document exactly:
 - New `staff` columns and the pair constraint.
@@ -747,7 +747,7 @@ Document exactly:
 
 Keep the existing doc style (tables, headers, exact routes). Do not claim behavior that was not implemented.
 
-- [ ] **Step 2: Run the full verification**
+- [x] **Step 2: Run the full verification**
 
 Run, in order:
 1. `npm run typecheck`
@@ -767,7 +767,7 @@ where conrelid = 'public.staff'::regclass and conname like 'staff_%';
 ```
 Expected: no leftover test payroll; all four staff constraints present.
 
-- [ ] **Step 4: Report**
+- [x] **Step 4: Report**
 
 State exactly what was run and what was not (no admin session → no visual/end-to-end verification). Do not commit.
 

@@ -75,7 +75,15 @@ default.
   still creates exactly one variant row — the UI should not force a
   color/size input when it doesn't apply
 - Set `quantity_owned` on the item level, for rentable items only — this is
-  the number of complete rentable units the business owns
+  the number of complete rentable units the business owns, in base units
+- **Units:** each item has a base unit (e.g. `pcs`) and an optional purchase
+  unit (e.g. `bungkus`) with `units_per_purchase` (e.g. 50). Stock, recipes,
+  booking quantities, reorder points and costs are always base units; the
+  purchase unit is only used to enter purchase orders and receipts. `pcs`
+  with 12 balloons therefore stores 12, not 0,24 pack. When no purchase unit
+  is set the conversion is `1`. Old `pieces_per_unit` values are ignored —
+  existing items are not auto-converted; the admin edits or recreates the
+  items that matter
 - Item picker/list UI should visually separate items by `item_category` (e.g.
   grouped sections or filter chips) rather than one undifferentiated list —
   this matters in particular once furniture items (chairs, tables) exist
@@ -83,7 +91,13 @@ default.
 
 ### Stock management
 
-- View current `stock_quantity` per variant
+- View current `stock_quantity` per variant, labelled with the base unit and,
+  when a purchase unit exists, its derived pack equivalent
+  (`120 pcs (2,4 bungkus)`)
+- Receive purchase orders atomically: one **Barang sudah sampai — Terima
+  semua** action adds every remaining line's stock, updates the consumable
+  cost price and flips the booking checklist in a single transaction; a
+  double click cannot add stock twice
 - Record a stock movement (restock, damaged, lost, adjustment, purchased) —
   every entry is a new row, nothing is ever edited or deleted; the displayed
   stock quantity is always derived from this history
@@ -107,6 +121,24 @@ default.
   `product_items` with quantities — this defines what the package includes
 - This is a template only — editing a product's recipe after bookings exist
   does not retroactively change those existing bookings
+- **Cost source:** the form's top switch marks the product as *Produk
+  sendiri* (cost from the recipe's materials) or *Produk vendor* (bought as
+  a package, cost from the vendor price). Vendor requires a vendor and a
+  non-negative price; switching to own clears both vendor fields. A vendor
+  product may still keep a recipe for "Paket Termasuk" and the checklist,
+  but its material cost is not counted in margin. The choice is snapshotted
+  onto the booking (`package_cost_source`), so later product edits do not
+  rewrite an existing booking's margin
+- **Catalog visibility:** "Tampilkan di katalog publik" is available on
+  create and edit (previously edit-only). Checked → blue note that the
+  product appears publicly after saving; unchecked → amber note that it is
+  saved as a draft
+- After **Simpan Produk** on create, the admin lands on the edit page with a
+  "Produk berhasil dibuat" banner and the Isi Paket add form open; editing
+  still returns to the product list
+- The product card shows a **Vendor** badge (vendor products only) and an
+  "Isi Paket (N item)" count from the list aggregate before the lazy rows
+  load; the table shows the same small Vendor badge next to the name
 
 ---
 
@@ -529,9 +561,11 @@ the same tables; the decision affects which screen is the main entry point.
     transport (fuel + toll/parking entered on the booking), helpers, and
     other event expenses linked to the booking
   - Margin: revenue minus costs
-- Expected costs before the event use the vendor cost price and the planned
-  helper pay, so the admin can judge a booking's profitability before it
-  happens
+- Expected costs before the event use exactly one package cost basis from
+  the booking's snapshotted source: material cost for an own product, or the
+  vendor price for a vendor product (its recipe is display/checklist only),
+  plus the planned helper pay. The admin can therefore judge a booking's
+  profitability before it happens
 - Transactions that are goods-purchase payments linked to a purchase order are
   not counted in event margin, because material cost already enters through
   the item cost snapshot. They appear in cashflow only
