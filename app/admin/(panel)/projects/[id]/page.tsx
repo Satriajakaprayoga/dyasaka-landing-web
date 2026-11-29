@@ -9,8 +9,11 @@ import type {
   InvoiceType,
   Product,
 } from "@/lib/types";
-import { buildChecklistFlow } from "@/lib/checklist-phases";
-import { phaseTitles } from "@/lib/checklist-phases";
+import {
+  buildChecklistFlow,
+  phaseOrder,
+  phaseTitles,
+} from "@/lib/checklist-phases";
 import { assessProjectReadiness } from "@/lib/project-readiness";
 import {
   balanceDue,
@@ -174,14 +177,13 @@ export default async function ProjectDetailPage(props: {
     : liveInvoices.reduce((sum, i) => sum + i.total, 0);
   const outstanding = balanceDue(totalBilled, bookingPaid);
 
-  const requiredPhases = new Set(["design", "stock_check", "pickup"]);
   const openRows = checklist
     .filter((row) => row.status !== "done")
-    .sort((a, b) => {
-      const aReq = requiredPhases.has(a.phase) ? 0 : 1;
-      const bReq = requiredPhases.has(b.phase) ? 0 : 1;
-      return aReq - bReq || a.sort_order - b.sort_order;
-    });
+    .sort(
+      (a, b) =>
+        phaseOrder.indexOf(a.phase) - phaseOrder.indexOf(b.phase) ||
+        a.sort_order - b.sort_order,
+    );
   const staffPlanned = staff.filter((s) => s.status === "planned").length;
   const phaseRows = flow.phases.filter((p) => p.state !== "empty");
 
@@ -457,6 +459,13 @@ export default async function ProjectDetailPage(props: {
                 </dd>
               </div>
             </dl>
+
+            {!finalInvoice && totalBilled > 0 && (
+              <p className="mb-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+                Belum ada invoice pelunasan — angka di atas baru tagihan yang
+                sudah diterbitkan, bukan total acara.
+              </p>
+            )}
 
             {invoiceLines.length === 0 ? (
               <p className="text-sm text-gray-500">

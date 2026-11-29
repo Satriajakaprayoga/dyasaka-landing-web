@@ -117,8 +117,10 @@ export default async function ProjectsPage(props: {
     .limit(200);
 
   if (horizon !== "all") {
+    // Past events stay on the board: an unfinished project from yesterday
+    // is more urgent than one next week, so only the end is capped.
     const end = addDaysKey(today, horizon === "7" ? 7 : 30);
-    query = query.gte("event_date", today).lte("event_date", end);
+    query = query.lte("event_date", end);
   }
 
   const { data, error } = await query.returns<ProjectRow[]>();
