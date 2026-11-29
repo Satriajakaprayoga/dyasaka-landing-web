@@ -80,6 +80,7 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/api/admin/items` | [api/admin-items.md](api/admin-items.md) | POST, PATCH, DELETE |
 | `/api/admin/vendors` | [api/admin-vendors.md](api/admin-vendors.md) | POST, PATCH (allow-list), DELETE |
 | `/api/admin/product-items` | [api/admin-product-items.md](api/admin-product-items.md) | POST (upsert), PATCH, DELETE |
+| `/api/admin/product-checklist-templates` | [api/admin-product-checklist-templates.md](api/admin-product-checklist-templates.md) | Package checklist templates: POST, PATCH, DELETE |
 | `/api/admin/booking-items` | [api/admin-booking-items.md](api/admin-booking-items.md) | POST (checklist catch-up), PATCH, DELETE |
 | `/api/admin/checklist-items` | [api/admin-checklist-items.md](api/admin-checklist-items.md) | POST (free-text row), PATCH, DELETE |
 | `/api/admin/item-variants` | [api/admin-item-variants.md](api/admin-item-variants.md) | POST, PATCH, DELETE |

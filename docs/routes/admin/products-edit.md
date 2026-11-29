@@ -4,8 +4,8 @@
 | --- | --- |
 | **URL** | `/admin/products/[id]/edit` |
 | **Access** | Admin (session required) |
-| **Rendering** | Dynamic Server Component (`ƒ`) + client `ProductForm`, `RecipePanel` |
-| **Source** | `app/admin/(panel)/products/[id]/edit/page.tsx`, `components/admin/ProductForm.tsx`, `components/admin/RecipePanel.tsx` |
+| **Rendering** | Dynamic Server Component (`ƒ`) + client `ProductForm`, `RecipePanel`, `ChecklistTemplatePanel` |
+| **Source** | `app/admin/(panel)/products/[id]/edit/page.tsx`, `components/admin/ProductForm.tsx`, `components/admin/RecipePanel.tsx`, `components/admin/ChecklistTemplatePanel.tsx` |
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Data
 
-- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
+- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
 - Unknown id → `notFound()`.
 
 ## Form (`ProductForm`, edit mode)
@@ -72,6 +72,15 @@ route (RLS gives `authenticated` full access):
 - **Tambah Item** — variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
 - Empty state: "Belum ada item dalam paket." The recipe drives both the public "Paket Termasuk" list and the auto-seeding of new bookings' `booking_items`.
 - Page layout is widened to `max-w-3xl` to fit the panel.
+
+## Template checklist (`ChecklistTemplatePanel`)
+
+- Sits inside `<div id="template-checklist">`, below the recipe. These rows are copied into a booking's checklist by `generate_booking_checklist()` when the DP is received — the package-specific work that is not an inventory item (e.g. aqiqah: tulisan nama, foto; or tools to load).
+- Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Each row shows its label and a delete button (`ConfirmModal`, plain confirm).
+- **Tambah Baris** — phase `<select>` (default **Persiapan**) + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
+- Template rows are **booking-wide** (`booking_item_id` null), so they never touch `booking_items.rental_status`.
+- Changes apply to future bookings only: an existing booking's checklist is never rewritten, so finished work cannot reopen.
+- Delete removes the template from the package; existing bookings keep the rows they already received.
 
 ## Navigation
 

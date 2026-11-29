@@ -336,6 +336,29 @@ up a product. Untouched by individual booking customizations.
   the general item, so a package can specify an exact color/size
 - `quantity`
 
+### `product_checklist_templates`
+
+Per-package checklist lines copied into a booking when its DP is received
+(`20261129150000`). This is where package-specific work that is not an
+inventory item lives — e.g. an aqiqah package's "Tulisan Aqiqah",
+"Nama yang di-aqiqahkan", and "Foto" — so the checklist starts with the
+right production steps instead of only inventory rows.
+
+- `id` (PK)
+- `product_id` (FK → products, **cascade delete**)
+- `phase` — one of `design`, `stock_check`, `pickup`, `installation`,
+  `return`
+- `label` — 1–200 chars, shown as the checklist row label
+- `sort_order` — order inside the phase (new rows get max + 10)
+- `created_at`
+
+RLS: authenticated only (internal planning data; never exposed on the
+public product page). The generator (`generate_booking_checklist`) inserts
+these as `booking_item_id = null` rows with the same phase and
+`sort_order`, so they never affect `booking_items.rental_status`.
+Existing bookings are not backfilled — editing templates never reopens a
+finished job.
+
 ### `booking_items`
 
 A per-booking, independently editable snapshot of the items involved. Seeded

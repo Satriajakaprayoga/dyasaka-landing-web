@@ -246,6 +246,19 @@ export type ChecklistItem = {
   charge_customer: boolean;
 };
 
+// Per-package checklist rows copied into a booking when its DP is
+// received (e.g. an aqiqah package's tulisan/nama/foto). Template rows
+// are booking-wide (booking_item_id null), so they never touch rental
+// status.
+export type ProductChecklistTemplate = {
+  id: string;
+  product_id: string;
+  phase: ChecklistPhase;
+  label: string;
+  sort_order: number;
+  created_at: string;
+};
+
 // ---------- Company settings (§8) ----------
 
 export type CompanyProfile = {

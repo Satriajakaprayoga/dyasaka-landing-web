@@ -9,6 +9,15 @@ export const phaseOrder: readonly ChecklistPhase[] = [
   "return",
 ];
 
+/** Admin-facing phase titles, shared by the panel and template editor. */
+export const phaseTitles: Record<ChecklistPhase, string> = {
+  design: "Desain",
+  stock_check: "Persiapan",
+  pickup: "Loading",
+  installation: "Instalasi",
+  return: "Bongkar & Cek",
+};
+
 export type PhaseState = "complete" | "current" | "locked" | "empty";
 
 export type PhaseSummary = {

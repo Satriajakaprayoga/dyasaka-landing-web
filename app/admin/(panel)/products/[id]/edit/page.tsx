@@ -1,11 +1,16 @@
 import { createServerSupabase } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
-import type { Category, Vendor } from "@/lib/types";
+import type {
+  Category,
+  ProductChecklistTemplate,
+  Vendor,
+} from "@/lib/types";
 import ProductForm from "@/components/admin/ProductForm";
 import RecipePanel, {
   type RecipeCatalogItem,
   type RecipeRow,
 } from "@/components/admin/RecipePanel";
+import ChecklistTemplatePanel from "@/components/admin/ChecklistTemplatePanel";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
 export default async function EditProductPage(props: {
@@ -22,6 +27,7 @@ export default async function EditProductPage(props: {
     { data: categories },
     { data: catalog },
     { data: vendors },
+    { data: templates },
   ] = await Promise.all([
     supabase
       .from("products")
@@ -38,6 +44,11 @@ export default async function EditProductPage(props: {
       )
       .order("name"),
     supabase.from("vendors").select("*").order("name"),
+    supabase
+      .from("product_checklist_templates")
+      .select("*")
+      .eq("product_id", params.id)
+      .order("sort_order"),
   ]);
 
   if (!product) {
@@ -89,6 +100,15 @@ export default async function EditProductPage(props: {
             catalog={catalogItems}
             defaultOpen={justCreated}
             costSource={product.cost_source}
+          />
+        </div>
+
+        <div id="template-checklist">
+          <ChecklistTemplatePanel
+            productId={product.id}
+            templates={
+              (templates ?? []) as unknown as ProductChecklistTemplate[]
+            }
           />
         </div>
       </div>
