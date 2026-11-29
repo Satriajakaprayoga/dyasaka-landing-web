@@ -221,7 +221,7 @@ export default function BookingsView() {
         <div className="w-full md:w-64">
           <input
             type="search"
-            placeholder="Cari customer, telepon, tema…"
+            placeholder="Cari customer, nama yang dirayakan, telepon, tema…"
             value={filters.q}
             onChange={(e) => setFilter({ q: e.target.value })}
             className={inputClass}

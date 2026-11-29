@@ -59,19 +59,40 @@ export type SocialMediaType = {
   created_at: string;
 };
 
+export type BookingSource =
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
+  | 'whatsapp'
+  | 'referral'
+  | 'other'
+  | 'direct';
+
 export type Booking = {
   id: string;
   // Null = custom booking assembled per-item by the admin.
   product_id: string | null;
   customer_name: string;
+  // Optional: the person being celebrated, distinct from the booker.
+  celebrant_name: string | null;
   phone: string;
   event_date: string;
+  // Defaults to event_date; may be earlier, never later.
+  installation_date: string;
+  // First meaningful channel; null on legacy/manual rows never attributed.
+  source: BookingSource | null;
+  utm_campaign: string | null;
   event_address: string;
   theme: string | null;
   message: string | null;
   status: BookingStatus;
   project_status: ProjectStatus;
   dp_received_at: string | null;
+  // Frozen at creation from products.price. Editing the catalog later
+  // must never reprice an existing booking's invoice or margin.
+  package_price: number | null;
+  // Matching internal cost snapshot from products.vendor_price.
+  package_vendor_price: number | null;
   // What the customer is charged for the trip (billed on the invoice).
   transport_fee: number | null;
   // Internal cost of the trip, split the way it is actually paid.
@@ -128,7 +149,9 @@ export type StockMovementType =
   | 'damaged'
   | 'lost'
   | 'adjustment'
-  | 'purchased';
+  | 'purchased'
+  | 'production'
+  | 'write_off';
 
 export type StockMovement = {
   id: string;
@@ -136,6 +159,7 @@ export type StockMovement = {
   type: StockMovementType;
   quantity: number;
   booking_id: string | null;
+  plan_line_id: string | null;
   note: string | null;
 };
 
@@ -416,7 +440,12 @@ export type PurchasePlanLine = {
   supplier_id: string | null;
   purchase_order_item_id: string | null;
   replaces_item_variant_id: string | null;
+  replaces_quantity: number | null;
   done_at: string | null;
+  // Set only when completing this line wrote stock movements. Once set
+  // the line is locked (decision A) and corrections go through a normal
+  // stock adjustment.
+  stock_applied_at: string | null;
   outcome: PlanLineOutcome | null;
   outcome_note: string | null;
   sort_order: number;

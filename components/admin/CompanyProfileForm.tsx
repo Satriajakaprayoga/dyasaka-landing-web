@@ -219,6 +219,11 @@ export default function CompanyProfileForm({ profile }: Props) {
         </div>
       </div>
 
+      <p className="mb-4 text-xs text-gray-400">
+        Logo ini dipakai di invoice, panel admin, dan layar loading. Tanpa logo,
+        panel memakai ikon balon bawaan.
+      </p>
+
       <div className="mb-4">
         <label htmlFor="company_name" className={labelClass}>
           Nama Perusahaan

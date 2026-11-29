@@ -117,6 +117,10 @@ default.
 - Admin selects a product (or builds a custom booking) and enters customer
   details, event date, address, theme, and message — same as the existing
   flow
+- Each booking records `installation_date`, defaulting to the event date and
+  allowed earlier (never later), and an optional `celebrant_name` for the
+  person being celebrated (distinct from the customer/booker). A same-day
+  installation follows the event date when it moves; an earlier one stays
 - On creation, `booking_items` rows are copied from the selected product's
   `product_items`, with `unit_price` set to each variant's `current_price` at
   that moment
@@ -396,22 +400,25 @@ also needs rented chairs/tables and a location-dependent transport cost.
 
 ---
 
-## 10. Traffic-Source Analytics (new)
+## 10. Traffic-Source Analytics (implemented)
 
-- On first landing, record where the visitor came from (UTM parameters first,
-  page referrer as fallback) and keep it in the browser until a booking is
-  made
+- On the first meaningful public landing, record the UTM source/campaign or
+  the external referrer in `localStorage`; no cookies, PII, or page-view
+  counting
+- First-touch rules: a stored `direct` may upgrade to a later real channel; a
+  real channel is never overwritten. Known sources: Instagram, Facebook,
+  TikTok, WhatsApp; other external sites → `referral`, unknown UTM → `other`
 - When the public booking form is submitted, save that value into the
-  booking's `source` (and `utm_campaign` if present)
-- The admin booking form has a manual source dropdown (Instagram, Facebook,
-  TikTok, WhatsApp, referral, other) for bookings negotiated only on WhatsApp
-- The admin dashboard shows bookings per source, so the owner can see which
+  booking's `source` (and `utm_campaign` if present), then clear it
+- The admin booking form has a manual source dropdown for bookings negotiated
+  only on WhatsApp or walk-ins; blank means not recorded
+- The admin dashboard shows this month's non-cancelled bookings per source,
+  including legacy rows as “Tidak diketahui”, so the owner can see which
   platform actually produces bookings
-- Links shared on social media should carry a UTM tag, because in-app browsers
-  often send no referrer. The admin needs a short note or helper explaining
-  how to build these links
-- Visit counting (`page_visits`) is optional and deferred; a ready-made
-  analytics tool can cover visits meanwhile
+- A short dashboard note explains the UTM query string; in-app browsers often
+  send no referrer, so tagged links matter
+- Visit counting (`page_visits`) remains deferred; a ready-made analytics
+  tool can cover visits meanwhile
 
 ---
 
@@ -568,6 +575,12 @@ the same tables; the decision affects which screen is the main entry point.
 - Lines that involve no supplier (an in-house repair, something the team
   builds) are marked done by hand, and their cost is entered as an expense in
   the ledger linked to the plan line
+- Completing a `create` line adds the produced quantity to stock; completing
+  an `upgrade` adds the new item and writes off the replaced quantity. Both
+  happen atomically. `buy` stock comes from PO receiving; `fix` and `rnd` do
+  not change stock automatically
+- Once a line has moved stock it is locked; corrections go through a normal
+  stock adjustment (decision A)
 - The plan page shows estimated cost against actual cost, taken from order
   lines and linked ledger rows
 - Plan status moves automatically as lines are linked and completed;
@@ -578,8 +591,9 @@ the same tables; the decision affects which screen is the main entry point.
 - For `rnd` plans, each line records an outcome (`testing`, `adopted`,
   `rejected`) and a short note. When a line is adopted, the admin creates the
   real item and variant and the line is pointed at it
-- For `upgrade` plans, retiring the replaced units is a normal stock
-  adjustment, so the stock ledger stays accurate
+- For `upgrade` plans, the old units are written off automatically when the
+  line is completed (`write_off`), and the new units are added (`production`).
+  If old stock is insufficient the completion fails and nothing changes
 
 ---
 

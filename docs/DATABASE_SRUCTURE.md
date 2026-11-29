@@ -97,9 +97,22 @@ attach to (`booking_items`, `checklist_items`,
 
 - `id` (PK)
 - `product_id` (FK → products) — see note below on custom bookings
-- `customer_name`
+- `package_price` — nullable, `>= 0`; the package price frozen when the
+  booking is created (or its product is swapped). Invoice prefill and
+  event margin read this snapshot, so later `products.price` edits never
+  reprice an existing booking (20261129100000)
+- `package_vendor_price` — nullable, `>= 0`; the matching frozen
+  `products.vendor_price`, so the package's cost in the margin stays put
+- `customer_name` — the person booking/paying
+- `celebrant_name` — nullable; the person being celebrated (e.g. the
+  birthday child), distinct from `customer_name`
 - `phone`
 - `event_date`
+- `installation_date` — not null; defaults to `event_date`. May be earlier
+  (installed the day before), never later (`check (installation_date <=
+  event_date)`). A BEFORE INSERT/UPDATE trigger fills nulls and moves a
+  same-day installation along when `event_date` changes; an installation
+  deliberately set earlier stays put
 - `event_address`
 - `theme`
 - `message`
@@ -116,8 +129,12 @@ here so the full picture of `bookings` is in one place):
 - `transport_fee` — manual transportation fee billed to the customer (section 7)
 - `transport_fuel_cost`, `transport_toll_cost` — internal trip cost, split
   fuel vs toll/parking (section 7)
-- `source` — where the customer came from (section 10)
-- `utm_campaign` — optional campaign tag (section 10)
+- `source` — first meaningful channel that produced the booking: one of
+  `instagram`, `facebook`, `tiktok`, `whatsapp`, `referral`, `other`,
+  `direct`; null means legacy/manual and never attributed (section 10)
+- `utm_campaign` — optional campaign tag, max 100 chars (section 10);
+  both columns are constrained, and the public insert policy enforces the
+  same limits
 
 Note on `product_id`: the feature spec allows the admin to build a "custom
 booking" not based on a predefined product. If that is supported, `product_id`
@@ -273,12 +290,18 @@ Fields:
 - `id` (PK)
 - `item_variant_id` (FK → item_variants)
 - `type` — one of: `restock`, `usage`, `damaged`, `lost`, `adjustment`,
-  `purchased`
+  `purchased`, `production`, `write_off`
 - `quantity` — positive or negative depending on type
 - `booking_id` — nullable FK → bookings, set when the movement is caused by a
   booking (consumable usage)
+- `plan_line_id` — nullable FK → purchase_plan_lines; set on `production` and
+  `write_off` rows written by a plan completion
 - `note` — nullable
 - `created_at`
+
+`production` (positive) and `write_off` (negative) are written by
+`complete_purchase_plan_line`; they are not offered in the manual movement
+picker but render in stock history.
 
 ---
 
@@ -854,7 +877,9 @@ Rules:
 
 - **Revenue:** the sum of `in` transactions for the booking.
 - **Expected revenue:** the total of the booking's invoice (void invoices
-  excluded), or the booking total when no invoice exists yet.
+  excluded), or the booking total when no invoice exists yet. The booking
+  total uses the frozen `bookings.package_price` (the catalog price is
+  only a fallback for rows that predate the snapshot).
 - **Direct costs, actual:**
   - Materials: for each consumable `booking_items` row, `quantity` times
     `unit_cost`.
@@ -874,9 +899,10 @@ Rules:
   the admin filled one in, otherwise `transport_fuel_cost` +
   `transport_toll_cost`. Before a final invoice exists, or for invoices
   issued before cost snapshots existed, materials fall back to consumable
-  `booking_items` (`unit_cost` → `cost_price`). In both cases the package
-  adds `products.vendor_price` when the booking's product has a vendor
-  (section 5; product margin is `price` minus `vendor_price`), plus
+  `booking_items` (  `unit_cost` → `cost_price`). In both cases the package
+  adds the frozen `bookings.package_vendor_price` (falling back to
+  `products.vendor_price` for rows created before the snapshot; product
+  margin is `price` minus `vendor_price`, section 5), plus
   `planned_pay` of non-cancelled `booking_staff`.
 - **Unknown material cost:** a consumable row with neither
   `booking_items.unit_cost` nor `item_variants.cost_price` counts as 0, and
@@ -937,8 +963,13 @@ change, shrink or be dropped without cluttering the orders list.
   shows the line was ordered
 - `replaces_item_variant_id` — nullable FK → item_variants; for `upgrade`
   plans, the existing item being replaced
+- `replaces_quantity` — nullable, > 0; how many old units an `upgrade` writes
+  off (defaults to the line `quantity`)
 - `done_at` — nullable timestamp; set by hand for lines that involve no
-  supplier (a repair done in-house, something built by the team)
+  supplier (a repair done in-house, something built by the team), or by the
+  completion function for stock-applying lines
+- `stock_applied_at` — nullable timestamp; set only when completing this line
+  wrote at least one `stock_movements` row. Once set, the line is locked
 - `outcome` — nullable, one of: `testing`, `adopted`, `rejected`; used by `rnd`
   plans only
 - `outcome_note` — nullable
@@ -956,8 +987,15 @@ Rules:
   `plan_line_id`, so plan versus actual cost can be compared.
 - When an `rnd` line is `adopted`, the admin creates the real item and
   variant, and the line is updated to point to it.
-- For `upgrade` plans, retiring the replaced units is a normal
-  `stock_movements` adjustment, so the stock ledger stays accurate.
+- Completing a `create` line adds `quantity` to the chosen variant
+  (`production`). Completing an `upgrade` line adds the new variant and writes
+  off `replaces_quantity` of the old one (`write_off`). Both run atomically in
+  `complete_purchase_plan_line`; a failure rolls back stock and the line.
+- A line with `stock_applied_at` is locked: it cannot be un-done, have its
+  stock fields edited, or be deleted. Corrections go through a normal
+  `stock_movements` adjustment so history stays accurate.
+- `buy` stock is applied by PO receiving; `fix` and `rnd` never change stock
+  automatically.
 
 ---
 
@@ -977,7 +1015,10 @@ Rules:
   adjustment), not routine booking pickup/return.
 - `booking_items.unit_price` is a frozen snapshot taken at creation time.
   Changing `item_variants.current_price` later must never alter the price
-  recorded on existing bookings.
+  recorded on existing bookings. The package price works the same way:
+  `bookings.package_price` / `package_vendor_price` are copied from the
+  product on insert (and on a product swap), never re-read live for an
+  existing booking.
 - `product_items` is a reusable template and must not be modified by
   individual booking customizations; `booking_items` is the editable,
   per-booking copy.

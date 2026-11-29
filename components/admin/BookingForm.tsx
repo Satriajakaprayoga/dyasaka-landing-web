@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { BOOKING_SOURCES } from '@/lib/attribution';
 import type { Booking, BookingStatus, Product } from '@/lib/types';
 import {
   Card,
@@ -24,12 +25,16 @@ export default function BookingForm({ products, booking }: Props) {
   const [form, setForm] = useState({
     product_id: booking?.product_id ?? '',
     customer_name: booking?.customer_name ?? '',
+    celebrant_name: booking?.celebrant_name ?? '',
     phone: booking?.phone ?? '',
     event_date: booking?.event_date ?? '',
+    installation_date:
+      booking?.installation_date ?? booking?.event_date ?? '',
     event_address: booking?.event_address ?? '',
     theme: booking?.theme ?? '',
     message: booking?.message ?? '',
     status: booking?.status ?? 'confirmed',
+    source: booking?.source ?? '',
     transport_fee:
       booking?.transport_fee != null ? String(booking.transport_fee) : '',
     transport_fuel_cost:
@@ -56,6 +61,9 @@ export default function BookingForm({ products, booking }: Props) {
     const payload = {
       ...form,
       product_id: form.product_id || null,
+      celebrant_name: form.celebrant_name.trim() || null,
+      installation_date: form.installation_date || null,
+      source: form.source || null,
       transport_fee: form.transport_fee === '' ? null : Number(form.transport_fee),
       transport_fuel_cost:
         form.transport_fuel_cost === '' ? null : Number(form.transport_fuel_cost),
@@ -171,16 +179,39 @@ export default function BookingForm({ products, booking }: Props) {
            id="tema" />
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-3">
           <div>
             <label htmlFor="tanggal-acara" className={labelClass}>Tanggal Acara</label>
             <input
               type="date"
               required
               value={form.event_date}
-              onChange={(e) => update('event_date', e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setForm((f) => ({
+                  ...f,
+                  event_date: next,
+                  installation_date:
+                    !f.installation_date || f.installation_date === f.event_date
+                      ? next
+                      : f.installation_date,
+                }));
+              }}
               className={inputClass}
              id="tanggal-acara" />
+          </div>
+          <div>
+            <label htmlFor="tanggal-pemasangan" className={labelClass}>Tanggal Pemasangan</label>
+            <input
+              type="date"
+              required
+              value={form.installation_date}
+              onChange={(e) => update('installation_date', e.target.value)}
+              className={inputClass}
+             id="tanggal-pemasangan" />
+            <p className="mt-1 text-xs text-gray-400">
+              Default sama dengan tanggal acara; boleh lebih awal.
+            </p>
           </div>
           <div>
             <label htmlFor="status" className={labelClass}>Status</label>
@@ -203,6 +234,28 @@ export default function BookingForm({ products, booking }: Props) {
           kapasitas tanggal.
         </p>
 
+        <div>
+          <label htmlFor="sumber-booking" className={labelClass}>
+            Sumber Booking
+          </label>
+          <select
+            id="sumber-booking"
+            value={form.source}
+            onChange={(e) => update('source', e.target.value)}
+            className={inputClass}
+          >
+            <option value="">— Tidak dicatat —</option>
+            {BOOKING_SOURCES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-400">
+            Untuk booking dari WhatsApp, pilih WhatsApp.
+          </p>
+        </div>
+
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="nama-customer" className={labelClass}>Nama Customer</label>
@@ -224,6 +277,24 @@ export default function BookingForm({ products, booking }: Props) {
               className={inputClass}
              id="no-hp" />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="nama-dirayakan" className={labelClass}>
+            Nama yang Dirayakan (opsional)
+          </label>
+          <input
+            id="nama-dirayakan"
+            type="text"
+            maxLength={100}
+            placeholder="mis. Aira (ulang tahun ke-5)"
+            value={form.celebrant_name}
+            onChange={(e) => update('celebrant_name', e.target.value)}
+            className={inputClass}
+          />
+          <p className="mt-1 text-xs text-gray-400">
+            Nama anak/orang yang dirayakan — bukan nama pemesan.
+          </p>
         </div>
 
         <div>

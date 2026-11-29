@@ -92,6 +92,11 @@ export default function BookingsTable({
                     {b.customer_name}
                   </Link>
                   <div className="text-xs text-gray-400">{b.phone}</div>
+                  {b.celebrant_name && (
+                    <div className="text-xs text-gray-500">
+                      Untuk {b.celebrant_name}
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <select

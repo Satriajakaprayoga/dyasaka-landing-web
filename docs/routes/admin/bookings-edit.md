@@ -18,8 +18,9 @@ Edit any booking field or its status.
 
 ## Form (`BookingForm`, edit mode)
 
-- All create-mode fields prefilled plus the full status select (pending / confirmed / done / cancelled), the optional **Biaya Transport Ditagih** field, and the internal **Bensin** / **Toll / Parkir** cost fields. Product can be switched or cleared to "— Custom / tanpa paket —".
-- Submits `PATCH /api/admin/bookings` with `{ id, …changes }` (API applies an allow-list); changing `event_date` re-triggers the capacity recalculation. Note: switching the product here does not re-seed `booking_items` — edit items on the detail page.
+- All create-mode fields prefilled — including **Tanggal Pemasangan**, **Nama yang Dirayakan** and **Sumber Booking** — plus the full status select (pending / confirmed / done / cancelled), the optional **Biaya Transport Ditagih** field, and the internal **Bensin** / **Toll / Parkir** cost fields. Product can be switched or cleared to "— Custom / tanpa paket —".
+- Changing the event date moves the installation date only when it was still the same day; an earlier installation is preserved. Installation after the event is refused.
+- Submits `PATCH /api/admin/bookings` with `{ id, …changes }` (API applies an allow-list); changing `event_date` re-triggers the capacity guard (a full date is refused with the trigger's message). Note: switching the product here re-snapshots `package_price` / `package_vendor_price` from the new product but does **not** re-seed `booking_items` — edit items on the detail page.
 - On success redirects back to `/admin/bookings`.
 
 ## Navigation

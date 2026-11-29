@@ -116,6 +116,7 @@ export default function PlanDetailPage() {
   const [editingPlan, setEditingPlan] = useState(false);
   const [editingLineId, setEditingLineId] = useState<string | null>(null);
   const [confirmLine, setConfirmLine] = useState<LineRow | null>(null);
+  const [confirmDoneLine, setConfirmDoneLine] = useState<LineRow | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   async function loadPlan() {
@@ -306,6 +307,10 @@ export default function PlanDetailPage() {
           ? (f.namedItem("replaces_item_variant_id") as HTMLSelectElement).value ||
             null
           : undefined,
+      replaces_quantity:
+        plan?.plan_type === "upgrade"
+          ? (f.namedItem("replaces_quantity") as HTMLInputElement).value || null
+          : undefined,
     };
     await run(async () => {
       await api("/api/admin/plan-lines", "POST", payload);
@@ -334,6 +339,10 @@ export default function PlanDetailPage() {
             ? (f.namedItem("replaces_item_variant_id") as HTMLSelectElement)
                 .value || null
             : undefined,
+        replaces_quantity:
+          plan?.plan_type === "upgrade"
+            ? (f.namedItem("replaces_quantity") as HTMLInputElement).value || null
+            : undefined,
         outcome_note:
           plan?.plan_type === "rnd"
             ? (f.namedItem("outcome_note") as HTMLInputElement).value
@@ -351,6 +360,27 @@ export default function PlanDetailPage() {
       await refreshAll();
       router.refresh();
     });
+  }
+
+  function requestDone(line: LineRow) {
+    // Create/upgrade apply stock; confirm before touching inventory.
+    if (plan?.plan_type === "create" || plan?.plan_type === "upgrade") {
+      setConfirmDoneLine(line);
+      return;
+    }
+    void patchLine(line.id, { done_at: new Date().toISOString() });
+  }
+
+  function doneDescription(line: LineRow): string {
+    if (plan?.plan_type === "create" && !line.item_variant_id) {
+      return "Selesai tanpa mengubah stok (tidak ada item katalog).";
+    }
+    if (plan?.plan_type === "upgrade" && line.replaces_item_variant_id) {
+      return `Selesai, tambah ${line.quantity} unit baru dan hapus ${
+        line.replaces_quantity ?? line.quantity
+      } unit lama?`;
+    }
+    return `Selesai dan tambah ${line.quantity} unit ke stok?`;
   }
 
   async function performDeleteLine() {
@@ -657,7 +687,9 @@ export default function PlanDetailPage() {
           </div>
           <div
             className={`grid gap-3 ${
-              plan.plan_type === "upgrade" ? "sm:grid-cols-3" : "sm:grid-cols-2"
+              plan.plan_type === "upgrade"
+                ? "sm:grid-cols-2 lg:grid-cols-4"
+                : "sm:grid-cols-2"
             }`}
           >
             <div>
@@ -711,6 +743,22 @@ export default function PlanDetailPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+            )}
+            {plan.plan_type === "upgrade" && (
+              <div>
+                <label htmlFor="line-replaces-qty" className={labelClass}>
+                  Jumlah lama
+                </label>
+                <input
+                  id="line-replaces-qty"
+                  name="replaces_quantity"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="= jumlah"
+                  className={inputClass}
+                />
               </div>
             )}
           </div>
@@ -769,7 +817,7 @@ export default function PlanDetailPage() {
                           plan.plan_type === "rnd"
                             ? "sm:grid-cols-2 lg:grid-cols-4"
                             : plan.plan_type === "upgrade"
-                              ? "sm:grid-cols-3"
+                              ? "sm:grid-cols-2 lg:grid-cols-4"
                               : "sm:grid-cols-2"
                         }`}
                       >
@@ -811,6 +859,17 @@ export default function PlanDetailPage() {
                             ))}
                           </select>
                         )}
+                        {plan.plan_type === "upgrade" && (
+                          <input
+                            name="replaces_quantity"
+                            type="number"
+                            min="1"
+                            step="1"
+                            defaultValue={l.replaces_quantity ?? l.quantity}
+                            className={inputClass}
+                            aria-label="Jumlah barang lama"
+                          />
+                        )}
                         {plan.plan_type === "rnd" && (
                           <input
                             name="outcome_note"
@@ -847,6 +906,9 @@ export default function PlanDetailPage() {
                               {l.description}
                             </p>
                             {lineStatusBadge[lineStatus(l)]}
+                            {l.stock_applied_at && (
+                              <Badge tone="blue">Stok disesuaikan</Badge>
+                            )}
                             {plan.plan_type === "rnd" && l.outcome && (
                               <Badge tone="blue">
                                 {outcomeLabels[l.outcome]}
@@ -867,6 +929,9 @@ export default function PlanDetailPage() {
                                   : "?"
                               }`,
                               l.supplier?.name,
+                              l.replaces_item_variant_id
+                                ? `Ganti ${l.replaces_quantity ?? l.quantity} unit`
+                                : null,
                               actual != null ? `Realisasi ${formatRupiah(actual)}` : null,
                               l.po_item
                                 ? `PO ${formatRupiah(
@@ -881,42 +946,44 @@ export default function PlanDetailPage() {
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           {l.done_at ? (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => patchLine(l.id, { done_at: null })}
-                              className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
-                            >
-                              Batal Selesai
-                            </button>
+                            l.stock_applied_at == null && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => patchLine(l.id, { done_at: null })}
+                                className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+                              >
+                                Batal Selesai
+                              </button>
+                            )
                           ) : (
                             lineStatus(l) !== "done" && (
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() =>
-                                  patchLine(l.id, {
-                                    done_at: new Date().toISOString(),
-                                  })
-                                }
+                                onClick={() => requestDone(l)}
                                 className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-green-600 transition hover:bg-green-50"
                               >
-                                Selesai
+                                {plan.plan_type === "create" ||
+                                plan.plan_type === "upgrade"
+                                  ? "Selesai & stok"
+                                  : "Selesai"}
                               </button>
                             )
                           )}
                           <button
                             type="button"
                             onClick={() => setEditingLineId(l.id)}
-                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                            disabled={busy || l.stock_applied_at != null}
+                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-40"
                           >
                             Ubah
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmLine(l)}
-                            disabled={busy}
-                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                            disabled={busy || l.stock_applied_at != null}
+                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-40"
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
                           </button>
@@ -963,6 +1030,28 @@ export default function PlanDetailPage() {
       >
         <p className="text-gray-600">
           Baris rencana akan dihapus. Tindakan ini tidak dapat dibatalkan.
+        </p>
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={confirmDoneLine !== null}
+        title="Selesaikan baris ini?"
+        description={
+          confirmDoneLine ? doneDescription(confirmDoneLine) : undefined
+        }
+        confirmLabel="Ya, Selesai"
+        busyLabel="Menyelesaikan…"
+        busy={busy}
+        onConfirm={() => {
+          if (!confirmDoneLine) return;
+          const line = confirmDoneLine;
+          setConfirmDoneLine(null);
+          return patchLine(line.id, { done_at: new Date().toISOString() });
+        }}
+        onClose={() => setConfirmDoneLine(null)}
+      >
+        <p className="text-gray-600">
+          {confirmDoneLine ? doneDescription(confirmDoneLine) : ""}
         </p>
       </ConfirmModal>
 

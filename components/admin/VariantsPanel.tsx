@@ -41,6 +41,8 @@ const movementTypeLabels: Record<StockMovementType, string> = {
   lost: "Hilang",
   adjustment: "Penyesuaian",
   purchased: "Pembelian",
+  production: "Produksi",
+  write_off: "Penghapusan/upgrade",
 };
 
 const movementTypeOrder: StockMovementType[] = [

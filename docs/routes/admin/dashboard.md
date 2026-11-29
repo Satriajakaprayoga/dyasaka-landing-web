@@ -9,11 +9,18 @@
 
 ## Purpose
 
-Operational overview: stat cards, the next 5 upcoming bookings, and four operational views (§5) in a `grid gap-6 lg:grid-cols-2` — each Suspense-wrapped with a `DashboardSectionSkeleton` fallback and an `EmptyState` when empty.
+Operational overview: stat cards, a this-month booking-source breakdown,
+the next 5 upcoming bookings, and four operational views (§5) in a
+`grid gap-6 lg:grid-cols-2` — each Suspense-wrapped with a
+`DashboardSectionSkeleton` fallback and an `EmptyState` when empty.
 
 ## Data
 
 - Count queries (`head: true`): products, bookings with `status='pending'`, bookings with `status='confirmed'`, categories.
+- **Sumber Booking** — `bookings(source)` created this month (Asia/Jakarta,
+  `created_at >= YYYY-MM-01T00:00:00+07:00`), excluding `cancelled`; grouped
+  in JS, sorted desc, with count/percentage bars. Null source renders
+  “Tidak diketahui”. A `<details>` note explains the UTM query string.
 - `bookings` joined with `products(name)`, `event_date >= today`, ordered ascending, limit 5.
 - Operational sections (independent async components):
   - **Perlu Persiapan** — bookings `event_date >= today`, `status != 'cancelled'`, `dp_received_at` not null, embed `checklist_items(phase, status)`; filtered in JS to bookings with a pickup row not `done`. Badge shows pickup progress "x/y". Rows link to the booking detail.

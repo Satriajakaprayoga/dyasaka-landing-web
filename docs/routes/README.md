@@ -38,6 +38,8 @@ Keep claims verifiable against the code: file paths include the `(public)` / `(p
 
 Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — the Lainnya button slides the sidebar in as a drawer (backdrop + close button + scroll lock) exposing the remaining sidebar items (Vendor, Supplier, Kas, Laporan, Rencana, Pembelian, Staff, Kategori, Pengaturan, Tipe Sosial Media, Lihat Situs, Keluar).
 
+The sidebar/mobile header mark comes from `company_profile.logo_url` (read by the panel layout) and the loading screens use the same logo; both fall back to the balloon mark when no logo is set. The “Dyasaka” text is unchanged.
+
 | Route | Doc | Purpose |
 | --- | --- | --- |
 | `/admin` | [admin/dashboard.md](admin/dashboard.md) | Stats cards, upcoming bookings, 4 operational views (prep / checked-out / low stock / need order) |

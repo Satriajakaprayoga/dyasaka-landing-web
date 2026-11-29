@@ -2,8 +2,30 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { checkRentableAvailability } from '@/lib/booking-availability';
+import { BOOKING_SOURCES } from '@/lib/attribution';
 
 const BOOKING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled'] as const;
+
+/**
+ * Writes to `bookings` can be refused by CHECK constraints — most
+ * importantly the capacity guard, which raises an Indonesian message
+ * meant for the admin. SQLSTATE 23514 carries that message; returning
+ * the generic 500 text makes "Tanggal … sudah penuh" look like a crash.
+ */
+function bookingWriteError(error: { code?: string; message?: string }) {
+  if (error.code === '23514') {
+    console.error('[api]', error);
+    return NextResponse.json(
+      {
+        error: error.message?.startsWith('Tanggal ')
+          ? error.message
+          : 'Data booking tidak valid — periksa tanggal dan biaya.',
+      },
+      { status: 409 },
+    );
+  }
+  return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+}
 
 // Paginated + filtered list for the admin bookings screen (infinite
 // scroll). Query params: page, limit, search, status, period
@@ -42,7 +64,7 @@ export async function GET(req: NextRequest) {
         .from('bookings')
         .select('id')
         .or(
-          `customer_name.ilike.%${safe}%,phone.ilike.%${safe}%,theme.ilike.%${safe}%`,
+          `customer_name.ilike.%${safe}%,celebrant_name.ilike.%${safe}%,phone.ilike.%${safe}%,theme.ilike.%${safe}%`,
         ),
       supabase.from('products').select('id').ilike('name', `%${safe}%`),
     ]);
@@ -150,8 +172,12 @@ export async function POST(req: NextRequest) {
   const {
     product_id,
     customer_name,
+    celebrant_name,
     phone,
     event_date,
+    installation_date,
+    source,
+    utm_campaign,
     event_address,
     theme,
     message,
@@ -165,13 +191,56 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
+  const cleanCelebrant =
+    typeof celebrant_name === 'string' && celebrant_name.trim() !== ''
+      ? celebrant_name.trim()
+      : null;
+  if (cleanCelebrant && cleanCelebrant.length > 100) {
+    return NextResponse.json(
+      { error: 'Nama yang dirayakan maksimal 100 karakter' },
+      { status: 400 },
+    );
+  }
+
+  const installationDate = installation_date || event_date;
+  if (installationDate > event_date) {
+    return NextResponse.json(
+      { error: 'Tanggal pemasangan tidak boleh setelah tanggal acara' },
+      { status: 400 },
+    );
+  }
+
+  const cleanSource =
+    typeof source === 'string' && source !== '' ? source : null;
+  if (
+    cleanSource &&
+    !BOOKING_SOURCES.some((s) => s.value === cleanSource)
+  ) {
+    return NextResponse.json(
+      { error: 'Sumber booking tidak valid' },
+      { status: 400 },
+    );
+  }
+  const cleanCampaign =
+    typeof utm_campaign === 'string' ? utm_campaign.trim() : null;
+  if (cleanCampaign && cleanCampaign.length > 100) {
+    return NextResponse.json(
+      { error: 'Nama kampanye maksimal 100 karakter' },
+      { status: 400 },
+    );
+  }
+
   const { data, error } = await supabase
     .from('bookings')
     .insert({
       product_id: product_id ?? null,
       customer_name,
+      celebrant_name: cleanCelebrant,
       phone,
       event_date,
+      installation_date: installationDate,
+      source: cleanSource,
+      utm_campaign: cleanCampaign || null,
       event_address,
       theme: theme ?? null,
       message: message ?? null,
@@ -184,11 +253,7 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error) {
-    // 23514 = the capacity guard's check_violation ('Tanggal … sudah penuh').
-    return NextResponse.json(
-      { error: apiErrorMessage(error) },
-      { status: error.code === '23514' ? 409 : 500 },
-    );
+    return bookingWriteError(error);
   }
 
   // Seed booking_items from the product recipe — unit_price is a frozen
@@ -207,6 +272,9 @@ export async function POST(req: NextRequest) {
       .eq('product_id', data.product_id);
 
     if (recipeError) {
+      // The fresh booking has no children yet, so remove it rather than
+      // leave an empty half-booking behind (a retry would duplicate it).
+      await supabase.from('bookings').delete().eq('id', data.id);
       return NextResponse.json({ error: apiErrorMessage(recipeError) }, { status: 500 });
     }
 
@@ -270,6 +338,7 @@ export async function POST(req: NextRequest) {
       );
 
       if (seedError) {
+        await supabase.from('bookings').delete().eq('id', data.id);
         return NextResponse.json({ error: apiErrorMessage(seedError) }, { status: 500 });
       }
     }
@@ -300,8 +369,12 @@ export async function PATCH(req: NextRequest) {
   // created_at/updated_at or force unexpected columns.
   const allowed = [
     'customer_name',
+    'celebrant_name',
     'phone',
     'event_date',
+    'installation_date',
+    'source',
+    'utm_campaign',
     'event_address',
     'theme',
     'message',
@@ -321,9 +394,51 @@ export async function PATCH(req: NextRequest) {
 
   // Empty string means "clear" for the nullable FK / fee fields.
   if (updates.product_id === '') updates.product_id = null;
+  if (updates.celebrant_name === '') updates.celebrant_name = null;
+  if (updates.installation_date === '') updates.installation_date = null;
+  if (updates.source === '') updates.source = null;
+  if (updates.utm_campaign === '') updates.utm_campaign = null;
   if (updates.transport_fee === '') updates.transport_fee = null;
   if (updates.transport_fuel_cost === '') updates.transport_fuel_cost = null;
   if (updates.transport_toll_cost === '') updates.transport_toll_cost = null;
+
+  if (
+    typeof updates.celebrant_name === 'string' &&
+    updates.celebrant_name.length > 100
+  ) {
+    return NextResponse.json(
+      { error: 'Nama yang dirayakan maksimal 100 karakter' },
+      { status: 400 },
+    );
+  }
+  if (
+    typeof updates.installation_date === 'string' &&
+    typeof updates.event_date === 'string' &&
+    updates.installation_date > updates.event_date
+  ) {
+    return NextResponse.json(
+      { error: 'Tanggal pemasangan tidak boleh setelah tanggal acara' },
+      { status: 400 },
+    );
+  }
+  if (
+    typeof updates.source === 'string' &&
+    !BOOKING_SOURCES.some((s) => s.value === updates.source)
+  ) {
+    return NextResponse.json(
+      { error: 'Sumber booking tidak valid' },
+      { status: 400 },
+    );
+  }
+  if (
+    typeof updates.utm_campaign === 'string' &&
+    updates.utm_campaign.length > 100
+  ) {
+    return NextResponse.json(
+      { error: 'Nama kampanye maksimal 100 karakter' },
+      { status: 400 },
+    );
+  }
 
   const { data, error } = await supabase
     .from('bookings')
@@ -333,7 +448,7 @@ export async function PATCH(req: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+    return bookingWriteError(error);
   }
 
   return NextResponse.json({ booking: data });

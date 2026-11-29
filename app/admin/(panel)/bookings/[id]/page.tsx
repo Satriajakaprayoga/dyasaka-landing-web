@@ -87,7 +87,8 @@ export default async function BookingDetailPage(props: {
             )}
           </div>
           <p className="mt-1 text-sm text-gray-500">
-            {b.products?.name ?? "Booking custom"} ·{" "}
+            {b.products?.name ?? "Booking custom"}
+            {b.celebrant_name ? ` · Untuk ${b.celebrant_name}` : ""} ·{" "}
             {formatDate(b.event_date)}
           </p>
         </div>
@@ -117,10 +118,33 @@ export default async function BookingDetailPage(props: {
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              Tanggal Pemasangan
+            </dt>
+            <dd className="mt-0.5 text-sm text-gray-900">
+              {formatDate(b.installation_date)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              Nama yang Dirayakan
+            </dt>
+            <dd className="mt-0.5 text-sm text-gray-900">
+              {b.celebrant_name ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
               Produk
             </dt>
             <dd className="mt-0.5 text-sm text-gray-900">
               {b.products?.name ?? "— Custom / tanpa paket —"}
+              {b.product_id && (
+                <span className="mt-0.5 block text-xs text-gray-400">
+                  {b.package_price != null
+                    ? formatRupiah(b.package_price)
+                    : "Harga paket belum tercatat"}
+                </span>
+              )}
             </dd>
           </div>
           <div>
@@ -183,8 +207,10 @@ export default async function BookingDetailPage(props: {
           transportFuelCost={b.transport_fuel_cost}
           transportTollCost={b.transport_toll_cost}
           productId={b.product_id ?? null}
-          productPrice={b.products?.price ?? null}
-          productVendorPrice={b.products?.vendor_price ?? null}
+          productPrice={b.package_price ?? b.products?.price ?? null}
+          productVendorPrice={
+            b.package_vendor_price ?? b.products?.vendor_price ?? null
+          }
           customerName={b.customer_name}
         />
       </Suspense>
@@ -393,14 +419,19 @@ async function BookingPanelsSection({
   const invoiceCosts = summarizeInvoiceCosts(invoiceLines);
   const hasFinalInvoice = finalInvoiceRes.data != null;
   // Invoices issued before cost snapshots existed carry NULL costs. Only
-  // trust the invoice's material cost when every item line has one;
-  // otherwise keep the booking snapshot (old behaviour) instead of
-  // silently dropping known costs.
+  // trust the invoice's material cost when it has at least one item line
+  // and every one of them carries a cost; otherwise keep the booking
+  // snapshot (old behaviour) instead of silently dropping known costs.
+  // The length check matters: if the admin removed every item row while
+  // drafting, `every` on an empty list would report "all costs known"
+  // and the materials actually consumed would read as Rp 0.
+  const itemInvoiceLines = invoiceLines.filter(
+    (l) => l.source_type === "item",
+  );
   const invoiceMaterialsKnown =
     hasFinalInvoice &&
-    invoiceLines
-      .filter((l) => l.source_type === "item")
-      .every((l) => l.cost_snapshot != null);
+    itemInvoiceLines.length > 0 &&
+    itemInvoiceLines.every((l) => l.cost_snapshot != null);
 
   const materialsExpected = invoiceMaterialsKnown
     ? invoiceCosts.materials
@@ -415,13 +446,18 @@ async function BookingPanelsSection({
         );
   // Consumable rows whose cost was never filled in (no frozen unit_cost
   // and no catalog cost_price). Their material cost reads as 0, so the
-  // panel says so instead of quietly overstating the margin.
-  const unknownMaterialRows = items.filter(
-    (it) =>
-      it.item_variants?.items?.type === "consumable" &&
-      it.unit_cost == null &&
-      it.item_variants?.cost_price == null,
-  ).length;
+  // panel says so instead of quietly overstating the margin. Only when
+  // the booking snapshot is the source: once every invoice item line has
+  // a cost, the number does not come from these rows at all and the
+  // warning would be false.
+  const unknownMaterialRows = invoiceMaterialsKnown
+    ? 0
+    : items.filter(
+        (it) =>
+          it.item_variants?.items?.type === "consumable" &&
+          it.unit_cost == null &&
+          it.item_variants?.cost_price == null,
+      ).length;
   const vendorExpected = (productVendorPrice ?? 0) + invoiceCosts.vendor;
   // The trip costs fuel + toll/parking. A cost typed on the invoice's
   // transport line wins (an admin may override it there); otherwise the
@@ -497,16 +533,17 @@ async function BookingPanelsSection({
       )
       .reduce((s, t) => s + Number(t.amount), 0) - reversalsInOther;
   // Actual margin subtracts every known cost of the event: cash paid
-  // out (helpers, misc ledger rows) plus the frozen material cost and
-  // vendor price — materials/vendor have no ledger actuals, the
-  // snapshot IS their cost.
+  // out (helpers, misc ledger rows) plus the snapshot costs that have no
+  // ledger row of their own — materials, vendor and transport. Invoice
+  // "other" costs are a plan only: once paid they already appear in the
+  // ledger, so adding `otherExpected` here counted the same expense
+  // twice and made the total disagree with the Aktual column above it.
   const actualCosts =
     helpersActual +
     otherActual +
     materialsExpected +
     vendorExpected +
-    transportExpected +
-    otherExpected;
+    transportExpected;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">

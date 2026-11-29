@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { todayKey } from "@/lib/date";
+import { sourceLabel } from "@/lib/attribution";
 import Link from "next/link";
 import type { Booking, Product } from "@/lib/types";
 import {
@@ -50,6 +51,15 @@ export default function AdminHomePage() {
       <Suspense fallback={<StatsGridSkeleton />}>
         <StatsGrid />
       </Suspense>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold text-gray-900">
+          Sumber Booking
+        </h2>
+        <Suspense fallback={<DashboardSectionSkeleton />}>
+          <SourceBreakdown />
+        </Suspense>
+      </section>
 
       <section>
         <div className="mb-3 flex items-center justify-between">
@@ -178,6 +188,81 @@ async function StatsGrid() {
         </Link>
       ))}
     </div>
+  );
+}
+
+async function SourceBreakdown() {
+  const supabase = await createServerSupabase();
+  const today = todayKey();
+  const monthStart = `${today.slice(0, 7)}-01T00:00:00+07:00`;
+
+  const { data } = await supabase
+    .from("bookings")
+    .select("source")
+    .gte("created_at", monthStart)
+    .neq("status", "cancelled");
+
+  const counts = new Map<string, number>();
+  for (const row of data ?? []) {
+    const key = row.source ?? "unknown";
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  const total = data?.length ?? 0;
+  const rows = [...counts.entries()]
+    .map(([source, count]) => ({ source, count }))
+    .sort((a, b) => b.count - a.count);
+
+  return (
+    <Card className="p-5">
+      <p className="text-sm text-gray-500">
+        Bulan ini · {total} booking non-cancelled
+      </p>
+
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-gray-500">
+          Belum ada booking bulan ini.
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {rows.map(({ source, count }) => {
+            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+            return (
+              <li key={source}>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-700">
+                    {sourceLabel(source === "unknown" ? null : source)}
+                  </span>
+                  <span className="tabular-nums text-gray-500">
+                    {count} · {pct}%
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100">
+                  <div
+                    className="h-full rounded-full bg-gray-900"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <details className="mt-4 border-t border-gray-100 pt-3">
+        <summary className="cursor-pointer text-xs font-medium text-gray-500">
+          Cara membuat link UTM
+        </summary>
+        <p className="mt-2 text-xs leading-relaxed text-gray-400">
+          Tambahkan{" "}
+          <code className="rounded bg-gray-100 px-1 py-0.5">
+            ?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=nama-kampanye
+          </code>{" "}
+          ke link yang dibagikan. UTM lebih andal daripada referrer, terutama di
+          browser dalam aplikasi.
+        </p>
+      </details>
+    </Card>
   );
 }
 

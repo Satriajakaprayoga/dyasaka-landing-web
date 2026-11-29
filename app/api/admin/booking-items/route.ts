@@ -112,8 +112,15 @@ export async function POST(req: NextRequest) {
       item_variant_id,
       quantity: qty,
       is_included: isIncluded,
+      // An omitted price defaults to 0 for recipe components that ride
+      // inside the package price — falling back to current_price would
+      // charge the customer for something the package already covers.
       unit_price:
-        unit_price != null && unit_price !== '' ? Number(unit_price) : v.current_price,
+        unit_price != null && unit_price !== ''
+          ? Number(unit_price)
+          : isIncluded
+            ? 0
+            : v.current_price,
       // Frozen at booking time like unit_price; only consumables have a
       // per-event cost (rentables are assets). Unknown stays NULL so the
       // margin page does not mistake it for a free material.

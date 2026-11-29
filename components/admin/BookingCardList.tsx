@@ -63,6 +63,11 @@ export default function BookingCardList({
               {b.customer_name}
             </Link>
             <p className="truncate text-xs text-gray-400">{b.phone}</p>
+            {b.celebrant_name && (
+              <p className="truncate text-xs text-gray-500">
+                Untuk {b.celebrant_name}
+              </p>
+            )}
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

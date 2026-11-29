@@ -160,7 +160,9 @@ export async function POST(req: NextRequest) {
 
   const { data: booking } = await supabase
     .from('bookings')
-    .select('id, status, transport_fee, product_id, products(name, price)')
+    .select(
+      'id, status, transport_fee, product_id, package_price, products(name, price)',
+    )
     .eq('id', booking_id)
     .maybeSingle();
 
@@ -195,8 +197,9 @@ export async function POST(req: NextRequest) {
 
   // Child→parent embed comes back as an object, not an array; null
   // product = custom booking without a package.
-  const { product_id, products: pkg } = booking as unknown as {
+  const { product_id, package_price, products: pkg } = booking as unknown as {
     product_id: string | null;
+    package_price: number | null;
     products: { name: string; price: number } | null;
   };
 
@@ -268,7 +271,9 @@ export async function POST(req: NextRequest) {
       lines.push({
         description: pkg.name,
         quantity: 1,
-        unit_price: Number(pkg.price),
+        // The frozen booking price wins; the catalog price is only a
+        // fallback for bookings created before the snapshot existed.
+        unit_price: Number(package_price ?? pkg.price),
         source_type: 'custom',
         cost_snapshot: null,
         sort_order: 0,

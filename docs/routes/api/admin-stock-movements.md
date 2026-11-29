@@ -13,10 +13,10 @@ Validation:
 
 | Rule | Error |
 | --- | --- |
-| `type ∈ {restock, usage, damaged, lost, adjustment, purchased}` | 400 |
+| `type ∈ {restock, usage, damaged, lost, adjustment, purchased, production, write_off}` | 400 |
 | `quantity` non-zero integer | 400 |
-| restock/purchased ⇒ positive | 400 |
-| usage/damaged/lost ⇒ negative | 400 |
+| restock/purchased/production ⇒ positive | 400 |
+| usage/damaged/lost/write_off ⇒ negative | 400 |
 | variant exists | 404 |
 | `stock_quantity + quantity >= 0` | 400 "Stok tidak cukup" |
 
@@ -24,3 +24,8 @@ Write order: **ledger insert first** (`stock_movements`), then the cached `item_
 → `{ movement }` 201.
 
 Only `POST` exists — movements are append-only and never updated or deleted.
+
+`production` and `write_off` are normally written by
+`complete_purchase_plan_line`, not this endpoint; they are accepted here for
+consistency and are not shown in the manual movement picker. The RPC also
+sets `plan_line_id` on those rows; this endpoint does not accept that field.
