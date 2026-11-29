@@ -4,8 +4,8 @@
 | --- | --- |
 | **URL** | `/admin/products/[id]/edit` |
 | **Access** | Admin (session required) |
-| **Rendering** | Dynamic Server Component (`ƒ`) + client `ProductForm`, `RecipePanel` |
-| **Source** | `app/admin/(panel)/products/[id]/edit/page.tsx`, `components/admin/ProductForm.tsx`, `components/admin/RecipePanel.tsx` |
+| **Rendering** | Dynamic Server Component (`ƒ`) + client `ProductForm`, `RecipePanel`, `ChecklistTemplatePanel` |
+| **Source** | `app/admin/(panel)/products/[id]/edit/page.tsx`, `components/admin/ProductForm.tsx`, `components/admin/RecipePanel.tsx`, `components/admin/ChecklistTemplatePanel.tsx` |
 
 ## Purpose
 
@@ -13,13 +13,15 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Data
 
-- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
+- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
 - Unknown id → `notFound()`.
 
 ## Form (`ProductForm`, edit mode)
 
-- Same fields as create, prefilled; adds **is_active** select (Aktif/Nonaktif — inactive products disappear from the public catalog).
-- Vendor select + **Harga Vendor** + live margin hint: same behavior as [products-new.md](products-new.md).
+- Same fields as create, prefilled. **Sumber Produk** shows the stored `cost_source`; a legacy vendor row without a vendor id opens with the vendor picker empty and requires one on the next save.
+- **Katalog publik** checkbox replaces the old Aktif/Nonaktif select (inactive products disappear from the public catalog); the blue/amber note explains the effect, same as create.
+- Vendor select + **Harga Vendor** render only for a vendor product, and the live margin hint uses them; on save the parser clears both fields for an own product. Same behavior as [products-new.md](products-new.md).
+- Submitting `PATCH` sends `cost_source`, the normalized vendor fields and `is_active`, then redirects to `/admin/products`.
 - Existing photos: rendered by `ExistingImage` with delete + **Jadikan utama** (cover pick). The cover is UI state only until save: on save the chosen photo is renumbered to `sort_order = 0` and the rest follow contiguously, so the catalog/landing card (lowest `sort_order`) and the product gallery (first slide) both use it. If the cover is a not-yet-uploaded file, saved photos are renumbered from `1` and that file uploads at `0`. A photo marked **Utama** shows a pink badge; the default cover is the first saved photo (or the first picked file when the product has none).
 - Photo validation, compression, and error handling: same pipeline as [products-new.md](products-new.md) — failed files stay selected on the form for retry, and removed photos are deleted from Storage.
 - Submits `PATCH /api/admin/products` with `{ id, …changes }`.
@@ -64,10 +66,21 @@ route (RLS gives `authenticated` full access):
 
 ## Recipe ("Isi Paket", `RecipePanel`)
 
+- The panel sits inside `<div id="isi-paket">`. With `?created=1` the page shows a blue "Produk berhasil dibuat" banner above the form and passes `defaultOpen` so the add-item form starts open, then the `#isi-paket` anchor lands on it. Editing a product normally keeps the panel collapsed.
+- `costSource` changes only the header subtitle: a vendor product explains that the recipe is for display & checklist and its material cost is not counted in margin because the product is vendor-sourced.
 - Lists the recipe rows: item/variant label, reference price (`formatRupiah(current_price)`, Sewa/Habis Pakai), inline quantity editor (PATCHes on blur when changed), delete via `ConfirmModal` (plain confirm — recipe rows have no children; existing bookings are unaffected).
 - **Tambah Item** — variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
 - Empty state: "Belum ada item dalam paket." The recipe drives both the public "Paket Termasuk" list and the auto-seeding of new bookings' `booking_items`.
 - Page layout is widened to `max-w-3xl` to fit the panel.
+
+## Template checklist (`ChecklistTemplatePanel`)
+
+- Sits inside `<div id="template-checklist">`, below the recipe. These rows are copied into a booking's checklist by `generate_booking_checklist()` when the DP is received — the package-specific work that is not an inventory item (e.g. aqiqah: tulisan nama, foto; or tools to load).
+- Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Each row shows its label and a delete button (`ConfirmModal`, plain confirm).
+- **Tambah Baris** — phase `<select>` (default **Persiapan**) + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
+- Template rows are **booking-wide** (`booking_item_id` null), so they never touch `booking_items.rental_status`.
+- Changes apply to future bookings only: an existing booking's checklist is never rewritten, so finished work cannot reopen.
+- Delete removes the template from the package; existing bookings keep the rows they already received.
 
 ## Navigation
 

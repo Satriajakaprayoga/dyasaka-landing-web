@@ -17,14 +17,29 @@ function BalloonLogo({ className = "" }: { className?: string }) {
   );
 }
 
-export default function PageLoader({ label = "Memuat…" }: { label?: string }) {
+export default function PageLoader({
+  label = "Memuat…",
+  logoUrl = null,
+}: {
+  label?: string;
+  logoUrl?: string | null;
+}) {
   return (
     <div
       role="status"
       aria-live="polite"
       className="flex min-h-[60vh] flex-col items-center justify-center gap-3"
     >
-      <BalloonLogo className="h-16 w-16 animate-balloon-float drop-shadow-sm" />
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={logoUrl}
+          alt=""
+          className="h-16 w-auto max-w-[10rem] object-contain"
+        />
+      ) : (
+        <BalloonLogo className="h-16 w-16 animate-balloon-float drop-shadow-sm" />
+      )}
       <div className="h-1.5 w-10 animate-pulse rounded-full bg-gray-300" />
       <p className="text-sm text-gray-400">{label}</p>
     </div>

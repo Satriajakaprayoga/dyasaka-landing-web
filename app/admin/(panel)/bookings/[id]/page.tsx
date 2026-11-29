@@ -1,7 +1,12 @@
 import { Suspense } from "react";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
-import type { Booking, ChecklistItem, Product } from "@/lib/types";
+import type {
+  Booking,
+  ChecklistItem,
+  Product,
+  ProductCostSource,
+} from "@/lib/types";
 import BookingItemsPanel, {
   type BookingCatalogItem,
   type BookingItemRow,
@@ -26,9 +31,13 @@ import {
 } from "@/components/admin/ui";
 import { BookingPanelsSkeleton } from "@/components/admin/skeletons";
 import { summarizeInvoiceCosts } from "@/lib/invoice-costs";
+import { packageMarginCosts } from "@/lib/product-source";
 
 type BookingWithProduct = Booking & {
-  products: Pick<Product, "name" | "price" | "vendor_price"> | null;
+  products: Pick<
+    Product,
+    "name" | "price" | "vendor_price" | "cost_source"
+  > | null;
 };
 
 export default async function BookingDetailPage(props: {
@@ -39,7 +48,7 @@ export default async function BookingDetailPage(props: {
 
   const { data: booking } = await supabase
     .from("bookings")
-    .select("*, products(name, price, vendor_price)")
+    .select("*, products(name, price, vendor_price, cost_source)")
     .eq("id", params.id)
     .single();
 
@@ -87,7 +96,8 @@ export default async function BookingDetailPage(props: {
             )}
           </div>
           <p className="mt-1 text-sm text-gray-500">
-            {b.products?.name ?? "Booking custom"} ·{" "}
+            {b.products?.name ?? "Booking custom"}
+            {b.celebrant_name ? ` · Untuk ${b.celebrant_name}` : ""} ·{" "}
             {formatDate(b.event_date)}
           </p>
         </div>
@@ -117,10 +127,33 @@ export default async function BookingDetailPage(props: {
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              Tanggal Pemasangan
+            </dt>
+            <dd className="mt-0.5 text-sm text-gray-900">
+              {formatDate(b.installation_date)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              Nama yang Dirayakan
+            </dt>
+            <dd className="mt-0.5 text-sm text-gray-900">
+              {b.celebrant_name ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
               Produk
             </dt>
             <dd className="mt-0.5 text-sm text-gray-900">
               {b.products?.name ?? "— Custom / tanpa paket —"}
+              {b.product_id && (
+                <span className="mt-0.5 block text-xs text-gray-400">
+                  {b.package_price != null
+                    ? formatRupiah(b.package_price)
+                    : "Harga paket belum tercatat"}
+                </span>
+              )}
             </dd>
           </div>
           <div>
@@ -183,8 +216,13 @@ export default async function BookingDetailPage(props: {
           transportFuelCost={b.transport_fuel_cost}
           transportTollCost={b.transport_toll_cost}
           productId={b.product_id ?? null}
-          productPrice={b.products?.price ?? null}
-          productVendorPrice={b.products?.vendor_price ?? null}
+          productPrice={b.package_price ?? b.products?.price ?? null}
+          productVendorPrice={
+            b.package_vendor_price ?? b.products?.vendor_price ?? null
+          }
+          packageCostSource={
+            b.package_cost_source ?? b.products?.cost_source ?? null
+          }
           customerName={b.customer_name}
         />
       </Suspense>
@@ -202,6 +240,7 @@ async function BookingPanelsSection({
   productId,
   productPrice,
   productVendorPrice,
+  packageCostSource,
   customerName,
 }: {
   bookingId: string;
@@ -213,6 +252,7 @@ async function BookingPanelsSection({
   productId: string | null;
   productPrice: number | null;
   productVendorPrice: number | null;
+  packageCostSource: ProductCostSource | null;
   customerName: string;
 }) {
   const supabase = await createServerSupabase();
@@ -231,7 +271,7 @@ async function BookingPanelsSection({
     supabase
       .from("booking_items")
       .select(
-        "*, item_variants(color, size, cost_price, items(name, type, quantity_owned))",
+        "*, item_variants(color, size, cost_price, items(name, type, quantity_owned, base_unit))",
       )
       .eq("booking_id", bookingId)
       .order("id"),
@@ -249,7 +289,7 @@ async function BookingPanelsSection({
     supabase
       .from("items")
       .select(
-        "id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price)",
+        "id, name, item_category, type, quantity_owned, base_unit, item_variants(id, color, size, current_price)",
       )
       .order("name"),
     supabase.from("staff").select("*").eq("is_active", true).order("name"),
@@ -276,7 +316,7 @@ async function BookingPanelsSection({
     // booking_item at all.
     supabase
       .from("invoices")
-      .select("total, invoice_items(source_type, quantity, cost_snapshot)")
+      .select("id, status, total, invoice_items(source_type, quantity, cost_snapshot)")
       .eq("booking_id", bookingId)
       .eq("invoice_type", "final")
       .in("status", ["issued", "paid"])
@@ -393,16 +433,24 @@ async function BookingPanelsSection({
   const invoiceCosts = summarizeInvoiceCosts(invoiceLines);
   const hasFinalInvoice = finalInvoiceRes.data != null;
   // Invoices issued before cost snapshots existed carry NULL costs. Only
-  // trust the invoice's material cost when every item line has one;
-  // otherwise keep the booking snapshot (old behaviour) instead of
-  // silently dropping known costs.
+  // trust the invoice's material cost when it has at least one item line
+  // and every one of them carries a cost; otherwise keep the booking
+  // snapshot (old behaviour) instead of silently dropping known costs.
+  // The length check matters: if the admin removed every item row while
+  // drafting, `every` on an empty list would report "all costs known"
+  // and the materials actually consumed would read as Rp 0.
+  const itemInvoiceLines = invoiceLines.filter(
+    (l) => l.source_type === "item",
+  );
   const invoiceMaterialsKnown =
     hasFinalInvoice &&
-    invoiceLines
-      .filter((l) => l.source_type === "item")
-      .every((l) => l.cost_snapshot != null);
+    itemInvoiceLines.length > 0 &&
+    itemInvoiceLines.every((l) => l.cost_snapshot != null);
 
-  const materialsExpected = invoiceMaterialsKnown
+  // Recipe material cost, computed the same way as before the source
+  // split. It only reaches the margin when the snapshotted source is
+  // `recipe`; a vendor product's recipe is display/checklist only.
+  const recipeMaterials = invoiceMaterialsKnown
     ? invoiceCosts.materials
     : items
         .filter((it) => it.item_variants?.items?.type === "consumable")
@@ -413,16 +461,28 @@ async function BookingPanelsSection({
               Number(it.unit_cost ?? it.item_variants?.cost_price ?? 0),
           0,
         );
+  const marginCosts = packageMarginCosts(
+    packageCostSource,
+    productVendorPrice,
+    recipeMaterials,
+  );
+  const materialsExpected = marginCosts.materials;
   // Consumable rows whose cost was never filled in (no frozen unit_cost
   // and no catalog cost_price). Their material cost reads as 0, so the
-  // panel says so instead of quietly overstating the margin.
-  const unknownMaterialRows = items.filter(
-    (it) =>
-      it.item_variants?.items?.type === "consumable" &&
-      it.unit_cost == null &&
-      it.item_variants?.cost_price == null,
-  ).length;
-  const vendorExpected = (productVendorPrice ?? 0) + invoiceCosts.vendor;
+  // panel says so instead of quietly overstating the margin. Only when
+  // the booking snapshot is the source: once every invoice item line has
+  // a cost, the number does not come from these rows at all and the
+  // warning would be false.
+  const unknownMaterialRows =
+    packageCostSource === "vendor" || invoiceMaterialsKnown
+    ? 0
+    : items.filter(
+        (it) =>
+          it.item_variants?.items?.type === "consumable" &&
+          it.unit_cost == null &&
+          it.item_variants?.cost_price == null,
+      ).length;
+  const vendorExpected = marginCosts.vendor + invoiceCosts.vendor;
   // The trip costs fuel + toll/parking. A cost typed on the invoice's
   // transport line wins (an admin may override it there); otherwise the
   // booking's own fuel/toll figures. The transport CHARGE (transport_fee)
@@ -497,16 +557,17 @@ async function BookingPanelsSection({
       )
       .reduce((s, t) => s + Number(t.amount), 0) - reversalsInOther;
   // Actual margin subtracts every known cost of the event: cash paid
-  // out (helpers, misc ledger rows) plus the frozen material cost and
-  // vendor price — materials/vendor have no ledger actuals, the
-  // snapshot IS their cost.
+  // out (helpers, misc ledger rows) plus the snapshot costs that have no
+  // ledger row of their own — materials, vendor and transport. Invoice
+  // "other" costs are a plan only: once paid they already appear in the
+  // ledger, so adding `otherExpected` here counted the same expense
+  // twice and made the total disagree with the Aktual column above it.
   const actualCosts =
     helpersActual +
     otherActual +
     materialsExpected +
     vendorExpected +
-    transportExpected +
-    otherExpected;
+    transportExpected;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -522,6 +583,11 @@ async function BookingPanelsSection({
         items={checklist}
         bookingItems={items}
         dpReceivedAt={dpReceivedAt}
+        finalInvoice={
+          finalInvoiceRes.data
+            ? { id: finalInvoiceRes.data.id, status: finalInvoiceRes.data.status }
+            : null
+        }
       />
       <BookingStaffPanel
         bookingId={bookingId}
@@ -539,6 +605,7 @@ async function BookingPanelsSection({
         vendorExpected={vendorExpected}
         transportExpected={transportExpected}
         unknownMaterialRows={unknownMaterialRows}
+        isVendor={packageCostSource === "vendor"}
         otherExpected={otherExpected}
         helpersExpected={helpersExpected}
         helpersActual={helpersActual}
@@ -558,6 +625,7 @@ function BookingMarginPanel({
   vendorExpected,
   transportExpected,
   unknownMaterialRows,
+  isVendor,
   otherExpected,
   helpersExpected,
   helpersActual,
@@ -572,6 +640,7 @@ function BookingMarginPanel({
   vendorExpected: number;
   transportExpected: number;
   unknownMaterialRows: number;
+  isVendor: boolean;
   otherExpected: number;
   helpersExpected: number;
   helpersActual: number;
@@ -680,6 +749,13 @@ function BookingMarginPanel({
           </tr>
         </tfoot>
       </table>
+      {isVendor && (
+        <p className="border-t border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700">
+          Produk ini bersumber dari vendor: isi paket hanya untuk tampilan &amp;
+          checklist, biaya bahannya tidak dihitung di margin. Biaya paket diambil
+          dari harga vendor.
+        </p>
+      )}
       {unknownMaterialRows > 0 && (
         <p className="border-t border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-700">
           {unknownMaterialRows} baris bahan belum punya harga pokok, jadi

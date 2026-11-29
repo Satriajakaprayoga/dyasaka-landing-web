@@ -21,6 +21,15 @@ function clean(value: unknown): string | null {
 
 const OUTCOMES = ['testing', 'adopted', 'rejected'];
 
+function parseReplacesQuantity(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const quantity = Number(value);
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    throw new Error('Jumlah barang lama harus bilangan bulat > 0');
+  }
+  return quantity;
+}
+
 export async function POST(req: NextRequest) {
   const supabase = await createServerSupabase();
 
@@ -70,6 +79,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let replacesQuantity: number | null;
+  try {
+    replacesQuantity = parseReplacesQuantity(body.replaces_quantity);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Jumlah tidak valid' },
+      { status: 400 },
+    );
+  }
+
   const { data: existing } = await supabase
     .from('purchase_plan_lines')
     .select('sort_order')
@@ -87,6 +106,7 @@ export async function POST(req: NextRequest) {
       estimated_unit_cost: estimated,
       supplier_id: clean(body.supplier_id),
       replaces_item_variant_id: clean(body.replaces_item_variant_id),
+      replaces_quantity: replacesQuantity,
       sort_order: ((existing?.[0]?.sort_order ?? 0) as number) + 10,
     })
     .select()
@@ -158,9 +178,15 @@ export async function PATCH(req: NextRequest) {
   if (body.replaces_item_variant_id !== undefined) {
     patch.replaces_item_variant_id = clean(body.replaces_item_variant_id);
   }
-  // In-house execution: no supplier involved — set/cleared by hand.
-  if (body.done_at !== undefined) {
-    patch.done_at = clean(body.done_at);
+  if (body.replaces_quantity !== undefined) {
+    try {
+      patch.replaces_quantity = parseReplacesQuantity(body.replaces_quantity);
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : 'Jumlah tidak valid' },
+        { status: 400 },
+      );
+    }
   }
   if (body.outcome !== undefined) {
     if (body.outcome != null && !OUTCOMES.includes(body.outcome)) {
@@ -178,6 +204,116 @@ export async function PATCH(req: NextRequest) {
     patch.sort_order = Number.isInteger(Number(body.sort_order))
       ? Number(body.sort_order)
       : 0;
+  }
+
+  const stockFields = [
+    'quantity',
+    'item_variant_id',
+    'replaces_item_variant_id',
+    'replaces_quantity',
+  ];
+  const nextDoneAt =
+    body.done_at !== undefined ? clean(body.done_at) : undefined;
+
+  if (
+    body.done_at !== undefined &&
+    Object.keys(body).some((key) => key !== 'id' && key !== 'done_at')
+  ) {
+    return NextResponse.json(
+      { error: 'Selesaikan baris secara terpisah' },
+      { status: 400 },
+    );
+  }
+
+  const { data: rawLine, error: lineError } = await supabase
+    .from('purchase_plan_lines')
+    .select(
+      'id, plan_id, stock_applied_at, plan:purchase_plans(plan_type)',
+    )
+    .eq('id', id)
+    .maybeSingle();
+
+  if (lineError) {
+    return NextResponse.json(
+      { error: apiErrorMessage(lineError) },
+      { status: 500 },
+    );
+  }
+  if (!rawLine) {
+    return NextResponse.json({ error: 'Baris tidak ditemukan' }, { status: 404 });
+  }
+
+  const line = rawLine as unknown as {
+    id: string;
+    plan_id: string;
+    stock_applied_at: string | null;
+    plan: { plan_type: string } | { plan_type: string }[] | null;
+  };
+  const planType = Array.isArray(line.plan)
+    ? line.plan[0]?.plan_type
+    : line.plan?.plan_type;
+
+  // Decision A: once stock moved, the line is locked. Corrections go
+  // through an explicit stock adjustment, never a history rewrite.
+  if (line.stock_applied_at) {
+    if (stockFields.some((field) => body[field] !== undefined)) {
+      return NextResponse.json(
+        { error: 'Stok sudah disesuaikan; koreksi lewat penyesuaian stok.' },
+        { status: 409 },
+      );
+    }
+    if (nextDoneAt === null) {
+      return NextResponse.json(
+        { error: 'Stok sudah disesuaikan; koreksi lewat penyesuaian stok.' },
+        { status: 409 },
+      );
+    }
+  }
+
+  // Create/upgrade completion applies stock in one atomic function.
+  if (
+    nextDoneAt != null &&
+    (planType === 'create' || planType === 'upgrade') &&
+    !line.stock_applied_at
+  ) {
+    const { error: rpcError } = await supabase.rpc(
+      'complete_purchase_plan_line',
+      { p_line_id: id },
+    );
+
+    if (rpcError) {
+      const status =
+        rpcError.code === 'P0002'
+          ? 404
+          : rpcError.code === 'P0001'
+            ? 400
+            : 500;
+      return NextResponse.json(
+        { error: rpcError.message || 'Gagal menyelesaikan baris' },
+        { status },
+      );
+    }
+
+    const { data: completed, error: completedError } = await supabase
+      .from('purchase_plan_lines')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (completedError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(completedError) },
+        { status: 500 },
+      );
+    }
+
+    await recomputePlanStatus(supabase, line.plan_id);
+    return NextResponse.json({ line: completed });
+  }
+
+  // In-house execution: no supplier involved — set/cleared by hand.
+  if (body.done_at !== undefined) {
+    patch.done_at = nextDoneAt;
   }
 
   if (Object.keys(patch).length === 0) {
@@ -219,12 +355,18 @@ export async function DELETE(req: NextRequest) {
   // A plan can shrink: remove the line, then recompute the parent.
   const { data: line } = await supabase
     .from('purchase_plan_lines')
-    .select('plan_id')
+    .select('plan_id, stock_applied_at')
     .eq('id', id)
     .maybeSingle();
 
   if (!line) {
     return NextResponse.json({ error: 'Baris tidak ditemukan' }, { status: 404 });
+  }
+  if (line.stock_applied_at) {
+    return NextResponse.json(
+      { error: 'Baris yang sudah menyesuaikan stok tidak bisa dihapus.' },
+      { status: 409 },
+    );
   }
 
   const { error } = await supabase

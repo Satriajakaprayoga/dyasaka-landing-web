@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { lowStockCount, type ItemRow } from "./ItemsTable";
+import { formatStockWithUnit } from "@/lib/units";
 import { Badge, Skeleton } from "./ui";
 import { LayersIcon, PencilIcon, TrashIcon } from "./icons";
 
@@ -53,9 +54,21 @@ export default function ItemCardList({
               {low > 0 && <Badge tone="red">{low} stok rendah</Badge>}
             </div>
 
+            <p className="mt-2 text-xs text-gray-400">
+              Satuan: {item.base_unit}
+              {item.purchase_unit
+                ? ` · Beli: ${item.purchase_unit} (${item.units_per_purchase} ${item.base_unit})`
+                : ""}
+            </p>
             {item.type === "rentable" && (
               <p className="mt-2 text-xs text-gray-400">
-                Dimiliki: {item.quantity_owned} unit
+                Dimiliki:{" "}
+                {formatStockWithUnit(
+                  item.quantity_owned,
+                  item.base_unit,
+                  item.purchase_unit,
+                  item.units_per_purchase,
+                )}
               </p>
             )}
 

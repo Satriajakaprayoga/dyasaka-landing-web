@@ -289,6 +289,98 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const bookingStaffId = clean(body.booking_staff_id);
+  const staffPayrollId = clean(body.staff_payroll_id);
+  if (bookingStaffId && staffPayrollId) {
+    return NextResponse.json(
+      { error: 'Pilih salah satu: penugasan atau tagihan gaji' },
+      { status: 400 },
+    );
+  }
+
+  const requestedStaffId = clean(body.staff_id);
+  let resolvedStaffId = requestedStaffId;
+
+  // Outgoing staff money may never exceed what is still owed. `in` rows
+  // (refunds/reversals) are allowed above the remaining amount.
+  if (direction === 'out' && staffPayrollId) {
+    const { data: payroll } = await supabase
+      .from('staff_payrolls')
+      .select('id, staff_id, amount')
+      .eq('id', staffPayrollId)
+      .maybeSingle();
+
+    if (!payroll) {
+      return NextResponse.json(
+        { error: 'Tagihan gaji tidak ditemukan' },
+        { status: 400 },
+      );
+    }
+    if (requestedStaffId && requestedStaffId !== payroll.staff_id) {
+      return NextResponse.json(
+        { error: 'Staff tidak cocok dengan tagihan gaji' },
+        { status: 400 },
+      );
+    }
+    resolvedStaffId = payroll.staff_id;
+
+    const { data: paidRows } = await supabase
+      .from('transactions')
+      .select('direction, amount')
+      .eq('staff_payroll_id', staffPayrollId);
+    const netPaid = (paidRows ?? []).reduce(
+      (s, r) => s + (r.direction === 'out' ? Number(r.amount) : -Number(r.amount)),
+      0,
+    );
+    const remaining = Number(payroll.amount) - netPaid;
+
+    if (amount > remaining) {
+      return NextResponse.json(
+        { error: 'Nominal melebihi sisa tagihan gaji' },
+        { status: 400 },
+      );
+    }
+  }
+
+  if (direction === 'out' && bookingStaffId) {
+    const { data: assignment } = await supabase
+      .from('booking_staff')
+      .select('id, staff_id, planned_pay')
+      .eq('id', bookingStaffId)
+      .maybeSingle();
+
+    if (!assignment) {
+      return NextResponse.json(
+        { error: 'Penugasan staff tidak ditemukan' },
+        { status: 400 },
+      );
+    }
+    if (requestedStaffId && requestedStaffId !== assignment.staff_id) {
+      return NextResponse.json(
+        { error: 'Staff tidak cocok dengan penugasan' },
+        { status: 400 },
+      );
+    }
+    resolvedStaffId = assignment.staff_id;
+
+    const { data: paidRows } = await supabase
+      .from('transactions')
+      .select('direction, amount')
+      .eq('booking_staff_id', bookingStaffId);
+    const netPaid = (paidRows ?? []).reduce(
+      (s, r) => s + (r.direction === 'out' ? Number(r.amount) : -Number(r.amount)),
+      0,
+    );
+    const remaining = Number(assignment.planned_pay) - netPaid;
+
+    if (amount > remaining) {
+      return NextResponse.json(
+        { error: 'Nominal melebihi sisa bayar penugasan' },
+        { status: 400 },
+      );
+    }
+  }
+
   // Optional links — at most the relevant ones arrive per row.
   const row: Record<string, unknown> = {
     direction,
@@ -301,8 +393,9 @@ export async function POST(req: NextRequest) {
     invoice_id: clean(body.invoice_id),
     purchase_order_id: clean(body.purchase_order_id),
     plan_line_id: clean(body.plan_line_id),
-    staff_id: clean(body.staff_id),
-    booking_staff_id: clean(body.booking_staff_id),
+    staff_id: resolvedStaffId,
+    booking_staff_id: bookingStaffId,
+    staff_payroll_id: staffPayrollId,
     vendor_id: clean(body.vendor_id),
     period_start,
     period_end,
@@ -432,6 +525,7 @@ export async function PATCH(req: NextRequest) {
       plan_line_id: original.plan_line_id,
       staff_id: original.staff_id,
       booking_staff_id: original.booking_staff_id,
+      staff_payroll_id: original.staff_payroll_id,
       vendor_id: original.vendor_id,
       period_start: original.period_start,
       period_end: original.period_end,

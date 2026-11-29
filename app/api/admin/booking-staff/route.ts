@@ -38,8 +38,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // planned_pay defaults to 0 — the admin plans pay later if needed.
-  let planned_pay = 0;
+  // planned_pay defaults to the staff member's event rate (0 when none);
+  // a value sent by the admin wins and stays frozen on the assignment.
+  let planned_pay: number;
   if (body.planned_pay != null && body.planned_pay !== '') {
     planned_pay = Number(body.planned_pay);
     if (!Number.isFinite(planned_pay) || planned_pay < 0) {
@@ -48,6 +49,14 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+  } else {
+    const { data: staffRow } = await supabase
+      .from('staff')
+      .select('event_rate')
+      .eq('id', staff_id)
+      .maybeSingle();
+    planned_pay =
+      staffRow?.event_rate != null ? Number(staffRow.event_rate) : 0;
   }
 
   const { data, error } = await supabase

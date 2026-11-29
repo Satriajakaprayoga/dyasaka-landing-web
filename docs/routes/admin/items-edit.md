@@ -18,7 +18,9 @@ Edit item master data (variants/stock are managed on the detail page).
 
 ## Form (`ItemForm`, edit mode)
 
-- Same fields as create, prefilled; type toggle shows **Quantity Owned** only for `rentable`. Submits `PATCH /api/admin/items` with `{ id, …payload }`.
+- Same fields as create, prefilled (base unit, optional purchase unit, conversion); type toggle shows **Quantity Owned** only for `rentable`, labelled with the base unit.
+- Changing units never converts stored stock or costs — the numbers keep their meaning as base units. Edit stock through the stock-movement form if the unit definition changes.
+- Submits `PATCH /api/admin/items` with `{ id, …payload }` including the three unit fields.
 
 ## Navigation
 

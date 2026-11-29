@@ -112,8 +112,15 @@ export async function POST(req: NextRequest) {
       item_variant_id,
       quantity: qty,
       is_included: isIncluded,
+      // An omitted price defaults to 0 for recipe components that ride
+      // inside the package price — falling back to current_price would
+      // charge the customer for something the package already covers.
       unit_price:
-        unit_price != null && unit_price !== '' ? Number(unit_price) : v.current_price,
+        unit_price != null && unit_price !== ''
+          ? Number(unit_price)
+          : isIncluded
+            ? 0
+            : v.current_price,
       // Frozen at booking time like unit_price; only consumables have a
       // per-event cost (rentables are assets). Unknown stays NULL so the
       // margin page does not mistake it for a free material.
@@ -142,16 +149,10 @@ export async function POST(req: NextRequest) {
       .select('phase, sort_order')
       .eq('booking_id', booking_id);
 
-    const maxByPhase: Record<ChecklistPhase, number> = {
-      stock_check: 0,
-      pickup: 0,
-      return: 0,
-    };
+    const maxByPhase = new Map<ChecklistPhase, number>();
     for (const row of phaseRows ?? []) {
-      maxByPhase[row.phase as ChecklistPhase] = Math.max(
-        maxByPhase[row.phase as ChecklistPhase],
-        row.sort_order,
-      );
+      const phase = row.phase as ChecklistPhase;
+      maxByPhase.set(phase, Math.max(maxByPhase.get(phase) ?? 0, row.sort_order));
     }
 
     const label = buildLabel(v, qty);
@@ -169,7 +170,7 @@ export async function POST(req: NextRequest) {
         phase: p.phase,
         label,
         status: 'pending',
-        sort_order: maxByPhase[p.phase] + 1,
+        sort_order: (maxByPhase.get(p.phase) ?? 0) + 1,
       }));
 
     if (checklistRows.length > 0) {
@@ -197,27 +198,45 @@ export async function POST(req: NextRequest) {
       item_variants: ChecklistVariant | null;
     }[];
 
-    const seeded = rows.flatMap((row, index) => {
-      if (!row.item_variants) return [];
-      const isRentable = row.item_variants.items?.type === 'rentable';
-      const base = (index + 1) * 10;
-      const label = buildLabel(row.item_variants, row.quantity);
-      const phases: { phase: ChecklistPhase; offset: number }[] = [
-        { phase: 'stock_check', offset: 0 },
-        { phase: 'pickup', offset: 1 },
-        ...(isRentable
-          ? [{ phase: 'return' as ChecklistPhase, offset: 2 }]
-          : []),
-      ];
-      return phases.map((p) => ({
+    const seeded = [
+      {
         booking_id,
-        booking_item_id: row.id,
-        phase: p.phase,
-        label,
+        booking_item_id: null,
+        phase: 'design' as ChecklistPhase,
+        label: 'Desain disetujui customer',
         status: 'pending',
-        sort_order: base + p.offset,
-      }));
-    });
+        sort_order: 0,
+      },
+      {
+        booking_id,
+        booking_item_id: null,
+        phase: 'installation' as ChecklistPhase,
+        label: 'Dekorasi terpasang di lokasi',
+        status: 'pending',
+        sort_order: 0,
+      },
+      ...rows.flatMap((row, index) => {
+        if (!row.item_variants) return [];
+        const isRentable = row.item_variants.items?.type === 'rentable';
+        const base = (index + 1) * 10;
+        const label = buildLabel(row.item_variants, row.quantity);
+        const phases: { phase: ChecklistPhase; offset: number }[] = [
+          { phase: 'stock_check', offset: 0 },
+          { phase: 'pickup', offset: 1 },
+          ...(isRentable
+            ? [{ phase: 'return' as ChecklistPhase, offset: 2 }]
+            : []),
+        ];
+        return phases.map((p) => ({
+          booking_id,
+          booking_item_id: row.id,
+          phase: p.phase,
+          label,
+          status: 'pending',
+          sort_order: base + p.offset,
+        }));
+      }),
+    ];
 
     if (seeded.length > 0) {
       const { error: seedError } = await supabase

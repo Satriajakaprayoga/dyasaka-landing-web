@@ -34,6 +34,11 @@ Parallel server fetch:
   `logo_url`. The previous bucket object is removed best-effort
   (`deleteOldLogo`, ProductForm pattern). **Hapus logo** PATCHes `""`
   then removes the object.
+- The saved logo also renders in the admin sidebar/mobile header
+  (`AdminSidebar`, read once by the panel layout) and in both route
+  loading screens (`PageLoader`). A null/missing logo falls back to the
+  existing 🎈 / balloon SVG; a broken URL has no client `onError`
+  fallback yet.
 
 ## Bank accounts (`BankAccountsPanel`)
 

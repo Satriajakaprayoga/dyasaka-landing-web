@@ -31,6 +31,7 @@ const navItems = [
   { href: "/admin/vendors", label: "Vendor", icon: UsersIcon },
   { href: "/admin/suppliers", label: "Supplier", icon: TruckIcon },
   { href: "/admin/bookings", label: "Booking", icon: CalendarIcon },
+  { href: "/admin/projects", label: "Project", icon: ClipboardIcon },
   { href: "/admin/ledger", label: "Kas", icon: WalletIcon },
   { href: "/admin/report", label: "Laporan", icon: ChartIcon },
   { href: "/admin/plans", label: "Rencana", icon: ClipboardIcon },
@@ -40,7 +41,31 @@ const navItems = [
   { href: "/admin/settings", label: "Pengaturan", icon: SettingsIcon },
 ];
 
-export default function AdminSidebar() {
+type Props = { logoUrl: string | null };
+
+function BrandMark({
+  logoUrl,
+  imgClass,
+  fallbackClass,
+}: {
+  logoUrl: string | null;
+  imgClass: string;
+  fallbackClass: string;
+}) {
+  if (logoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logoUrl} alt="Logo perusahaan" className={imgClass} />
+    );
+  }
+  return (
+    <span className={fallbackClass} aria-hidden="true">
+      🎈
+    </span>
+  );
+}
+
+export default function AdminSidebar({ logoUrl }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -88,9 +113,11 @@ export default function AdminSidebar() {
         }`}
       >
         <div className="flex items-center gap-3 border-b border-white/10 px-6 py-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-lg">
-            🎈
-          </span>
+          <BrandMark
+            logoUrl={logoUrl}
+            imgClass="h-9 w-9 rounded-lg bg-white object-contain p-1"
+            fallbackClass="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-lg"
+          />
           <div className="flex-1">
             <p className="text-sm font-semibold leading-tight text-white">
               Dyasaka
@@ -149,7 +176,11 @@ export default function AdminSidebar() {
       <header className="sticky top-0 z-40 bg-gray-900 lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="text-lg">🎈</span>
+            <BrandMark
+              logoUrl={logoUrl}
+              imgClass="h-7 w-7 rounded bg-white object-contain p-0.5"
+              fallbackClass="text-lg"
+            />
             <span className="text-sm font-semibold text-white">
               Dyasaka Admin
             </span>

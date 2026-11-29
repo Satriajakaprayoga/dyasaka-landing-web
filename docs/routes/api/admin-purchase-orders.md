@@ -6,11 +6,17 @@
 | **Source** | `app/api/admin/purchase-orders/route.ts` |
 
 The bridge between plans, ledger and inventory. A PO is a COMMITMENT
-to a supplier; plans stay editable intentions. Receiving a line writes
-a stock movement (`restock` for consumables, `purchased` for rentables)
-and bumps `stock_quantity`; paying writes ONE ledger `out` row carrying
+to a supplier; plans stay editable intentions. Receiving runs through
+one atomic Postgres function that writes the stock movements (`restock`
+for consumables, `purchased` for rentables), increments `stock_quantity`,
+updates consumable `cost_price`, bumps the lines, recomputes the status
+and flips the checklist; paying writes ONE ledger `out` row carrying
 `purchase_order_id` — cashflow only, never event margin (material cost
 enters margin through the booking-item cost snapshot).
+
+All `quantity_ordered` / `quantity_received` / `unit_cost` values in
+this API are **base units**. The UI does the purchase-unit conversion
+before sending.
 
 ## POST — create draft
 
@@ -44,23 +50,31 @@ bisa diubah'`). Allow-list patch of `expected_date` (ISO date) /
 Draft only (409 `'Pesanan sudah dikirim ke supplier'`). Sets
 `status = 'ordered'` and `order_date = today`. → `{ order }`.
 
-### `receive` — per-line, partial deliveries
+### `receive` — partial deliveries or receive-all (atomic)
 
 Ordered or partially_received only (409 `'Hanya pesanan terkirim yang
-bisa menerima barang'`). Body `lines: [{ id, quantity }]` — per row:
-item must belong to this order, integer `quantity > 0` and ≤ remaining
-(400 `'Baris N: melebihi sisa (…)'`).
+bisa menerima barang'`). Body `lines: [{ id, quantity }]` with **base**
+quantities — per row: item must belong to this order, integer
+`quantity > 0` and ≤ remaining (400 `'Baris N: melebihi sisa (…)'`).
 
-For each row: insert a `stock_movements` row (`restock` when the
-variant's item is consumable, else `purchased`) carrying the PO's
-`booking_id` and note `PO {order_date}`, then increment the variant's
-`stock_quantity`. Booking-linked orders then flip the matching
-stock-check checklist rows (`status 'need_order' → 'in_stock'`, matched
-through `booking_items.booking_item_id` — checklist has no variant
-column). Finally bump each line's `quantity_received`, recompute the
-order status (all lines full → `received`, any received →
-`partially_received`) and recompute the plans linked via
-`purchase_order_item_id`. → `{ order, items }` (fresh items).
+After validation the route calls
+`receive_purchase_order_lines(p_order_id, p_lines)`. That function is
+the single owner of the write: it locks the order and lines, re-checks
+status and remaining quantities, then per line inserts a
+`stock_movements` row (`restock` for consumable, `purchased` for
+rentable, note `PO {date}`), increments `stock_quantity`, sets
+`cost_price = unit_cost` for consumables only when the cost is `> 0`,
+and bumps `quantity_received`. It then recomputes the order status (all
+full → `received`, any → `partially_received`) and flips the linked
+booking's `need_order` checklist rows to `in_stock`. A bad line raises
+before anything commits, so no stock/PO change survives, and the row
+lock makes a double click safe.
+
+RPC errors map to: `P0002` → 404 with `receiveError.message`; `P0001` →
+400 with the message; anything else → 500 via `apiErrorMessage`. On
+success the route refetches the order + items, recomputes the plans
+linked via `purchase_order_item_id`, and returns `{ order, items }`.
+**Terima semua** is the same path with every remaining line.
 
 ### `cancel`
 

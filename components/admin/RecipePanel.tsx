@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Item } from "@/lib/types";
+import type { Item, ProductCostSource } from "@/lib/types";
 import {
   Card,
   btnPrimary,
@@ -18,7 +18,7 @@ export type RecipeVariant = {
   color: string | null;
   size: string | null;
   current_price: number;
-  items: { name: string } | null;
+  items: { name: string; base_unit: string } | null;
 };
 
 export type RecipeRow = {
@@ -75,6 +75,12 @@ function AddRecipeForm({
   const [isIncluded, setIsIncluded] = useState(true);
   const [isShowPublic, setIsShowPublic] = useState(true);
 
+  // Quantities are always base units (recipe rows, bookings, stock).
+  const selectedBaseUnit =
+    catalog
+      .flatMap((item) => item.item_variants.map((v) => ({ item, v })))
+      .find(({ v }) => v.id === variantId)?.item.base_unit ?? "unit";
+
   // Group variants by item_category for the optgroup picker.
   const groups = new Map<string, { id: string; label: string }[]>();
   for (const item of catalog) {
@@ -126,7 +132,9 @@ function AddRecipeForm({
           </p>
         </div>
         <div>
-          <label htmlFor="jumlah" className={labelClass}>Jumlah</label>
+          <label htmlFor="jumlah" className={labelClass}>
+            Jumlah ({selectedBaseUnit})
+          </label>
           <input
             type="number"
             required
@@ -186,15 +194,21 @@ type Props = {
   productId: string;
   productItems: RecipeRow[];
   catalog: RecipeCatalogItem[];
+  /** Open the add-item form immediately (used after creating a product). */
+  defaultOpen?: boolean;
+  /** Header copy only: a vendor recipe is not costed in margin. */
+  costSource?: ProductCostSource;
 };
 
 export default function RecipePanel({
   productId,
   productItems,
   catalog,
+  defaultOpen = false,
+  costSource,
 }: Props) {
   const router = useRouter();
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(defaultOpen));
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
@@ -206,7 +220,12 @@ export default function RecipePanel({
     catalog.flatMap((item) =>
       item.item_variants.map((v) => [
         v.id,
-        { name: item.name, type: item.type, variant: v },
+        {
+          name: item.name,
+          type: item.type,
+          base_unit: item.base_unit,
+          variant: v,
+        },
       ]),
     ),
   );
@@ -326,8 +345,9 @@ export default function RecipePanel({
         <div>
           <h2 className="text-lg font-semibold text-gray-900">Isi Paket</h2>
           <p className="text-sm text-gray-500">
-            Item yang termasuk dalam paket ini (tampil di halaman publik dan
-            menjadi isi otomatis setiap booking).
+            {costSource === "vendor"
+              ? "Isi paket untuk tampilan & checklist. Biaya bahan tidak dihitung di margin karena produk ini bersumber dari vendor."
+              : "Item yang termasuk dalam paket ini (tampil di halaman publik dan menjadi isi otomatis setiap booking)."}
           </p>
         </div>
         {!creating && (
@@ -425,7 +445,7 @@ export default function RecipePanel({
                   </div>
                   <div className="flex items-center gap-3">
                     <label className="flex items-center gap-2 text-sm text-gray-500">
-                      Jumlah
+                      Jumlah ({meta?.base_unit ?? row.item_variants?.items?.base_unit ?? "unit"})
                       <input
                         type="number"
                         min={1}

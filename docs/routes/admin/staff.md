@@ -16,7 +16,7 @@ the ledger with the assignment link.
 
 ## Data
 
-- `GET /api/admin/staff?page=&limit=&search=` — paginated server-side, 12 staff per batch, ordered `name asc` with `id` as the deterministic tiebreaker. Returns `{ items, total, hasMore }`.
+- `GET /api/admin/staff?page=&limit=&search=` — paginated server-side, 12 staff per batch, ordered `name asc` with `id` as the deterministic tiebreaker. Returns `{ items, total, hasMore }`; each row also carries `summary: { earned, paid, remaining, due, upcoming }` computed from the page's `booking_staff`, `staff_payrolls` and linked ledger rows.
 - `search` → case-insensitive `ilike` across name, phone, role, pay_basis and notes (single `or=` — plain columns only, commas/parens/backslashes stripped from input before building the pattern).
 
 ## Search
@@ -48,17 +48,38 @@ Search changes reset to batch 1 and scroll to top. Empty search result shows a *
 ## List & forms
 
 - **Tambah** card — Nama (required), Telepon, Peran (helper / sopir /
-  dekorator…), Dasar gaji (bulanan / per acara…), Catatan — all beyond
-  the name optional → `POST /api/admin/staff` → `list.reload()`. New
-  staff start `is_active = true` (no checkbox on create).
+  dekorator…), **Gaji pokok (Rp)**, **Periode** (Tanpa gaji pokok /
+  Mingguan / Bulanan; disabled and cleared while the amount is empty),
+  **Tarif event (Rp)**, Catatan → `POST /api/admin/staff` →
+  `list.reload()`. New staff start `is_active = true` (no checkbox on
+  create). The legacy `pay_basis` field was removed from the form and
+  payload.
 - Rows — avatar initial + name + **Nonaktif** badge when inactive;
-  subline joins role · phone · pay basis. **Ubah** expands an inline
-  form (same fields + **Aktif** checkbox) → `PATCH` → `list.reload()`
-  + `router.refresh()`. **Hapus** → `ConfirmModal` warning that staff
-  with assignments cannot be deleted (nonaktifkan instead) → the row
-  is removed **locally** (`removeLocal`) and `total` decremented — no
-  refetch, scroll position kept + `router.refresh()`. The API maps the
-  FK violation to a friendly 409.
+  subline joins role · phone · `Rp 2.000.000 / bulan` ·
+  `Rp 150.000 / event` (falling back to the legacy `pay_basis` when both
+  money fields are null). A second muted line shows
+  `Sisa Rp … · Akan datang Rp …` when either is greater than zero.
+  **Lihat** → `/admin/staff/[id]`.
+- **Ubah** expands an inline form (same fields + **Aktif** checkbox) →
+  `PATCH` → `list.reload()` + `router.refresh()`. **Hapus** →
+  `ConfirmModal` warning that staff with assignments or payroll history
+  cannot be deleted (nonaktifkan instead) → the row is removed
+  **locally** (`removeLocal`) and `total` decremented + `router.refresh()`.
+  The API maps the FK violation to a friendly 409.
+
+## Pay summary rules
+
+Due/total rules come from `lib/staff-pay.ts` and the Jakarta business date
+(`todayKey()`), never UTC:
+
+- Cancelled assignments (or cancelled parent bookings) are excluded from
+  earned/due/upcoming; money already paid still shows under `paid`.
+- Event pay is **due** on its event date (today counts) or when the booking is
+  `done`; later events are **upcoming**.
+- `earned` includes upcoming event pay; `remaining`/`due`/`upcoming` only count
+  what is still unpaid.
+- Payroll obligations count from creation; a zero-amount payroll reads as
+  settled.
 
 ## Navigation
 

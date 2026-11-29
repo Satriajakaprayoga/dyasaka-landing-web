@@ -75,7 +75,15 @@ default.
   still creates exactly one variant row — the UI should not force a
   color/size input when it doesn't apply
 - Set `quantity_owned` on the item level, for rentable items only — this is
-  the number of complete rentable units the business owns
+  the number of complete rentable units the business owns, in base units
+- **Units:** each item has a base unit (e.g. `pcs`) and an optional purchase
+  unit (e.g. `bungkus`) with `units_per_purchase` (e.g. 50). Stock, recipes,
+  booking quantities, reorder points and costs are always base units; the
+  purchase unit is only used to enter purchase orders and receipts. `pcs`
+  with 12 balloons therefore stores 12, not 0,24 pack. When no purchase unit
+  is set the conversion is `1`. Old `pieces_per_unit` values are ignored —
+  existing items are not auto-converted; the admin edits or recreates the
+  items that matter
 - Item picker/list UI should visually separate items by `item_category` (e.g.
   grouped sections or filter chips) rather than one undifferentiated list —
   this matters in particular once furniture items (chairs, tables) exist
@@ -83,7 +91,13 @@ default.
 
 ### Stock management
 
-- View current `stock_quantity` per variant
+- View current `stock_quantity` per variant, labelled with the base unit and,
+  when a purchase unit exists, its derived pack equivalent
+  (`120 pcs (2,4 bungkus)`)
+- Receive purchase orders atomically: one **Barang sudah sampai — Terima
+  semua** action adds every remaining line's stock, updates the consumable
+  cost price and flips the booking checklist in a single transaction; a
+  double click cannot add stock twice
 - Record a stock movement (restock, damaged, lost, adjustment, purchased) —
   every entry is a new row, nothing is ever edited or deleted; the displayed
   stock quantity is always derived from this history
@@ -107,6 +121,24 @@ default.
   `product_items` with quantities — this defines what the package includes
 - This is a template only — editing a product's recipe after bookings exist
   does not retroactively change those existing bookings
+- **Cost source:** the form's top switch marks the product as *Produk
+  sendiri* (cost from the recipe's materials) or *Produk vendor* (bought as
+  a package, cost from the vendor price). Vendor requires a vendor and a
+  non-negative price; switching to own clears both vendor fields. A vendor
+  product may still keep a recipe for "Paket Termasuk" and the checklist,
+  but its material cost is not counted in margin. The choice is snapshotted
+  onto the booking (`package_cost_source`), so later product edits do not
+  rewrite an existing booking's margin
+- **Catalog visibility:** "Tampilkan di katalog publik" is available on
+  create and edit (previously edit-only). Checked → blue note that the
+  product appears publicly after saving; unchecked → amber note that it is
+  saved as a draft
+- After **Simpan Produk** on create, the admin lands on the edit page with a
+  "Produk berhasil dibuat" banner and the Isi Paket add form open; editing
+  still returns to the product list
+- The product card shows a **Vendor** badge (vendor products only) and an
+  "Isi Paket (N item)" count from the list aggregate before the lazy rows
+  load; the table shows the same small Vendor badge next to the name
 
 ---
 
@@ -117,6 +149,10 @@ default.
 - Admin selects a product (or builds a custom booking) and enters customer
   details, event date, address, theme, and message — same as the existing
   flow
+- Each booking records `installation_date`, defaulting to the event date and
+  allowed earlier (never later), and an optional `celebrant_name` for the
+  person being celebrated (distinct from the customer/booker). A same-day
+  installation follows the event date when it moves; an earlier one stays
 - On creation, `booking_items` rows are copied from the selected product's
   `product_items`, with `unit_price` set to each variant's `current_price` at
   that moment
@@ -396,22 +432,25 @@ also needs rented chairs/tables and a location-dependent transport cost.
 
 ---
 
-## 10. Traffic-Source Analytics (new)
+## 10. Traffic-Source Analytics (implemented)
 
-- On first landing, record where the visitor came from (UTM parameters first,
-  page referrer as fallback) and keep it in the browser until a booking is
-  made
+- On the first meaningful public landing, record the UTM source/campaign or
+  the external referrer in `localStorage`; no cookies, PII, or page-view
+  counting
+- First-touch rules: a stored `direct` may upgrade to a later real channel; a
+  real channel is never overwritten. Known sources: Instagram, Facebook,
+  TikTok, WhatsApp; other external sites → `referral`, unknown UTM → `other`
 - When the public booking form is submitted, save that value into the
-  booking's `source` (and `utm_campaign` if present)
-- The admin booking form has a manual source dropdown (Instagram, Facebook,
-  TikTok, WhatsApp, referral, other) for bookings negotiated only on WhatsApp
-- The admin dashboard shows bookings per source, so the owner can see which
+  booking's `source` (and `utm_campaign` if present), then clear it
+- The admin booking form has a manual source dropdown for bookings negotiated
+  only on WhatsApp or walk-ins; blank means not recorded
+- The admin dashboard shows this month's non-cancelled bookings per source,
+  including legacy rows as “Tidak diketahui”, so the owner can see which
   platform actually produces bookings
-- Links shared on social media should carry a UTM tag, because in-app browsers
-  often send no referrer. The admin needs a short note or helper explaining
-  how to build these links
-- Visit counting (`page_visits`) is optional and deferred; a ready-made
-  analytics tool can cover visits meanwhile
+- A short dashboard note explains the UTM query string; in-app browsers often
+  send no referrer, so tagged links matter
+- Visit counting (`page_visits`) remains deferred; a ready-made analytics
+  tool can cover visits meanwhile
 
 ---
 
@@ -522,9 +561,11 @@ the same tables; the decision affects which screen is the main entry point.
     transport (fuel + toll/parking entered on the booking), helpers, and
     other event expenses linked to the booking
   - Margin: revenue minus costs
-- Expected costs before the event use the vendor cost price and the planned
-  helper pay, so the admin can judge a booking's profitability before it
-  happens
+- Expected costs before the event use exactly one package cost basis from
+  the booking's snapshotted source: material cost for an own product, or the
+  vendor price for a vendor product (its recipe is display/checklist only),
+  plus the planned helper pay. The admin can therefore judge a booking's
+  profitability before it happens
 - Transactions that are goods-purchase payments linked to a purchase order are
   not counted in event margin, because material cost already enters through
   the item cost snapshot. They appear in cashflow only
@@ -568,6 +609,12 @@ the same tables; the decision affects which screen is the main entry point.
 - Lines that involve no supplier (an in-house repair, something the team
   builds) are marked done by hand, and their cost is entered as an expense in
   the ledger linked to the plan line
+- Completing a `create` line adds the produced quantity to stock; completing
+  an `upgrade` adds the new item and writes off the replaced quantity. Both
+  happen atomically. `buy` stock comes from PO receiving; `fix` and `rnd` do
+  not change stock automatically
+- Once a line has moved stock it is locked; corrections go through a normal
+  stock adjustment (decision A)
 - The plan page shows estimated cost against actual cost, taken from order
   lines and linked ledger rows
 - Plan status moves automatically as lines are linked and completed;
@@ -578,8 +625,9 @@ the same tables; the decision affects which screen is the main entry point.
 - For `rnd` plans, each line records an outcome (`testing`, `adopted`,
   `rejected`) and a short note. When a line is adopted, the admin creates the
   real item and variant and the line is pointed at it
-- For `upgrade` plans, retiring the replaced units is a normal stock
-  adjustment, so the stock ledger stays accurate
+- For `upgrade` plans, the old units are written off automatically when the
+  line is completed (`write_off`), and the new units are added (`production`).
+  If old stock is insufficient the completion fails and nothing changes
 
 ---
 

@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
+import { todayKey } from '@/lib/date';
+import {
+  parseStaffPayFields,
+  summarizeStaffPay,
+  type AssignmentPayInput,
+  type PayrollPayInput,
+  type StaffPaymentInput,
+  type StaffPaySummary,
+} from '@/lib/staff-pay';
 
 function clean(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -51,10 +60,61 @@ export async function GET(req: NextRequest) {
   }
 
   const total = count ?? 0;
+  const rows = data ?? [];
+
+  // Pay summaries for this page only (12 rows): three batched queries,
+  // reduced in JS. No SQL view — keeps RLS/invoker semantics simple.
+  const summaryByStaff = new Map<string, StaffPaySummary>();
+  const staffIds = rows.map((s) => s.id);
+
+  if (staffIds.length > 0) {
+    const [assignRes, payrollRes, payRes] = await Promise.all([
+      supabase
+        .from('booking_staff')
+        .select(
+          'id, staff_id, planned_pay, status, booking:bookings(event_date, status)',
+        )
+        .in('staff_id', staffIds),
+      supabase
+        .from('staff_payrolls')
+        .select('id, staff_id, amount')
+        .in('staff_id', staffIds),
+      supabase
+        .from('transactions')
+        .select(
+          'staff_id, booking_staff_id, staff_payroll_id, direction, amount',
+        )
+        .in('staff_id', staffIds),
+    ]);
+
+    const firstError = assignRes.error ?? payrollRes.error ?? payRes.error;
+    if (firstError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(firstError) },
+        { status: 500 },
+      );
+    }
+
+    const assignments = (assignRes.data ?? []) as unknown as AssignmentPayInput[];
+    const payrolls = (payrollRes.data ?? []) as PayrollPayInput[];
+    const payments = (payRes.data ?? []) as StaffPaymentInput[];
+    const today = todayKey();
+
+    for (const s of rows) {
+      summaryByStaff.set(
+        s.id,
+        summarizeStaffPay(s.id, { assignments, payrolls, payments, today }),
+      );
+    }
+  }
+
   return NextResponse.json({
-    items: data ?? [],
+    items: rows.map((s) => ({
+      ...s,
+      summary: summaryByStaff.get(s.id)!,
+    })),
     total,
-    hasMore: from + (data?.length ?? 0) < total,
+    hasMore: from + rows.length < total,
   });
 }
 
@@ -81,6 +141,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const pay = parseStaffPayFields({
+    base_salary: body.base_salary,
+    base_salary_period: body.base_salary_period,
+    event_rate: body.event_rate,
+  });
+  if (!pay.ok) {
+    return NextResponse.json({ error: pay.error }, { status: 400 });
+  }
+
   const { data, error } = await supabase
     .from('staff')
     .insert({
@@ -88,6 +157,7 @@ export async function POST(req: NextRequest) {
       phone: clean(body.phone),
       role: clean(body.role),
       pay_basis: clean(body.pay_basis),
+      ...pay.fields,
       notes: clean(body.notes),
     })
     .select()
@@ -138,6 +208,44 @@ export async function PATCH(req: NextRequest) {
   if (body.notes !== undefined) patch.notes = clean(body.notes);
   if (body.is_active !== undefined) patch.is_active = Boolean(body.is_active);
 
+  // Validate the salary pair only when one of the money fields is part
+  // of this PATCH, merging the stored values for absent keys.
+  if (
+    body.base_salary !== undefined ||
+    body.base_salary_period !== undefined ||
+    body.event_rate !== undefined
+  ) {
+    const { data: current, error: readError } = await supabase
+      .from('staff')
+      .select('base_salary, base_salary_period, event_rate')
+      .eq('id', id)
+      .single();
+
+    if (readError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(readError) },
+        { status: readError.code === 'PGRST116' ? 404 : 500 },
+      );
+    }
+
+    const pay = parseStaffPayFields({
+      base_salary:
+        body.base_salary !== undefined ? body.base_salary : current.base_salary,
+      base_salary_period:
+        body.base_salary_period !== undefined
+          ? body.base_salary_period
+          : current.base_salary_period,
+      event_rate:
+        body.event_rate !== undefined ? body.event_rate : current.event_rate,
+    });
+    if (!pay.ok) {
+      return NextResponse.json({ error: pay.error }, { status: 400 });
+    }
+    patch.base_salary = pay.fields.base_salary;
+    patch.base_salary_period = pay.fields.base_salary_period;
+    patch.event_rate = pay.fields.event_rate;
+  }
+
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: 'No changes' }, { status: 400 });
   }
@@ -181,7 +289,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'Staff ini masih memiliki penugasan — nonaktifkan saja sebagai gantinya',
+            'Staff ini masih memiliki penugasan atau riwayat gaji — nonaktifkan saja sebagai gantinya',
         },
         { status: 409 },
       );

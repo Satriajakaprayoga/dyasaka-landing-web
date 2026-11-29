@@ -26,6 +26,12 @@ import {
   XIcon,
 } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import {
+  toBaseQuantity,
+  toBaseUnitCost,
+  toPurchaseQuantity,
+  toPurchaseUnitCost,
+} from "@/lib/units";
 
 type CatalogVariant = {
   id: string;
@@ -33,7 +39,13 @@ type CatalogVariant = {
   size: string | null;
   current_price: number;
   cost_price: number | null;
-  items: { name: string; item_category: string } | null;
+  items: {
+    name: string;
+    item_category: string;
+    base_unit: string;
+    purchase_unit: string | null;
+    units_per_purchase: number;
+  } | null;
 };
 
 type CatalogItem = Item & { item_variants: CatalogVariant[] };
@@ -68,6 +80,16 @@ function variantTitle(v: CatalogVariant) {
   return details ? `${name} (${details})` : name;
 }
 
+function conversionOf(v: CatalogVariant | undefined) {
+  const n = v?.items?.units_per_purchase ?? 1;
+  return n > 0 ? n : 1;
+}
+
+/** Unit the PO inputs use: the purchase unit when the item has one. */
+function inputUnit(v: CatalogVariant | undefined) {
+  return v?.items?.purchase_unit ?? v?.items?.base_unit ?? "unit";
+}
+
 // ---------- Lines editor (create form) ----------
 
 function LinesEditor({
@@ -97,18 +119,29 @@ function LinesEditor({
   }
 
   function selectVariant(key: number, id: string) {
-    // Prefill the planned unit cost: purchase cost first, selling
-    // price as a starting point when no cost is recorded yet.
+    // Prefill the planned cost in the input unit (the purchase unit when
+    // the item has one): purchase cost first, selling price as a starting
+    // point when no cost is recorded yet.
     const v = variantById.get(id);
+    const factor = conversionOf(v);
     patchLine(key, {
       item_variant_id: id,
-      unit_cost: v ? String(v.cost_price ?? v.current_price) : "",
+      unit_cost: v
+        ? String(toPurchaseUnitCost(v.cost_price ?? v.current_price, factor))
+        : "",
     });
   }
 
   return (
     <div className="space-y-3">
-      {lines.map((line, i) => (
+      {lines.map((line, i) => {
+        const variant = variantById.get(line.item_variant_id);
+        const factor = conversionOf(variant);
+        const baseUnit = variant?.items?.base_unit ?? "unit";
+        const qtyUnit = inputUnit(variant);
+        const qtyNum = Number(line.quantity);
+        const costNum = line.unit_cost === "" ? null : Number(line.unit_cost);
+        return (
         <div
           key={line.key}
           className="grid gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:grid-cols-[1fr_90px_130px_1fr_auto]"
@@ -133,26 +166,52 @@ function LinesEditor({
                 </optgroup>
               ))}
             </select>
+            {variant?.items && (
+              <p className="mt-1 text-[11px] text-gray-400">
+                Satuan: {baseUnit}
+                {variant.items.purchase_unit
+                  ? ` · Beli: ${variant.items.purchase_unit} (${factor} ${baseUnit})`
+                  : ""}
+              </p>
+            )}
           </div>
           <div>
-            <label htmlFor="jumlah" className={`${labelClass} text-xs`}>Jumlah</label>
+            <label htmlFor="jumlah" className={`${labelClass} text-xs`}>
+              Jumlah ({qtyUnit})
+            </label>
             <input
               type="number"
-              min={1}
+              min={variant?.items?.purchase_unit ? 0.01 : 1}
+              step={variant?.items?.purchase_unit ? "any" : 1}
               value={line.quantity}
               onChange={(e) => patchLine(line.key, { quantity: e.target.value })}
               className={inputClass}
              id="jumlah" />
+            {variant?.items?.purchase_unit && Number.isFinite(qtyNum) && (
+              <p className="mt-1 text-[11px] text-gray-400">
+                = {toBaseQuantity(qtyNum, factor)} {baseUnit}
+              </p>
+            )}
           </div>
           <div>
-            <label htmlFor="harga-pokok" className={`${labelClass} text-xs`}>Harga Pokok</label>
+            <label htmlFor="harga-pokok" className={`${labelClass} text-xs`}>
+              Harga Pokok (/{qtyUnit})
+            </label>
             <input
               type="number"
               min={0}
+              step="any"
               value={line.unit_cost}
               onChange={(e) => patchLine(line.key, { unit_cost: e.target.value })}
               className={inputClass}
              id="harga-pokok" />
+            {variant?.items?.purchase_unit &&
+              costNum != null &&
+              Number.isFinite(costNum) && (
+                <p className="mt-1 text-[11px] text-gray-400">
+                  = {formatRupiah(toBaseUnitCost(costNum, factor))}/{baseUnit}
+                </p>
+              )}
           </div>
           <div>
             <label htmlFor="dari-rencana-opsional" className={`${labelClass} text-xs`}>
@@ -183,7 +242,8 @@ function LinesEditor({
             </button>
           </div>
         </div>
-      ))}
+        );
+      })}
 
       <button
         type="button"
@@ -265,7 +325,7 @@ function OrdersInner() {
             supabase
               .from("items")
               .select(
-                "id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price, cost_price)",
+                "id, name, item_category, type, quantity_owned, base_unit, purchase_unit, units_per_purchase, item_variants(id, color, size, current_price, cost_price)",
               )
               .order("name"),
             supabase
@@ -289,7 +349,16 @@ function OrdersInner() {
         const byId = new Map<string, CatalogVariant>();
         for (const item of catalog) {
           for (const v of item.item_variants) {
-            byId.set(v.id, { ...v, items: { name: item.name, item_category: item.item_category } });
+            byId.set(v.id, {
+              ...v,
+              items: {
+                name: item.name,
+                item_category: item.item_category,
+                base_unit: item.base_unit,
+                purchase_unit: item.purchase_unit,
+                units_per_purchase: item.units_per_purchase,
+              },
+            });
           }
         }
         setVariantById(byId);
@@ -329,13 +398,23 @@ function OrdersInner() {
         plan_line_id: "",
       },
     ]);
-    // Cost prefill once the catalog arrives.
+    // Once the catalog arrives, convert the shortcut's base quantity and
+    // cost into the input unit (purchase unit when the item has one).
     const v = variantById.get(variantId);
     if (v) {
+      const factor = conversionOf(v);
       setLines((ls) =>
         ls.map((l) =>
           l.key === 1
-            ? { ...l, unit_cost: String(v.cost_price ?? v.current_price) }
+            ? {
+                ...l,
+                quantity: String(
+                  toPurchaseQuantity(Number(qty), factor),
+                ),
+                unit_cost: String(
+                  toPurchaseUnitCost(v.cost_price ?? v.current_price, factor),
+                ),
+              }
             : l,
         ),
       );
@@ -346,16 +425,46 @@ function OrdersInner() {
     e.preventDefault();
     setError(null);
 
+    // All PO quantities and costs are stored in base units: convert the
+    // inputs here. A purchase quantity that would land on a fractional
+    // base unit is rejected instead of being silently rounded.
+    const prepared = lines.map((l, i) => {
+      const variant = variantById.get(l.item_variant_id);
+      const factor = conversionOf(variant);
+      const baseQty = toBaseQuantity(Number(l.quantity), factor);
+      return {
+        item_variant_id: l.item_variant_id,
+        baseQty,
+        index: i,
+        baseUnit: variant?.items?.base_unit ?? "unit",
+        unitCost: toBaseUnitCost(
+          l.unit_cost === "" ? 0 : Number(l.unit_cost),
+          factor,
+        ),
+        plan_line_id: l.plan_line_id || null,
+      };
+    });
+
+    const invalid = prepared.find(
+      (p) => !Number.isFinite(p.baseQty) || !Number.isInteger(p.baseQty) || p.baseQty <= 0,
+    );
+    if (invalid) {
+      setError(
+        `Jumlah baris ${invalid.index + 1} harus menghasilkan bilangan bulat ${invalid.baseUnit} lebih dari 0.`,
+      );
+      return;
+    }
+
     const payload = {
       supplier_id: supplierId,
       booking_id: bookingId || null,
       expected_date: expectedDate || null,
       note: note,
-      lines: lines.map((l) => ({
-        item_variant_id: l.item_variant_id,
-        quantity_ordered: Number(l.quantity),
-        unit_cost: l.unit_cost === "" ? 0 : Number(l.unit_cost),
-        plan_line_id: l.plan_line_id || null,
+      lines: prepared.map((p) => ({
+        item_variant_id: p.item_variant_id,
+        quantity_ordered: p.baseQty,
+        unit_cost: p.unitCost,
+        plan_line_id: p.plan_line_id,
       })),
     };
 

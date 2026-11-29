@@ -264,9 +264,14 @@ export default function InvoiceManager({
         ),
         quantity: "1",
         unit_price: String(found.variant.current_price),
+        // Unknown consumable cost stays blank (NULL), never 0 — a zero
+        // would freeze "free material" into the invoice and hide the
+        // missing cost from the margin panel.
         cost_snapshot:
           found.item.type === "consumable"
-            ? String(found.variant.cost_price ?? 0)
+            ? found.variant.cost_price == null
+              ? ""
+              : String(found.variant.cost_price)
             : "0",
         source_type: "item" as const,
       },

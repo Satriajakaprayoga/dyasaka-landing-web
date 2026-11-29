@@ -1,17 +1,25 @@
 import { createServerSupabase } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
-import type { Category, Vendor } from "@/lib/types";
+import type {
+  Category,
+  ProductChecklistTemplate,
+  Vendor,
+} from "@/lib/types";
 import ProductForm from "@/components/admin/ProductForm";
 import RecipePanel, {
   type RecipeCatalogItem,
   type RecipeRow,
 } from "@/components/admin/RecipePanel";
+import ChecklistTemplatePanel from "@/components/admin/ChecklistTemplatePanel";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
 export default async function EditProductPage(props: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
 }) {
   const params = await props.params;
+  const searchParams = await props.searchParams;
+  const justCreated = searchParams.created === "1";
   const supabase = await createServerSupabase();
 
   const [
@@ -19,11 +27,12 @@ export default async function EditProductPage(props: {
     { data: categories },
     { data: catalog },
     { data: vendors },
+    { data: templates },
   ] = await Promise.all([
     supabase
       .from("products")
       .select(
-        "*, product_images(*), product_social_links(*), product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))",
+        "*, product_images(*), product_social_links(*), product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name, base_unit)))",
       )
       .eq("id", params.id)
       .single(),
@@ -35,6 +44,11 @@ export default async function EditProductPage(props: {
       )
       .order("name"),
     supabase.from("vendors").select("*").order("name"),
+    supabase
+      .from("product_checklist_templates")
+      .select("*")
+      .eq("product_id", params.id)
+      .order("sort_order"),
   ]);
 
   if (!product) {
@@ -65,6 +79,13 @@ export default async function EditProductPage(props: {
         <p className="mt-1 text-sm text-gray-500">{product.name}</p>
       </div>
 
+      {justCreated && (
+        <p className="mb-6 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
+          Produk berhasil dibuat. Tambahkan isi paket di bawah, lalu simpan
+          perubahan lain jika perlu.
+        </p>
+      )}
+
       <div className="space-y-8">
         <ProductForm
           categories={(categories ?? []) as Category[]}
@@ -72,11 +93,24 @@ export default async function EditProductPage(props: {
           product={product}
         />
 
-        <RecipePanel
-          productId={product.id}
-          productItems={recipe}
-          catalog={catalogItems}
-        />
+        <div id="isi-paket">
+          <RecipePanel
+            productId={product.id}
+            productItems={recipe}
+            catalog={catalogItems}
+            defaultOpen={justCreated}
+            costSource={product.cost_source}
+          />
+        </div>
+
+        <div id="template-checklist">
+          <ChecklistTemplatePanel
+            productId={product.id}
+            templates={
+              (templates ?? []) as unknown as ProductChecklistTemplate[]
+            }
+          />
+        </div>
       </div>
     </div>
   );

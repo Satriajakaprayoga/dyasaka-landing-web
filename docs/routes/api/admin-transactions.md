@@ -25,8 +25,21 @@ description?, …links, period_start?, period_end? }`.
   `'Periode gaji harus diisi lengkap (mulai dan akhir)'`).
 - Optional link columns accepted as-is (`''` → null): `booking_id`,
   `invoice_id`, `purchase_order_id`, `plan_line_id`, `staff_id`,
-  `booking_staff_id`, `vendor_id` — at most the relevant ones arrive
-  per row; a bad uuid lands as a 500 from PostgREST.
+  `booking_staff_id`, `staff_payroll_id`, `vendor_id` — at most the
+  relevant ones arrive per row; a bad uuid lands as a 500 from PostgREST.
+- Staff payments (`direction` `out`) are checked against the remaining
+  balance of their target (net of reversal rows):
+  - `staff_payroll_id` → must exist (400 `'Tagihan gaji tidak ditemukan'`);
+    when `staff_id` is also sent it must match (400 `'Staff tidak cocok
+    dengan tagihan gaji'`); over the remaining → 400 `'Nominal melebihi
+    sisa tagihan gaji'`. The payroll's `staff_id` fills in an omitted
+    `staff_id`.
+  - `booking_staff_id` → must exist (400 `'Penugasan staff tidak
+    ditemukan'`); mismatched `staff_id` → 400 `'Staff tidak cocok dengan
+    penugasan'`; over the remaining → 400 `'Nominal melebihi sisa bayar
+    penugasan'`. The assignment's `staff_id` fills in an omitted `staff_id`.
+  - Both links at once → 400 `'Pilih salah satu: penugasan atau tagihan gaji'`.
+  - `in` rows are not capped (refunds may exceed the remaining).
 
 → `{ transaction }` 201.
 
@@ -43,5 +56,7 @@ that direction — same name, mirrored (auto-created on the fly when the
 admin never recorded one, inheriting the original's `sort_order`,
 fallback name `'Lain-lain'`). It carries the same links as the original
 so margin and cashflow reports neutralize the mistake everywhere at
-once, is dated **today** (the money moved back now), and its
-description is prefixed `Pembalikan: `. → `{ transaction }` 201.
+once (`booking_staff_id` and `staff_payroll_id` included, so paid/remaining
+balances return to their pre-payment state), is dated **today** (the
+money moved back now), and its description is prefixed `Pembalikan: `.
+→ `{ transaction }` 201.

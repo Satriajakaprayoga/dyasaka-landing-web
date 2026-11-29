@@ -7,13 +7,26 @@
 
 ## POST — create
 
-Body: `{ category_id, name, description?, price, vendor_id?, vendor_price? }`. 400 when `category_id`/`name`/`price` missing.
-Inserts into `products` (`description → null` when omitted; `vendor_id: '' | absent → null`; `vendor_price: '' | absent → null`, else `Number()`) → `{ product }` 201; DB error → 500.
+Body: `{ category_id, name, description?, price, cost_source?, vendor_id?, vendor_price?, is_active? }`. 400 when `category_id`/`name`/`price` missing.
+
+`parseProductSource` (`lib/product-source.ts`) validates and normalizes:
+
+- `cost_source` defaults to `'recipe'`; anything other than `recipe`/`vendor` → 400 "Sumber produk tidak valid".
+- `vendor` requires a non-blank `vendor_id` (400 "Pilih vendor untuk produk vendor") and a finite, non-negative `vendor_price` (400 "Harga vendor wajib diisi untuk produk vendor" / "Harga vendor tidak boleh negatif").
+- `recipe` always stores `vendor_id: null`, `vendor_price: null` — any vendor fields in the body are ignored, so a stale cost cannot linger.
+
+Inserts into `products` (`description → null` when omitted; `is_active` defaults to `true`) → `{ product }` 201; DB error → 500.
+
+## GET — list
+
+Paginated admin list (`page`, `limit`, `search`, `category`, `status`). Select is `*, categories(name), product_images(image_url, sort_order), product_items(count)`, so each row carries the recipe size as `product_items[0].count`.
 
 ## PATCH — update
 
-Body: `{ id, category_id?, name?, description?, price?, is_active?, vendor_id?, vendor_price? }` — whitelist patch plus `updated_at`; 400 without `id`. `vendor_id: '' → null`; `vendor_price: '' | null → null`, else `Number()`.
-→ `{ product }`; not found → 500 with PostgREST message.
+Body: `{ id, category_id?, name?, description?, price?, is_active?, cost_source?, vendor_id?, vendor_price? }` — whitelist patch plus `updated_at`; 400 without `id`.
+
+Source fields are validated only when `cost_source`, `vendor_id` or `vendor_price` is present, so a name-only PATCH on a legacy row is never blocked. Absent keys fall back to the stored `cost_source` / `vendor_id` / `vendor_price`, then `parseProductSource` applies the same rules as POST (400 with its message). All three normalized fields are written together, so switching to `recipe` clears the vendor fields. `is_active` is unchanged from before.
+→ `{ product }`; not found → 404 (`PGRST116`) / 500 with the PostgREST message.
 
 ## DELETE — delete
 

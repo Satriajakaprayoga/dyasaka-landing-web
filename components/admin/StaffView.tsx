@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { StaffMember } from "@/lib/types";
+import type { StaffPaySummary } from "@/lib/staff-pay";
 import {
   useDebouncedValue,
   useInfiniteList,
@@ -14,6 +16,7 @@ import {
   EmptyState,
   Skeleton,
   btnPrimary,
+  formatRupiah,
   inputClass,
   labelClass,
 } from "./ui";
@@ -24,7 +27,9 @@ type EditState = {
   name: string;
   phone: string;
   role: string;
-  pay_basis: string;
+  base_salary: string;
+  base_salary_period: "" | "weekly" | "monthly";
+  event_rate: string;
   notes: string;
   is_active: boolean;
 };
@@ -33,10 +38,27 @@ const emptyEdit: EditState = {
   name: "",
   phone: "",
   role: "",
-  pay_basis: "",
+  base_salary: "",
+  base_salary_period: "",
+  event_rate: "",
   notes: "",
   is_active: true,
 };
+
+export type StaffRow = StaffMember & { summary: StaffPaySummary };
+
+function baseSalaryLabel(s: StaffMember): string | null {
+  if (s.base_salary == null || !s.base_salary_period) return null;
+  return `${formatRupiah(Number(s.base_salary))} / ${
+    s.base_salary_period === "monthly" ? "bulan" : "minggu"
+  }`;
+}
+
+function eventRateLabel(s: StaffMember): string | null {
+  return s.event_rate == null
+    ? null
+    : `${formatRupiah(Number(s.event_rate))} / event`;
+}
 
 /**
  * Staff screen: search + infinite-scroll list with the create form,
@@ -49,7 +71,7 @@ export default function StaffView() {
   const [q, setQ] = useState("");
   const debouncedQ = useDebouncedValue(q, 350);
 
-  const list = useInfiniteList<StaffMember>("/api/admin/staff", { search: debouncedQ }, 12);
+  const list = useInfiniteList<StaffRow>("/api/admin/staff", { search: debouncedQ }, 12);
 
   // Filter changes restart from batch 1 — scroll back to the top
   // (skipped on the initial mount).
@@ -77,9 +99,13 @@ export default function StaffView() {
     const payload = {
       name: (f.namedItem("name") as HTMLInputElement).value,
       phone: (f.namedItem("phone") as HTMLInputElement).value,
-      role: (f.namedItem("role") as HTMLInputElement).value,
-      pay_basis: (f.namedItem("pay_basis") as HTMLInputElement).value,
-      notes: (f.namedItem("notes") as HTMLInputElement).value,
+      role: form.role,
+      notes: form.notes,
+      base_salary: form.base_salary,
+      base_salary_period: form.base_salary.trim()
+        ? form.base_salary_period
+        : "",
+      event_rate: form.event_rate,
     };
     setSubmitting(true);
     setError(null);
@@ -120,7 +146,12 @@ export default function StaffView() {
       name: s.name,
       phone: s.phone ?? "",
       role: s.role ?? "",
-      pay_basis: s.pay_basis ?? "",
+      base_salary: s.base_salary != null ? String(s.base_salary) : "",
+      base_salary_period:
+        s.base_salary_period === "monthly" || s.base_salary_period === "weekly"
+          ? s.base_salary_period
+          : "",
+      event_rate: s.event_rate != null ? String(s.event_rate) : "",
       notes: s.notes ?? "",
       is_active: s.is_active,
     });
@@ -135,14 +166,17 @@ export default function StaffView() {
   async function handleUpdate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editingId) return;
-    const f = e.currentTarget.elements;
     const payload = {
-      name: (f.namedItem("name") as HTMLInputElement).value,
-      phone: (f.namedItem("phone") as HTMLInputElement).value,
-      role: (f.namedItem("role") as HTMLInputElement).value,
-      pay_basis: (f.namedItem("pay_basis") as HTMLInputElement).value,
-      notes: (f.namedItem("notes") as HTMLInputElement).value,
-      is_active: (f.namedItem("is_active") as HTMLInputElement).checked,
+      name: edit.name,
+      phone: edit.phone,
+      role: edit.role,
+      notes: edit.notes,
+      base_salary: edit.base_salary,
+      base_salary_period: edit.base_salary.trim()
+        ? edit.base_salary_period
+        : "",
+      event_rate: edit.event_rate,
+      is_active: edit.is_active,
     };
 
     setBusyId(editingId);
@@ -282,13 +316,47 @@ export default function StaffView() {
             onChange={(e) => setForm({ ...form, role: e.target.value })}
             className={inputClass + " sm:col-span-3"}
           />
-          <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2 lg:grid-cols-4">
             <input
-              name="pay_basis"
-              type="text"
-              placeholder="Dasar gaji (opsional) — mis. bulanan, per acara"
-              value={form.pay_basis}
-              onChange={(e) => setForm({ ...form, pay_basis: e.target.value })}
+              name="base_salary"
+              type="number"
+              min={0}
+              placeholder="Gaji pokok (Rp)"
+              value={form.base_salary}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  base_salary: e.target.value,
+                  base_salary_period: e.target.value.trim()
+                    ? form.base_salary_period
+                    : "",
+                })
+              }
+              className={inputClass}
+            />
+            <select
+              name="base_salary_period"
+              value={form.base_salary_period}
+              disabled={!form.base_salary.trim()}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  base_salary_period: e.target.value as EditState["base_salary_period"],
+                })
+              }
+              className={inputClass}
+            >
+              <option value="">Tanpa gaji pokok</option>
+              <option value="weekly">Mingguan</option>
+              <option value="monthly">Bulanan</option>
+            </select>
+            <input
+              name="event_rate"
+              type="number"
+              min={0}
+              placeholder="Tarif event (Rp)"
+              value={form.event_rate}
+              onChange={(e) => setForm({ ...form, event_rate: e.target.value })}
               className={inputClass}
             />
             <input
@@ -406,15 +474,52 @@ export default function StaffView() {
                           className={inputClass}
                         />
                         <input
-                          name="pay_basis"
-                          type="text"
-                          placeholder="Dasar gaji"
-                          value={edit.pay_basis}
+                          name="event_rate"
+                          type="number"
+                          min={0}
+                          placeholder="Tarif event (Rp)"
+                          value={edit.event_rate}
                           onChange={(e) =>
-                            setEdit({ ...edit, pay_basis: e.target.value })
+                            setEdit({ ...edit, event_rate: e.target.value })
                           }
                           className={inputClass}
                         />
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <input
+                          name="base_salary"
+                          type="number"
+                          min={0}
+                          placeholder="Gaji pokok (Rp)"
+                          value={edit.base_salary}
+                          onChange={(e) =>
+                            setEdit({
+                              ...edit,
+                              base_salary: e.target.value,
+                              base_salary_period: e.target.value.trim()
+                                ? edit.base_salary_period
+                                : "",
+                            })
+                          }
+                          className={inputClass}
+                        />
+                        <select
+                          name="base_salary_period"
+                          value={edit.base_salary_period}
+                          disabled={!edit.base_salary.trim()}
+                          onChange={(e) =>
+                            setEdit({
+                              ...edit,
+                              base_salary_period: e.target
+                                .value as EditState["base_salary_period"],
+                            })
+                          }
+                          className={inputClass}
+                        >
+                          <option value="">Tanpa gaji pokok</option>
+                          <option value="weekly">Mingguan</option>
+                          <option value="monthly">Bulanan</option>
+                        </select>
                       </div>
                       <input
                         name="notes"
@@ -471,13 +576,34 @@ export default function StaffView() {
                             {!s.is_active && <Badge tone="gray">Nonaktif</Badge>}
                           </div>
                           <p className="truncate text-xs text-gray-400">
-                            {[s.role, s.phone, s.pay_basis]
+                            {[s.role, s.phone, baseSalaryLabel(s), eventRateLabel(s)]
                               .filter(Boolean)
-                              .join(" · ")}
+                              .join(" · ") || s.pay_basis || ""}
                           </p>
+                          {(s.summary.remaining > 0 ||
+                            s.summary.upcoming > 0) && (
+                            <p className="mt-0.5 text-xs text-gray-400">
+                              {[
+                                s.summary.remaining > 0
+                                  ? `Sisa ${formatRupiah(s.summary.remaining)}`
+                                  : null,
+                                s.summary.upcoming > 0
+                                  ? `Akan datang ${formatRupiah(s.summary.upcoming)}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <div className="flex shrink-0 gap-1">
+                        <Link
+                          href={`/admin/staff/${s.id}`}
+                          className="inline-flex items-center rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                        >
+                          Lihat
+                        </Link>
                         <button
                           type="button"
                           onClick={() => startEdit(s)}
@@ -551,8 +677,8 @@ export default function StaffView() {
         onClose={closeConfirm}
       >
         <p className="text-gray-600">
-          Staff yang masih memiliki penugasan tidak bisa dihapus —
-          nonaktifkan saja. Tindakan ini tidak dapat dibatalkan.
+          Staff yang masih memiliki penugasan atau riwayat gaji tidak bisa
+          dihapus — nonaktifkan saja. Tindakan ini tidak dapat dibatalkan.
         </p>
       </ConfirmModal>
     </>

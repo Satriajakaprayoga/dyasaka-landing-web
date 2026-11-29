@@ -17,8 +17,11 @@ Record a booking manually — taken from a WhatsApp conversation or a phone call
 
 ## Form (`BookingForm`, create mode)
 
-- Product (select) — **optional**: first option is "— Custom / tanpa paket —" for bookings assembled per-item on the detail page. Choosing a product auto-seeds its recipe as `booking_items`; help text notes items can be edited on the detail page after saving.
-- Customer name + phone (required), event date + address (required), theme, message.
+- Product (select) — **optional**: first option is "— Custom / tanpa paket —" for bookings assembled per-item on the detail page. Choosing a product auto-seeds its recipe as `booking_items` and freezes the product's current price/vendor price onto the booking (`package_price` / `package_vendor_price` via the DB trigger); help text notes items can be edited on the detail page after saving. Later catalog price edits never reprice this booking.
+- Customer name + phone (required), event date + installation date + address (required), theme, message.
+- **Tanggal Pemasangan** defaults to the event date and may be earlier. Changing the event date moves a same-day installation along; an installation already set earlier is kept. The DB trigger also fills it for inserts that omit the field.
+- **Nama yang Dirayakan** (optional, max 100) — the person being celebrated, distinct from the customer/booker.
+- **Sumber Booking** — optional dropdown (Instagram, Facebook, TikTok, WhatsApp, Referral, Lainnya, Direct); the first option leaves it unrecorded. Public bookings get this from the browser attribution tracker instead.
 - **Biaya Transport Ditagih** (numeric, optional — empty saves as null): the amount added to the customer's invoice, not a cost.
 - **Bensin** and **Toll / Parkir** (numeric, optional): the real trip cost, split into the two ways it is paid. Feeds the event margin; never billed.
 - Status select defaults to `confirmed` (admin records an already-agreed booking; `pending` available for holds).

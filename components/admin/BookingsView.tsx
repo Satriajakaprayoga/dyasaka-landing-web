@@ -42,7 +42,14 @@ export default function BookingsView() {
     q: string;
     status: string;
     period: string;
-  }>("admin-bookings-filters", { q: "", status: "all", period: "all" });
+    dp: string;
+  }>("admin-bookings-filters", {
+    q: "",
+    status: "all",
+    period: "all",
+    // The list is the transaction queue: unpaid bookings first.
+    dp: "unpaid",
+  });
 
   const debouncedQ = useDebouncedValue(filters.q, 350);
   const status =
@@ -53,10 +60,12 @@ export default function BookingsView() {
     filters.period === "upcoming" || filters.period === "past"
       ? filters.period
       : "all";
+  const dp =
+    filters.dp === "paid" || filters.dp === "all" ? filters.dp : "unpaid";
 
   const list = useInfiniteList<BookingRow>(
     "/api/admin/bookings",
-    { search: debouncedQ, status, period },
+    { search: debouncedQ, status, period, dp },
     12,
   );
 
@@ -74,7 +83,7 @@ export default function BookingsView() {
       return;
     }
     window.scrollTo({ top: 0 });
-  }, [debouncedQ, filters.status, filters.period]);
+  }, [debouncedQ, filters.status, filters.period, filters.dp]);
 
   // ---------- inline status editing ----------
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
@@ -202,7 +211,8 @@ export default function BookingsView() {
   const hasFilters =
     filters.q.trim() !== "" ||
     filters.status !== "all" ||
-    filters.period !== "all";
+    filters.period !== "all" ||
+    dp !== "unpaid";
 
   const counter = list.loading
     ? "Memuat…"
@@ -221,7 +231,7 @@ export default function BookingsView() {
         <div className="w-full md:w-64">
           <input
             type="search"
-            placeholder="Cari customer, telepon, tema…"
+            placeholder="Cari customer, nama yang dirayakan, telepon, tema…"
             value={filters.q}
             onChange={(e) => setFilter({ q: e.target.value })}
             className={inputClass}
@@ -229,6 +239,18 @@ export default function BookingsView() {
           />
         </div>
         <div className="grid grid-cols-2 gap-2 md:contents">
+          <div className="md:w-32">
+            <select
+              value={dp}
+              onChange={(e) => setFilter({ dp: e.target.value })}
+              className={inputClass}
+              aria-label="Filter DP"
+            >
+              <option value="unpaid">Belum DP</option>
+              <option value="paid">Sudah DP</option>
+              <option value="all">Semua DP</option>
+            </select>
+          </div>
           <div className="md:w-40">
             <select
               value={filters.status}
@@ -329,15 +351,24 @@ export default function BookingsView() {
             </EmptyState>
           ) : (
             <EmptyState
-              title="Belum ada booking"
-              subtitle="Catat booking pertama Anda untuk mulai mengelola jadwal."
+              title="Tidak ada booking yang menunggu DP"
+              subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Project."
             >
-              <Link
-                href="/admin/bookings/new"
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
-              >
-                Tambah Booking
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setFilter({ dp: "all" })}
+                  className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                >
+                  Tampilkan semua DP
+                </button>
+                <Link
+                  href="/admin/bookings/new"
+                  className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                >
+                  Tambah Booking
+                </Link>
+              </div>
             </EmptyState>
           )}
         </Card>

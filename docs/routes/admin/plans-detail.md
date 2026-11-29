@@ -11,7 +11,9 @@
 
 One plan's lifecycle: edit it, approve/cancel it, and manage its lines —
 each line independently derived `open → ordered → done` from its order
-link and `done_at`, with R&D outcome pills for `rnd` plans.
+link and `done_at`, with R&D outcome pills for `rnd` plans. Completing a
+`create`/`upgrade` line also moves stock; once that happens the line is
+locked.
 
 ## Data
 
@@ -54,16 +56,39 @@ shows that line's PO share (`PO Rp…`) when linked.
 
 ## Lines
 
-- **Tambah Baris** form — description (or variant select for
-  `upgrade`), qty, estimate, supplier, replaces-variant → `POST
-  /api/admin/plan-lines` → refresh all.
-- Each row: `lineStatusBadge`, description + supplier / PO / outcome
-  meta, `Realisasi {…}` from that line's ledger, **Selesai / Batal
-  Selesai** toggle (`PATCH { done_at }` — in-house execution without a
-  supplier), **Ubah** inline edit, **Hapus** (`ConfirmModal` →
+- **Tambah Baris** form — description, qty, estimate, supplier, variant,
+  and for `upgrade` the replaces-variant plus **Jumlah lama**
+  (`replaces_quantity`, default 1) → `POST /api/admin/plan-lines` →
+  refresh all.
+- Each row: `lineStatusBadge`, **Stok disesuaikan** badge once stock
+  moved, description + supplier / PO / replaces / outcome meta,
+  `Realisasi {…}` from that line's ledger, **Selesai & stok** for
+  `create`/`upgrade` (or **Selesai** for other types), **Batal Selesai**
+  while unlocked, **Ubah** inline edit, **Hapus** (`ConfirmModal` →
   `DELETE ?id=`).
+- `create`/`upgrade` completion opens a `ConfirmModal` that spells out
+  the stock change before calling `PATCH { done_at }`. The API runs the
+  atomic RPC; errors (e.g. insufficient old stock) appear in the page's
+  red error box.
 - `rnd` rows show outcome pills `testing / adopted / rejected`
   (`PATCH { outcome }`).
+
+## Stock effects and lock (decision A)
+
+| Plan type | Completion effect |
+| --- | --- |
+| `create` | `+quantity` of the chosen variant (`production`) |
+| `upgrade` | `+quantity` new (`production`), `-replaces_quantity` old (`write_off`) |
+| `fix`, `rnd` | No stock change |
+| `buy` | No stock change here; receiving the PO applies it |
+
+- A `create` line with no catalog item can finish; it writes no stock
+  and stays unlocked.
+- `upgrade` requires a new item; the old item is optional. Old stock
+  must cover `replaces_quantity` or the whole request fails.
+- Once `stock_applied_at` is set, **Batal Selesai**, **Ubah** and
+  **Hapus** are disabled for that line. The API returns 409 for the same
+  actions; corrections go through a normal stock adjustment.
 
 Every mutation goes through a shared `run()` wrapper (busy/error
 handling) and ends in `refreshAll()` (plan + lines + ledger), so the

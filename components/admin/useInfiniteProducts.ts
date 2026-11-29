@@ -8,6 +8,8 @@ export { useDebouncedValue } from "./useInfiniteList";
 export type ProductRow = Product & {
   categories: Pick<Category, "name">;
   product_images: Pick<ProductImage, "image_url" | "sort_order">[];
+  // PostgREST aggregate: the recipe size without loading every row.
+  product_items: { count: number }[];
 };
 
 export type ProductFilters = {

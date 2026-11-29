@@ -10,10 +10,12 @@ const movementTypes: StockMovementType[] = [
   'lost',
   'adjustment',
   'purchased',
+  'production',
+  'write_off',
 ];
 
-const positiveTypes = new Set(['restock', 'purchased']);
-const negativeTypes = new Set(['usage', 'damaged', 'lost']);
+const positiveTypes = new Set(['restock', 'purchased', 'production']);
+const negativeTypes = new Set(['usage', 'damaged', 'lost', 'write_off']);
 
 export async function POST(req: NextRequest) {
   const supabase = await createServerSupabase();

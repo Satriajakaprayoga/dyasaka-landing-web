@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { buildWhatsAppInquiryLink } from "@/lib/booking-helpers";
+import { clearAttribution, readAttribution } from "@/lib/attribution";
 import { formatDateID, todayKey } from "@/lib/date";
 
 const BUSINESS_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_BUSINESS_WA_NUMBER ?? "";
@@ -32,6 +33,7 @@ export default function BookingModal({
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
+  const [celebrant, setCelebrant] = useState("");
   const [phone, setPhone] = useState("");
   const [date, setDate] = useState("");
   const [address, setAddress] = useState("");
@@ -46,6 +48,7 @@ export default function BookingModal({
 
   const resetForm = useCallback(() => {
     setName("");
+    setCelebrant("");
     setPhone("");
     setDate("");
     setAddress("");
@@ -107,11 +110,16 @@ export default function BookingModal({
     if (address.trim().length === 0) return setError("Alamat acara wajib diisi.");
 
     setSubmitting(true);
+    const attribution = readAttribution();
     const { error: insertError } = await supabase.from("bookings").insert({
       product_id: productId,
       customer_name: name.trim(),
+      celebrant_name: celebrant.trim() || null,
       phone: phone.trim(),
       event_date: date,
+      installation_date: date,
+      source: attribution?.source ?? "direct",
+      utm_campaign: attribution?.utm_campaign ?? null,
       event_address: address.trim(),
       theme: theme.trim() || null,
       message: message.trim() || null,
@@ -125,6 +133,7 @@ export default function BookingModal({
       );
       return;
     }
+    clearAttribution();
     setSucceeded(true);
   };
 
@@ -259,6 +268,22 @@ export default function BookingModal({
                       maxLength={100}
                       required
                       placeholder="cth: Budi Santoso"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="bk-celebrant" className={labelClass}>
+                      Nama yang Dirayakan{" "}
+                      <span className="font-normal text-gray-500">(opsional)</span>
+                    </label>
+                    <input
+                      id="bk-celebrant"
+                      type="text"
+                      value={celebrant}
+                      onChange={(e) => setCelebrant(e.target.value)}
+                      maxLength={100}
+                      placeholder="cth: Aira (ulang tahun ke-5)"
                       className={inputClass}
                     />
                   </div>

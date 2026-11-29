@@ -16,8 +16,11 @@ the workflow controls (DP received, project status, invoices).
 
 ## Data
 
-- `bookings("*, products(name, vendor_price)")` single — unknown id →
-  `notFound()`; the vendor price feeds the margin's vendor row.
+- `bookings("*, products(name, price, vendor_price, cost_source)")` single —
+  unknown id → `notFound()`. Margin uses the booking's frozen `package_price`
+  / `package_vendor_price` and `package_cost_source`, falling back to the
+  product's live values only for rows created before the snapshot; the
+  product name still comes from the embed.
 - Every invoice of the booking (`id, status, invoice_type`, oldest
   first) — the action buttons render one slot per type.
 - Async section under `<Suspense fallback={<BookingPanelsSkeleton />}>` fetches in parallel:
@@ -32,7 +35,7 @@ the workflow controls (DP received, project status, invoices).
 
 ## Header
 
-Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", and `BookingDetailActions`:
+Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`:
 
 - **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
 - **Status Proyek** `<select>` (manual) — `PATCH { project_status }` → refresh.
@@ -40,7 +43,7 @@ Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green ti
 
 ## Summary card
 
-Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan.
+Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), produk (or "— Custom / tanpa paket —") with the frozen package price underneath (or "Harga paket belum tercatat"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan.
 
 ## Item Booking panel (`BookingItemsPanel`)
 
@@ -51,17 +54,49 @@ Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transp
 
 ## Checklist panel (`ChecklistPanel`)
 
-- Three phase cards: **Persiapan Stok** (`stock_check`), **Pengambilan** (`pickup`), **Pengembalian** (`return`), rows sorted by `sort_order`.
-- Row: label (strikethrough when done), status `<select>` (stock_check: Menunggu/Stok Ada/Perlu Pesan/Selesai; pickup+return: Menunggu/Selesai) → `PATCH`; saving "Selesai" stamps `completed_at` and the DB trigger syncs `rental_status` (pickup → `checked_out`, return → `returned`). Un-marking does not rewind rental status.
-- Inline note (saved on blur), `completed_at` timestamp, return rows show the synced `RentalStatusBadge`.
-- **Baris bebas** — free-text row per phase → `POST` (`booking_item_id` null, sorted last; no rental side effects).
-- Row delete (X) — `ConfirmModal` plain confirm (checklist rows have no children) → `DELETE ?id=`.
+- Five phases in operational order, derived by `buildChecklistFlow`
+  (`lib/checklist-phases.ts`): **Desain** (`design`) → **Persiapan**
+  (`stock_check`) → **Loading** (`pickup`) → **Instalasi** (`installation`) →
+  **Bongkar & Cek** (`return`). The DP is the gate that creates the
+  checklist, not a phase. Complete = every row `done`; the first non-empty
+  incomplete phase is **current**; later incomplete phases are **locked**;
+  phases with no rows are hidden.
+- Only the current phase is actionable. Finished phases collapse to a
+  `done/total selesai` line and expand read-only with per-row **Batalkan**;
+  locked phases show the open-row count and "Selesaikan {fase} dulu".
+- Row buttons are status-driven instead of a `<select>`:
+  - Persiapan: **Disiapkan** (`in_stock`), **Perlu pesan** (`need_order`),
+    **Sudah dicetak** (`printed`), **Selesai** (`done`), and for
+    `need_order` — **Buat PO** link, **Stok tiba** (`in_stock`), **Batalkan**.
+  - Desain / Loading / Instalasi: **Selesai**, **Batalkan**.
+  - Bongkar & Cek: **Selesai**, **Ada kerusakan**, **Batalkan**.
+- Saving `done` stamps `completed_at`; `pickup`/`return` rows also sync
+  `rental_status` through the DB trigger (`checked_out` / `returned`).
+  Undo clears `completed_at` but deliberately does not rewind rental status;
+  the expanded finished phase says so.
+- **Ada kerusakan** opens an inline form (reason → `note`, checkbox
+  "Dibebankan ke customer" → `charge_customer`) and saves
+  `{ status: done, damaged: true }` in one PATCH. Damaged rows show **Rusak**
+  and **Dibebankan ke customer** badges. Undo in this phase clears both flags.
+- Bongkar & Cek ends with a **Pelunasan** slot: a link to the live final
+  invoice when it exists, otherwise a hint to create it from the top action row.
+  The panel never creates or pays invoices.
+- Inline note (saved on blur), `completed_at` timestamp, rental badge on rows
+  tied to a `booking_item`.
+- **Baris bebas** — free-text row in the current phase → `POST`
+  (`booking_item_id` null, sorted last; no rental side effects).
+- Row delete (X, current phase only) — `ConfirmModal` plain confirm → `DELETE ?id=`.
+- All rows deleted → the card stays usable with a **Baris bebas** form bound to
+  the first phase.
 - No checklist + no DP → hint card: "Checklist dibuat otomatis saat DP ditandai diterima."
 
 ## Staff panel (`BookingStaffPanel`)
 
 - **Tambah** — staff `<select>` (active only), role, rencana bayar →
-  `POST /api/admin/booking-staff` (starts `planned`).
+  `POST /api/admin/booking-staff` (starts `planned`). Picking a staff
+  member prefills **Rencana bayar** with their `event_rate` (label shows
+  `Tarif event Rp …`); editing the amount wins and is sent explicitly.
+  Clearing the selection clears the prefill.
 - Rows: name, role, status badge (`Rencana` amber / `Dikonfirmasi`
   green / `Dibatalkan` gray), planned pay vs **actual pay read from the
   ledger** (Σ `out` rows carrying that `booking_staff_id` — never typed
@@ -82,20 +117,46 @@ Telepon, tanggal acara, produk (or "— Custom / tanpa paket —"), biaya transp
 Expected vs actual, side by side: Pendapatan (live final invoice's
 frozen total, else booking total + transport); Bahan, Vendor and Biaya
 lain from the invoice lines' `cost_snapshot` when the final invoice
-has one for every item line — otherwise Bahan falls back to the
-booking's consumables (`unit_cost` → `cost_price`) and Vendor to
-`products.vendor_price` plus invoice vendor lines; **Transport (bensin +
-toll)** from the booking's `transport_fuel_cost` + `transport_toll_cost`
-(an explicit cost on the invoice's transport line wins); Helper (Σ
-planned / Σ ledger `out`); Total biaya; and the Margin row (actual red
-when negative). Hand-typed invoice lines contribute to Biaya lain by
-their cost, so the admin can cost a vendor that was typed instead of
-picked. An amber note appears when consumable rows still have no cost
-(neither `unit_cost` nor `cost_price`) so a zero is never mistaken for
-a real material cost. PO-linked purchases are cashflow-only — their
-material cost already entered through the cost snapshot; the same rule
-applies to fuel/toll typed here, so it must not be entered again in
-Buku Kas. Fixed salaries don't count unless linked to this booking.
+has at least one item line and every one of them carries a cost —
+otherwise Bahan falls back to the booking's consumables (`unit_cost` →
+`cost_price`).
+
+**Package cost source** (`packageMarginCosts` in `lib/product-source.ts`)
+resolves the snapshotted `package_cost_source` (then the product's
+`cost_source`, then whether a vendor price exists) and applies exactly one
+basis:
+
+- `vendor` → Bahan is 0 (the recipe is display/checklist only) and Vendor is
+  the frozen `package_vendor_price` plus invoice vendor lines. No "unknown
+  material cost" warning is shown; a blue note under the table explains the
+  recipe is not costed.
+- `recipe` → Bahan uses the material calculation above; Vendor is only the
+  invoice vendor lines (extra vendor products), never the package vendor
+  price.
+
+Either way, the panel also shows **Transport (bensin + toll)** from the
+booking's `transport_fuel_cost` + `transport_toll_cost` (an explicit cost
+on the invoice's transport line wins); Helper (Σ planned / Σ ledger `out`);
+Total biaya; and the Margin row (actual red when negative).
+
+**Quantity units:** booking items and the recipe catalog select include the
+item's `base_unit`, and the item panel labels quantity inputs with it. Booking
+and recipe quantities are already base units (e.g. 12 balloons is `12 pcs`),
+so margin uses `quantity × cost_price per base unit` with no pack conversion.
+
+Hand-typed invoice lines contribute to Biaya lain by their cost, so the
+admin can cost a vendor that was typed instead of picked. The Aktual
+column is what the event really cost: materials, vendor and transport
+use the frozen/snapshot value (they have no ledger row of their own),
+while Helper and Biaya lain come from the ledger only — an invoice cost
+that was paid is already there, so counting the typed figure as well
+would double it. An amber note appears when consumable rows still have
+no cost (neither `unit_cost` nor `cost_price`) and that booking
+snapshot is the source of the material number, so a zero is never
+mistaken for a real material cost. PO-linked purchases are
+cashflow-only — their material cost already entered through the cost
+snapshot; the same rule applies to fuel/toll typed here, so it must not
+be entered again in Buku Kas. Fixed salaries don't count unless linked to this booking.
 
 ## Navigation
 

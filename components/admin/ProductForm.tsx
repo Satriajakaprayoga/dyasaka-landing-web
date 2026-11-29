@@ -4,7 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { revalidatePublicCatalog } from "@/lib/revalidate-public";
-import type { Category, Product, ProductImage, ProductSocialLink, Vendor } from "@/lib/types";
+import type {
+  Category,
+  Product,
+  ProductCostSource,
+  ProductImage,
+  ProductSocialLink,
+  Vendor,
+} from "@/lib/types";
 import {
   SOCIAL_PLATFORM_LABELS,
   resolveSocialEmbed,
@@ -189,6 +196,7 @@ export default function ProductForm({
   const isEdit = Boolean(product);
 
   const [form, setForm] = useState({
+    cost_source: (product?.cost_source ?? "recipe") as ProductCostSource,
     category_id: product?.category_id ?? "",
     name: product?.name ?? "",
     description: product?.description ?? "",
@@ -365,9 +373,11 @@ export default function ProductForm({
   }
 
   // Margin is always computed, never stored: selling price vs vendor price.
+  // Only a vendor product has a vendor cost to compare against.
   const priceNum = Number(form.price);
   const vendorPriceNum = Number(form.vendor_price);
   const showMargin =
+    form.cost_source === "vendor" &&
     form.price !== "" &&
     form.vendor_price !== "" &&
     Number.isFinite(priceNum) &&
@@ -375,20 +385,39 @@ export default function ProductForm({
   const margin = priceNum - vendorPriceNum;
   const marginPct = priceNum > 0 ? (margin / priceNum) * 100 : 0;
 
+  function changeCostSource(source: ProductCostSource) {
+    setForm((f) => ({ ...f, cost_source: source }));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
 
     try {
+      // Mirror the API rule before sending, so the admin sees the same
+      // inline message instead of a 400 round trip.
+      if (form.cost_source === "vendor" && form.vendor_id === "") {
+        setError("Pilih vendor untuk produk vendor");
+        return;
+      }
+      if (form.cost_source === "vendor" && form.vendor_price === "") {
+        setError("Harga vendor wajib diisi untuk produk vendor");
+        return;
+      }
+
       const payload = {
+        cost_source: form.cost_source,
         category_id: form.category_id,
         name: form.name,
         description: form.description,
         price: Number(form.price),
-        vendor_id: form.vendor_id,
-        vendor_price: form.vendor_price === "" ? null : Number(form.vendor_price),
-        ...(isEdit ? { is_active: form.is_active === "true" } : {}),
+        vendor_id: form.cost_source === "vendor" ? form.vendor_id : null,
+        vendor_price:
+          form.cost_source === "vendor" && form.vendor_price !== ""
+            ? Number(form.vendor_price)
+            : null,
+        is_active: form.is_active === "true",
       };
 
       // 1. Create or update the product record
@@ -529,7 +558,13 @@ export default function ProductForm({
         return;
       }
 
-      router.push("/admin/products");
+      // A new product continues into its package contents; an edit goes
+      // back to the list as before.
+      router.push(
+        isEdit
+          ? "/admin/products"
+          : `/admin/products/${productId}/edit?created=1#isi-paket`,
+      );
       router.refresh();
     } catch (err) {
       // Network failure or any unexpected error — surface it instead of
@@ -547,6 +582,56 @@ export default function ProductForm({
   return (
     <Card className="p-6">
       <form onSubmit={handleSubmit} className="space-y-5">
+        <fieldset>
+          <legend className={labelClass}>Sumber Produk</legend>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+            <label
+              className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                form.cost_source === "recipe"
+                  ? "border-pink-500 bg-pink-50 text-gray-900"
+                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+              }`}
+            >
+              <input
+                type="radio"
+                name="cost_source"
+                value="recipe"
+                checked={form.cost_source === "recipe"}
+                onChange={() => changeCostSource("recipe")}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="block font-medium">Produk sendiri</span>
+                <span className="block text-xs text-gray-500">
+                  Biaya dari isi paket (bahan)
+                </span>
+              </span>
+            </label>
+            <label
+              className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                form.cost_source === "vendor"
+                  ? "border-pink-500 bg-pink-50 text-gray-900"
+                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+              }`}
+            >
+              <input
+                type="radio"
+                name="cost_source"
+                value="vendor"
+                checked={form.cost_source === "vendor"}
+                onChange={() => changeCostSource("vendor")}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="block font-medium">Produk vendor</span>
+                <span className="block text-xs text-gray-500">
+                  Beli jadi, biaya dari harga vendor
+                </span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
         <div>
           <label htmlFor="kategori" className={labelClass}>Kategori</label>
           <select
@@ -601,63 +686,88 @@ export default function ProductForm({
               id="harga-rp"
             />
           </div>
-          {isEdit && (
-            <div>
-              <label htmlFor="status" className={labelClass}>Status</label>
-              <select
-                value={form.is_active}
-                onChange={(e) => update("is_active", e.target.value)}
-                className={inputClass}
+          <div>
+            <label htmlFor="status" className={labelClass}>
+              Katalog publik
+            </label>
+            <label
+              htmlFor="status"
+              className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700"
+            >
+              <input
+                type="checkbox"
+                checked={form.is_active === "true"}
+                onChange={(e) =>
+                  update("is_active", e.target.checked ? "true" : "false")
+                }
                 id="status"
-              >
-                <option value="true">Aktif</option>
-                <option value="false">Nonaktif</option>
-              </select>
-            </div>
-          )}
+              />
+              Tampilkan di katalog publik
+            </label>
+          </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="vendor-opsional" className={labelClass}>Vendor (opsional)</label>
-            <select
-              value={form.vendor_id}
-              onChange={(e) => update("vendor_id", e.target.value)}
-              className={inputClass}
-              id="vendor-opsional"
-            >
-              <option value="">Tanpa vendor</option>
-              {vendors.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                  {v.is_active ? "" : " (nonaktif)"}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="harga-vendor-rp" className={labelClass}>Harga Vendor (Rp)</label>
-            <input
-              type="number"
-              min={0}
-              value={form.vendor_price}
-              onChange={(e) => update("vendor_price", e.target.value)}
-              placeholder="Harga beli dari vendor"
-              className={inputClass}
-              id="harga-vendor-rp"
-            />{showMargin && (
-              <p
-                className={
-                  margin < 0
-                    ? "mt-1 text-xs font-medium text-red-600"
-                    : "mt-1 text-xs text-gray-500"
-                }
+        <p
+          className={
+            form.is_active === "true"
+              ? "rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700"
+              : "rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700"
+          }
+        >
+          {form.is_active === "true"
+            ? "Produk akan tampil di katalog publik setelah disimpan."
+            : "Produk disimpan sebagai draft dan tidak tampil di katalog sampai diaktifkan."}
+        </p>
+
+        {form.cost_source === "vendor" && (
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="vendor-wajib" className={labelClass}>Vendor</label>
+              <select
+                required
+                value={form.vendor_id}
+                onChange={(e) => update("vendor_id", e.target.value)}
+                className={inputClass}
+                id="vendor-wajib"
               >
-                Margin: Rp {margin.toLocaleString("id-ID")} ({marginPct.toFixed(0)}%)
-              </p>
-            )}
+                <option value="">Pilih vendor</option>
+                {vendors.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                    {v.is_active ? "" : " (nonaktif)"}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="harga-vendor-rp" className={labelClass}>
+                Harga Vendor (Rp)
+              </label>
+              <input
+                type="number"
+                required
+                min={0}
+                value={form.vendor_price}
+                onChange={(e) => update("vendor_price", e.target.value)}
+                placeholder="Harga beli dari vendor"
+                className={inputClass}
+                id="harga-vendor-rp"
+              />
+              {showMargin && (
+                <p
+                  className={
+                    margin < 0
+                      ? "mt-1 text-xs font-medium text-red-600"
+                      : "mt-1 text-xs text-gray-500"
+                  }
+                >
+                  Margin: Rp {margin.toLocaleString("id-ID")} (
+                  {marginPct.toFixed(0)}%)
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="mt-4">
           <label className={labelClass}>Social Media Links</label>

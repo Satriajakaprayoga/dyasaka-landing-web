@@ -41,8 +41,10 @@ Lines are prefilled as copies:
   `'Nominal DP harus lebih besar dari 0'`), `source_type 'custom'`.
   The UI opens a small form asking for the nominal + optional note and
   sends both (`BookingDetailActions`).
-- **Final** — 1) the package first (`products(name, price)` embed,
-  `source_type 'custom'`, sort 0) when the booking has a product;
+- **Final** — 1) the package first (`products(name)` embed,
+  `source_type 'custom'`, sort 0) when the booking has a product, priced
+  at the booking's frozen `package_price` (catalog `products.price` is a
+  fallback only for pre-snapshot rows);
   2) item lines from `booking_items`, labeled `"Name (Color, Size)"`
   like the checklist, priced at the booking's frozen `unit_price`
   (catalog `current_price` is only a default when an item is added to
