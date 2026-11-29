@@ -99,7 +99,7 @@ today, after tomorrow), **Berikutnya**.
 
 ## Screen
 
-Each row is a link to `/admin/bookings/[id]`: short date, customer +
+Each row is a link to `/admin/projects/[id]`: short date, customer +
 celebrant, package name (or "Booking custom"), `ProjectStatusBadge`, then
 the blocker chips. Rows keep the event order inside each group.
 
@@ -116,6 +116,30 @@ Empty states:
 - Dashboard **Perlu Persiapan** card ends with **Lihat semua project →**.
 - Booking list defaults to **Belum DP** and links here via the empty state
   copy; every project row links back to its booking detail.
+
+## Detail page `/admin/projects/[id]`
+
+A read-only operational summary; actions stay on the booking page.
+
+- Header: customer + celebrant, booking/project status, DP timestamp,
+  package, event date, **Buka Booking** button.
+- **Kesiapan**: the same `assessProjectReadiness` chips as the board, or a
+  green "Siap dikerjakan" line.
+- **Checklist**: progress per non-empty phase (`buildChecklistFlow`) and
+  up to 8 open rows with their phase and status (`Menunggu`,
+  `Disiapkan`, `Sudah dicetak`, `Perlu pesan`); a **Kerjakan checklist di
+  booking** link opens the interactive panel.
+- **Staff**: name, role, planned pay, and status badge; the count of
+  `planned` assignments is surfaced.
+- **Pembayaran**: tagihan / dibayar / sisa, plus one row per non-void
+  invoice (DP, Pelunasan) with status, total, paid, balance, and a link
+  to the invoice editor. Paid amounts use `netPaid` (ledger `in` minus
+  `out` reversals); the final invoice counts the DP already paid via
+  `effectivePaid`. Before a final invoice exists, the DP invoice is the
+  only bill on record.
+- **Acara**: event/installation date, phone, theme, address, message.
+- Unknown id → `notFound()`. The page opens for any booking, so a booking
+  without DP shows the `DP Belum` badge instead of disappearing.
 
 ## Not built
 

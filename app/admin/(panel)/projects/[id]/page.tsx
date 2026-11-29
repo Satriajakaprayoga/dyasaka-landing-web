@@ -1,0 +1,548 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createServerSupabase } from "@/lib/supabase-server";
+import type {
+  Booking,
+  BookingStaffStatus,
+  ChecklistItem,
+  InvoiceStatus,
+  InvoiceType,
+  Product,
+} from "@/lib/types";
+import { buildChecklistFlow } from "@/lib/checklist-phases";
+import { phaseTitles } from "@/lib/checklist-phases";
+import { assessProjectReadiness } from "@/lib/project-readiness";
+import {
+  balanceDue,
+  effectivePaid,
+  netPaid,
+  type PaymentRow,
+} from "@/lib/invoice-payments";
+import {
+  Badge,
+  BookingStatusBadge,
+  Breadcrumbs,
+  Card,
+  ProjectStatusBadge,
+  btnPrimary,
+  formatDate,
+  formatDateTime,
+  formatRupiah,
+} from "@/components/admin/ui";
+import { ArrowLeftIcon } from "@/components/admin/icons";
+
+type BookingWithProduct = Booking & {
+  products: Pick<Product, "name"> | null;
+};
+
+type StaffRow = {
+  id: string;
+  role: string | null;
+  planned_pay: number;
+  status: BookingStaffStatus;
+  staff: { name: string } | null;
+};
+
+type InvoiceRow = {
+  id: string;
+  invoice_type: InvoiceType;
+  status: InvoiceStatus;
+  invoice_number: string | null;
+  total: number;
+  due_date: string | null;
+};
+
+const staffStatusLabel: Record<
+  BookingStaffStatus,
+  { label: string; tone: "amber" | "green" | "gray" }
+> = {
+  planned: { label: "Rencana", tone: "amber" },
+  confirmed: { label: "Dikonfirmasi", tone: "green" },
+  cancelled: { label: "Dibatalkan", tone: "gray" },
+};
+
+const invoiceStatusLabel: Record<
+  InvoiceStatus,
+  { label: string; tone: "gray" | "amber" | "green" | "red" }
+> = {
+  draft: { label: "Draft", tone: "gray" },
+  issued: { label: "Terbit", tone: "amber" },
+  paid: { label: "Lunas", tone: "green" },
+  void: { label: "Dibatalkan", tone: "red" },
+};
+
+const invoiceTypeLabel: Record<InvoiceType, string> = {
+  dp: "DP",
+  final: "Pelunasan",
+};
+
+function rowStatusLabel(item: ChecklistItem) {
+  if (item.status === "done") return "Selesai";
+  if (item.status === "in_stock") return "Disiapkan";
+  if (item.status === "printed") return "Sudah dicetak";
+  if (item.status === "need_order") return "Perlu pesan";
+  return "Menunggu";
+}
+
+export default async function ProjectDetailPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  const params = await props.params;
+  const bookingId = params.id;
+  const supabase = await createServerSupabase();
+
+  const [bookingRes, checklistRes, staffRes, invoicesRes, txRes] =
+    await Promise.all([
+      supabase
+        .from("bookings")
+        .select("*, products(name)")
+        .eq("id", bookingId)
+        .single(),
+      supabase
+        .from("checklist_items")
+        .select("*")
+        .eq("booking_id", bookingId)
+        .order("sort_order"),
+      supabase
+        .from("booking_staff")
+        .select("id, role, planned_pay, status, staff:staff(name)")
+        .eq("booking_id", bookingId)
+        .order("created_at"),
+      supabase
+        .from("invoices")
+        .select("id, invoice_type, status, invoice_number, total, due_date")
+        .eq("booking_id", bookingId)
+        .order("created_at"),
+      supabase
+        .from("transactions")
+        .select("invoice_id, direction, amount")
+        .eq("booking_id", bookingId)
+        .not("invoice_id", "is", null),
+    ]);
+
+  if (!bookingRes.data) {
+    notFound();
+  }
+
+  const booking = bookingRes.data as unknown as BookingWithProduct;
+  const checklist = (checklistRes.data ?? []) as unknown as ChecklistItem[];
+  const staff = (staffRes.data ?? []) as unknown as StaffRow[];
+  const invoices = (invoicesRes.data ?? []) as unknown as InvoiceRow[];
+  const txRows = (txRes.data ?? []) as {
+    invoice_id: string | null;
+    direction: string;
+    amount: number;
+  }[];
+
+  const flow = buildChecklistFlow(checklist);
+  const readiness = assessProjectReadiness({
+    checklist: checklist.map((r) => ({ phase: r.phase, status: r.status })),
+    staff: staff.map((s) => ({ status: s.status })),
+  });
+
+  const txByInvoice = new Map<string, PaymentRow[]>();
+  for (const tx of txRows) {
+    if (!tx.invoice_id) continue;
+    const list = txByInvoice.get(tx.invoice_id) ?? [];
+    list.push({ direction: tx.direction, amount: tx.amount });
+    txByInvoice.set(tx.invoice_id, list);
+  }
+
+  const bookingPaid = netPaid(
+    txRows.map((t) => ({ direction: t.direction, amount: t.amount })),
+  );
+
+  const invoiceLines = invoices.map((inv) => {
+    const paid = netPaid(txByInvoice.get(inv.id) ?? []);
+    const effective = effectivePaid(inv.invoice_type, paid, bookingPaid);
+    const total = Number(inv.total);
+    return {
+      ...inv,
+      total,
+      paid: effective,
+      balance: balanceDue(total, effective),
+    };
+  });
+
+  const liveInvoices = invoiceLines.filter((i) => i.status !== "void");
+  const finalInvoice =
+    liveInvoices.find((i) => i.invoice_type === "final") ?? null;
+  // The final invoice bills the whole event; before it exists the DP
+  // invoice is the only bill on record.
+  const totalBilled = finalInvoice
+    ? finalInvoice.total
+    : liveInvoices.reduce((sum, i) => sum + i.total, 0);
+  const outstanding = balanceDue(totalBilled, bookingPaid);
+
+  const requiredPhases = new Set(["design", "stock_check", "pickup"]);
+  const openRows = checklist
+    .filter((row) => row.status !== "done")
+    .sort((a, b) => {
+      const aReq = requiredPhases.has(a.phase) ? 0 : 1;
+      const bReq = requiredPhases.has(b.phase) ? 0 : 1;
+      return aReq - bReq || a.sort_order - b.sort_order;
+    });
+  const staffPlanned = staff.filter((s) => s.status === "planned").length;
+  const phaseRows = flow.phases.filter((p) => p.state !== "empty");
+
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <Breadcrumbs
+          items={[
+            { label: "Dashboard", href: "/admin" },
+            { label: "Project", href: "/admin/projects" },
+            { label: booking.customer_name },
+          ]}
+        />
+        <Link
+          href="/admin/projects"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-gray-900"
+        >
+          <ArrowLeftIcon className="h-4 w-4" />
+          Project
+        </Link>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold text-gray-900">
+              {booking.customer_name}
+            </h1>
+            <BookingStatusBadge status={booking.status} />
+            <ProjectStatusBadge status={booking.project_status} />
+            {booking.dp_received_at ? (
+              <Badge tone="green">
+                DP {formatDateTime(booking.dp_received_at)}
+              </Badge>
+            ) : (
+              <Badge tone="amber">DP Belum</Badge>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-gray-500">
+            {booking.products?.name ?? "Booking custom"}
+            {booking.celebrant_name
+              ? ` · Untuk ${booking.celebrant_name}`
+              : ""}{" "}
+            · {formatDate(booking.event_date)}
+          </p>
+        </div>
+        <Link href={`/admin/bookings/${booking.id}`} className={btnPrimary}>
+          Buka Booking
+        </Link>
+      </div>
+
+      <Card className="mb-6 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              Kesiapan
+            </p>
+            {readiness.ready ? (
+              <p className="mt-1 flex items-center gap-2 text-sm font-medium text-emerald-700">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
+                  ✓
+                </span>
+                Siap dikerjakan — desain, persiapan, dan loading selesai.
+              </p>
+            ) : (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {readiness.blockers.map((blocker) => {
+                  switch (blocker.code) {
+                    case "checklist_missing":
+                      return (
+                        <Badge key={blocker.code} tone="amber">
+                          Checklist belum dibuat
+                        </Badge>
+                      );
+                    case "checklist_incomplete":
+                      return (
+                        <Badge key={blocker.code} tone="amber">
+                          Checklist {blocker.done}/{blocker.total}
+                        </Badge>
+                      );
+                    case "stock_need_order":
+                      return (
+                        <Badge key={blocker.code} tone="red">
+                          {blocker.count} item perlu dipesan
+                        </Badge>
+                      );
+                    case "staff_planned":
+                      return (
+                        <Badge key={blocker.code} tone="red">
+                          {blocker.count} staff belum konfirmasi
+                        </Badge>
+                      );
+                  }
+                })}
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-gray-400">
+            Instalasi & bongkar tidak menghalangi keberangkatan.
+          </p>
+        </div>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Checklist progress */}
+        <Card className="p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-semibold text-gray-900">Checklist</h2>
+            <span className="text-xs text-gray-400">
+              {flow.phases.reduce((n, p) => n + p.done, 0)}/
+              {flow.phases.reduce((n, p) => n + p.total, 0)} selesai
+            </span>
+          </div>
+
+          {phaseRows.length === 0 ? (
+            <p className="py-4 text-center text-sm text-gray-500">
+              Checklist belum dibuat. Checklist otomatis dibuat saat DP
+              ditandai diterima.
+            </p>
+          ) : (
+            <>
+              <div className="mb-4 space-y-2.5">
+                {phaseRows.map((phase) => {
+                  const percent =
+                    phase.total > 0
+                      ? Math.round((phase.done / phase.total) * 100)
+                      : 0;
+                  return (
+                    <div key={phase.key}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-gray-700">
+                          {phaseTitles[phase.key]}
+                          {phase.state === "current" && (
+                            <span className="ml-1.5 text-gray-400">
+                              · sedang dikerjakan
+                            </span>
+                          )}
+                        </span>
+                        <span className="tabular-nums text-gray-500">
+                          {phase.done}/{phase.total}
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
+                        <div
+                          className={
+                            "h-full rounded-full " +
+                            (phase.state === "complete"
+                              ? "bg-emerald-500"
+                              : "bg-gray-900")
+                          }
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">
+                {openRows.length} baris terbuka
+              </p>
+              {openRows.length === 0 ? (
+                <p className="text-sm text-emerald-700">
+                  Semua baris checklist selesai.
+                </p>
+              ) : (
+                <ul className="divide-y divide-gray-100">
+                  {openRows.slice(0, 8).map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-1.5"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-sm text-gray-800">
+                        {row.label}
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-[11px] uppercase tracking-wide text-gray-400">
+                          {phaseTitles[row.phase]}
+                        </span>
+                        <Badge
+                          tone={
+                            row.status === "need_order" ? "red" : "amber"
+                          }
+                        >
+                          {rowStatusLabel(row)}
+                        </Badge>
+                        {row.damaged && <Badge tone="red">Rusak</Badge>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {openRows.length > 8 && (
+                <p className="pt-1 text-xs text-gray-400">
+                  +{openRows.length - 8} baris lain
+                </p>
+              )}
+              <Link
+                href={`/admin/bookings/${booking.id}`}
+                className="mt-3 inline-block text-xs font-medium text-gray-900 underline underline-offset-4"
+              >
+                Kerjakan checklist di booking →
+              </Link>
+            </>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          {/* Staff */}
+          <Card className="p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="font-semibold text-gray-900">Staff</h2>
+              {staffPlanned > 0 && (
+                <Badge tone="red">{staffPlanned} belum konfirmasi</Badge>
+              )}
+            </div>
+            {staff.length === 0 ? (
+              <p className="py-2 text-sm text-gray-500">
+                Belum ada staff yang ditugaskan.
+              </p>
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {staff.map((row) => {
+                  const status = staffStatusLabel[row.status];
+                  return (
+                    <li
+                      key={row.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-gray-900">
+                          {row.staff?.name ?? "Staff"}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          {row.role ?? "Tanpa peran"} ·{" "}
+                          {formatRupiah(Number(row.planned_pay))}
+                        </p>
+                      </div>
+                      <Badge tone={status.tone}>{status.label}</Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          {/* Payment */}
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold text-gray-900">Pembayaran</h2>
+
+            <dl className="mb-3 grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <dt className="text-gray-400">Tagihan</dt>
+                <dd className="mt-0.5 font-semibold tabular-nums text-gray-900">
+                  {formatRupiah(totalBilled)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-400">Dibayar</dt>
+                <dd className="mt-0.5 font-semibold tabular-nums text-emerald-700">
+                  {formatRupiah(bookingPaid)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-400">Sisa</dt>
+                <dd
+                  className={
+                    "mt-0.5 font-semibold tabular-nums " +
+                    (outstanding > 0 ? "text-red-600" : "text-gray-900")
+                  }
+                >
+                  {formatRupiah(outstanding)}
+                </dd>
+              </div>
+            </dl>
+
+            {invoiceLines.length === 0 ? (
+              <p className="text-sm text-gray-500">
+                Belum ada invoice. Buat invoice DP dari halaman booking.
+              </p>
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {invoiceLines.map((inv) => {
+                  const status = invoiceStatusLabel[inv.status];
+                  return (
+                    <li key={inv.id} className="py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-sm font-medium text-gray-900">
+                          {invoiceTypeLabel[inv.invoice_type]}
+                          {inv.invoice_number && (
+                            <span className="text-xs font-normal text-gray-400">
+                              {inv.invoice_number}
+                            </span>
+                          )}
+                        </span>
+                        <Badge tone={status.tone}>{status.label}</Badge>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                        <span>
+                          {formatRupiah(inv.total)} · dibayar{" "}
+                          {formatRupiah(inv.paid)}
+                          {inv.balance > 0
+                            ? ` · sisa ${formatRupiah(inv.balance)}`
+                            : ""}
+                        </span>
+                        <Link
+                          href={`/admin/bookings/${booking.id}/invoice/${inv.id}`}
+                          className="font-medium text-gray-900 underline underline-offset-4"
+                        >
+                          Buka
+                        </Link>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        {/* Event info */}
+        <Card className="p-4 lg:col-span-2">
+          <h2 className="mb-3 font-semibold text-gray-900">Acara</h2>
+          <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs text-gray-400">Tanggal acara</dt>
+              <dd className="mt-0.5 text-gray-900">
+                {formatDate(booking.event_date)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400">Instalasi</dt>
+              <dd className="mt-0.5 text-gray-900">
+                {formatDate(booking.installation_date)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400">Telepon</dt>
+              <dd className="mt-0.5 text-gray-900">{booking.phone}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400">Tema</dt>
+              <dd className="mt-0.5 text-gray-900">
+                {booking.theme || "—"}
+              </dd>
+            </div>
+            <div className="sm:col-span-2 lg:col-span-4">
+              <dt className="text-xs text-gray-400">Lokasi</dt>
+              <dd className="mt-0.5 text-gray-900">{booking.event_address}</dd>
+            </div>
+            {booking.message && (
+              <div className="sm:col-span-2 lg:col-span-4">
+                <dt className="text-xs text-gray-400">Pesan / catatan</dt>
+                <dd className="mt-0.5 whitespace-pre-line text-gray-900">
+                  {booking.message}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Card>
+      </div>
+    </div>
+  );
+}

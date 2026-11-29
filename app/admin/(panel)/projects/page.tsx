@@ -260,7 +260,7 @@ export default async function ProjectsPage(props: {
                 {groupRows.map((p) => (
                   <Link
                     key={p.id}
-                    href={`/admin/bookings/${p.id}`}
+                    href={`/admin/projects/${p.id}`}
                     className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-gray-50"
                   >
                     <span className="w-20 shrink-0 text-xs text-gray-500">

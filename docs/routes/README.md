@@ -49,6 +49,7 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, social links, is_active, recipe ("Isi Paket") |
 | `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list (default **Belum DP**), search/filters, pagination, inline status change |
 | `/admin/projects` | [admin/projects.md](admin/projects.md) | Project board: DP-received jobs by date, readiness blockers, horizon/ready filters |
+| `/admin/projects/[id]` | [admin/projects.md](admin/projects.md) | Project detail: readiness, checklist progress, staff, payment/invoice status |
 | `/admin/bookings/new` | [admin/bookings-new.md](admin/bookings-new.md) | Record a new booking (product or custom) |
 | `/admin/bookings/[id]` | [admin/bookings-detail.md](admin/bookings-detail.md) | Booking detail: item snapshot, 5-phase checklist (design → preparation → loading → installation → teardown), staff + margin, DP + project status + invoice slots |
 | `/admin/bookings/[id]/edit` | [admin/bookings-edit.md](admin/bookings-edit.md) | Edit booking details/status |
