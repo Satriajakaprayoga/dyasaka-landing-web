@@ -123,7 +123,7 @@ export default function BookingDetailActions({
   function markDpReceived() {
     if (
       !confirm(
-        "Tandai DP diterima? Checklist 3 fase (stok, pengambilan, pengembalian) akan dibuat otomatis.",
+        "Tandai DP diterima? Checklist 5 fase (desain, persiapan, loading, instalasi, bongkar) akan dibuat otomatis.",
       )
     )
       return;

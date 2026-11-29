@@ -24,7 +24,9 @@ A booking appears on this page only when **all** hold:
 2. `status != 'cancelled'`.
 3. `project_status != 'completed'` — an admin-marked finished project is
    excluded even if a checklist row is still open.
-4. Within the selected horizon (default today … today + 30).
+4. Within the selected horizon (default up to today + 30). There is no
+   lower bound: overdue projects stay on the board so they cannot be
+   forgotten.
 
 There is no “create project” action and no `projects` table. A booking
 becomes a project the moment its DP is marked received.
@@ -40,7 +42,7 @@ select id, customer_name, celebrant_name, event_date, project_status,
 where dp_received_at is not null
   and status != 'cancelled'
   and project_status != 'completed'
-  [and event_date between today and today + 7/30]
+  [and event_date <= today + 7/30]
 order by event_date asc
 limit 200
 ```
@@ -85,17 +87,17 @@ A ready project shows one green **Siap** chip instead.
 | `horizon` | `7`, `30`, `all` | `30` |
 | `ready` | `0`, `1` | `0` |
 
-- `horizon` limits `event_date`; `all` has no upper bound and includes past
-  projects under **Terlewat**.
+- `horizon` caps `event_date`; past projects are always included under
+  **Terlewat**, and `all` has no upper bound either way.
 - `ready=0` hides ready projects; `ready=1` shows everything.
 - Chips are plain links; the active one is highlighted.
 - Summary: `N project · M belum siap` (plus a cap note at 200 rows).
 
 ## Groups
 
-`projectDateGroup` buckets by event date: **Terlewat** (only with
-`horizon=all`), **Hari ini**, **Besok**, **Minggu ini** (within 7 days of
-today, after tomorrow), **Berikutnya**.
+`projectDateGroup` buckets by event date: **Terlewat**, **Hari ini**,
+**Besok**, **Minggu ini** (within 7 days of today, after tomorrow),
+**Berikutnya**.
 
 ## Screen
 
@@ -115,7 +117,8 @@ Empty states:
 - Sidebar **Project** (after **Booking**), `ClipboardIcon`.
 - Dashboard **Perlu Persiapan** card ends with **Lihat semua project →**.
 - Booking list defaults to **Belum DP** and links here via the empty state
-  copy; every project row links back to its booking detail.
+  copy; every project row opens its project summary, which links back to
+  the booking detail.
 
 ## Detail page `/admin/projects/[id]`
 
@@ -133,7 +136,8 @@ A read-only operational summary; actions stay on the booking page.
   `planned` assignments is surfaced.
 - **Pembayaran**: tagihan / dibayar / sisa, plus one row per non-void
   invoice (DP, Pelunasan) with status, total, paid, balance, and a link
-  to the invoice editor. Paid amounts use `netPaid` (ledger `in` minus
+  to the invoice editor. When only a DP invoice exists, an amber note
+  says the figures are the issued bill, not the event total. Paid amounts use `netPaid` (ledger `in` minus
   `out` reversals); the final invoice counts the DP already paid via
   `effectivePaid`. Before a final invoice exists, the DP invoice is the
   only bill on record.
