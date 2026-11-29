@@ -316,7 +316,7 @@ async function BookingPanelsSection({
     // booking_item at all.
     supabase
       .from("invoices")
-      .select("total, invoice_items(source_type, quantity, cost_snapshot)")
+      .select("id, status, total, invoice_items(source_type, quantity, cost_snapshot)")
       .eq("booking_id", bookingId)
       .eq("invoice_type", "final")
       .in("status", ["issued", "paid"])
@@ -583,6 +583,11 @@ async function BookingPanelsSection({
         items={checklist}
         bookingItems={items}
         dpReceivedAt={dpReceivedAt}
+        finalInvoice={
+          finalInvoiceRes.data
+            ? { id: finalInvoiceRes.data.id, status: finalInvoiceRes.data.status }
+            : null
+        }
       />
       <BookingStaffPanel
         bookingId={bookingId}

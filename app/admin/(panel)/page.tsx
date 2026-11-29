@@ -331,7 +331,7 @@ async function UpcomingBookings() {
 
 // ---------- Operational sections (§5) ----------
 
-/** DP-paid upcoming bookings whose pickup phase isn't finished yet. */
+/** DP-paid upcoming bookings whose checklist still has open rows. */
 async function PrepNeeded({ today }: { today: string }) {
   const supabase = await createServerSupabase();
 
@@ -350,9 +350,7 @@ async function PrepNeeded({ today }: { today: string }) {
     }[]>();
 
   const pending = (data ?? []).filter((b) =>
-    (b.checklist_items ?? []).some(
-      (c) => c.phase === "pickup" && c.status !== "done",
-    ),
+    (b.checklist_items ?? []).some((c) => c.status !== "done"),
   );
 
   return (
@@ -360,10 +358,8 @@ async function PrepNeeded({ today }: { today: string }) {
       {pending.length > 0 ? (
         <ul className="divide-y divide-gray-100">
           {pending.map((b) => {
-            const pickup = (b.checklist_items ?? []).filter(
-              (c) => c.phase === "pickup",
-            );
-            const done = pickup.filter((c) => c.status === "done").length;
+            const rows = b.checklist_items ?? [];
+            const done = rows.filter((c) => c.status === "done").length;
             return (
               <li key={b.id}>
                 <Link
@@ -379,7 +375,7 @@ async function PrepNeeded({ today }: { today: string }) {
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
-                    Pengambilan {done}/{pickup.length}
+                    Persiapan {done}/{rows.length}
                   </span>
                 </Link>
               </li>
@@ -389,7 +385,7 @@ async function PrepNeeded({ today }: { today: string }) {
       ) : (
         <EmptyState
           title="Tidak ada persiapan tertunda"
-          subtitle="Semua booking ber-DP sudah lewat fase pengambilan."
+          subtitle="Semua checklist booking ber-DP sudah selesai."
         />
       )}
     </Card>

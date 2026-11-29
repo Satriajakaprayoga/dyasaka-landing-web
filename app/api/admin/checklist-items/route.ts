@@ -7,10 +7,17 @@ const validStatuses: ChecklistStatus[] = [
   'pending',
   'in_stock',
   'need_order',
+  'printed',
   'done',
 ];
 
-const validPhases: ChecklistPhase[] = ['stock_check', 'pickup', 'return'];
+const validPhases: ChecklistPhase[] = [
+  'design',
+  'stock_check',
+  'pickup',
+  'installation',
+  'return',
+];
 
 /**
  * Admin-only CRUD for the 3-phase booking checklist.
@@ -32,7 +39,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { id, status, note } = body;
+  const { id, status, note, damaged, charge_customer } = body;
 
   if (!id) {
     return NextResponse.json(
@@ -53,6 +60,12 @@ export async function PATCH(req: NextRequest) {
   }
   if (note !== undefined) {
     patch.note = note === '' ? null : note;
+  }
+  if (damaged !== undefined) {
+    patch.damaged = Boolean(damaged);
+  }
+  if (charge_customer !== undefined) {
+    patch.charge_customer = Boolean(charge_customer);
   }
 
   if (Object.keys(patch).length === 0) {

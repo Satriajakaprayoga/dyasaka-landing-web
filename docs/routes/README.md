@@ -49,7 +49,7 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, social links, is_active, recipe ("Isi Paket") |
 | `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list, search/filters, pagination, inline status change |
 | `/admin/bookings/new` | [admin/bookings-new.md](admin/bookings-new.md) | Record a new booking (product or custom) |
-| `/admin/bookings/[id]` | [admin/bookings-detail.md](admin/bookings-detail.md) | Booking detail: item snapshot, 3-phase checklist, staff + margin, DP + project status + invoice slots |
+| `/admin/bookings/[id]` | [admin/bookings-detail.md](admin/bookings-detail.md) | Booking detail: item snapshot, 5-phase checklist (design → preparation → loading → installation → teardown), staff + margin, DP + project status + invoice slots |
 | `/admin/bookings/[id]/edit` | [admin/bookings-edit.md](admin/bookings-edit.md) | Edit booking details/status |
 | `/admin/bookings/[id]/invoice/[invoiceId]` | [admin/bookings-invoice.md](admin/bookings-invoice.md) | Invoice editor: draft lines, issue, record payment, public link, void/delete |
 | `/admin/items` | [admin/items-list.md](admin/items-list.md) | Inventory list, search/filters, pagination, low-stock badge |

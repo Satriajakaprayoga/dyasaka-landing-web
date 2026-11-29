@@ -8,8 +8,8 @@ the existing schema (`categories`, `products`, `product_images`, `bookings`,
 - Consumable vs. rentable item types, each with different stock behavior
 - Balloon variants (color, size) with their own price and stock
 - Price history, so changing a price never rewrites past bookings
-- A 3-phase checklist workflow (stock check → pickup → return) tied to
-  down-payment confirmation
+- A 5-phase checklist workflow (design → preparation → loading →
+  installation → teardown) tied to down-payment confirmation
 - Operational "project status" tracking, separate from the sales status
 - External vendors (clown, photographer, etc.) booked per event, separate
   from owned inventory
@@ -390,12 +390,15 @@ Note: `bookings.status` (`pending`/`confirmed`/`done`/`cancelled`) and
 
 ### `checklist_items`
 
-A 3-phase operational checklist, generated automatically the moment
-`dp_received_at` is set on a booking (not at initial booking creation — no
-prep work starts until the deposit is in). Recording a payment against the
-`dp` invoice stamps `dp_received_at` when it is still null, so the money path
-itself starts prep work; the admin can also mark it by hand. Rows are seeded from that
-booking's `booking_items`.
+A 5-phase operational checklist that follows how a decoration job actually
+runs. It is generated automatically the moment `dp_received_at` is set on a
+booking (not at initial booking creation — no prep work starts until the
+deposit is in).
+The deposit is the gate, not a phase. Recording a payment against the `dp`
+invoice stamps `dp_received_at` when it is still null, so the money path
+itself starts prep work; the admin can also mark it by hand. Per-item rows
+are seeded from that booking's `booking_items`; `design` and `installation`
+each get one booking-wide row (`booking_item_id` null).
 
 If the deposit arrives while the booking still has no items, the trigger
 seeds nothing (and its exactly-once guard keeps it quiet).
@@ -406,17 +409,28 @@ rows already exist, it only appends rows for the new item.
 
 Phases and their behavior:
 
-1. **`stock_check`** — "is this physically available, or does it need to be
-   ordered/made?" Uses the full `status` range below, since this phase can
-   resolve to more than done/not-done.
-2. **`pickup`** — "has this left the warehouse for the event?" Simple
-   progression toward `done`.
-3. **`return`** — "has this come back?" Generated **only** for `booking_items`
-   whose linked item is `rentable` — consumables never get a return-phase row,
-   since they are not returned. When a `return`-phase row is marked `done`,
-   this also updates the linked `booking_items` row: sets `rental_status =
-returned` and `returned_at = now()`. This is the confirmation that a
-   rentable item is back in stock and available for future bookings.
+1. **`design`** — "which design are we building?" One seeded row
+   ("Desain disetujui customer"); extra rows cover a redesign or revisions.
+   No rental side effect.
+2. **`stock_check`** — preparation: "is this physically available, or does it
+   need to be ordered/bought/printed?" Uses the full `status` range below
+   (`in_stock` = prepared, `printed` = produced/printed), since this phase
+   resolves to more than done/not-done. `need_order` rows drive the project
+   board's shortage count and the PO link.
+3. **`pickup`** — loading: "has this left the warehouse for the event?" Also
+   carries the tool checklist (pump, glue gun, styrofoam). Simple progression
+   toward `done`; marking done sets `rental_status = checked_out`.
+4. **`installation`** — "is the decoration up on site?" One seeded row; no
+   rental side effect.
+5. **`return`** — teardown: "has this come back, and is anything broken?"
+   Generated **only** for `booking_items` whose linked item is `rentable` —
+   consumables never get a return-phase row, since they are not returned.
+   When a `return`-phase row is marked `done`, this also updates the linked
+   `booking_items` row: sets `rental_status = returned` and
+   `returned_at = now()`. Damage is recorded on the row (`damaged`,
+   `charge_customer`) and the final payment is collected in this phase.
+   This is the confirmation that a rentable item is back in stock and
+   available for future bookings.
 
 Fields:
 
@@ -425,12 +439,18 @@ Fields:
 - `booking_item_id` — nullable FK → booking_items; null for free-text/custom
   checklist entries not tied to a specific item (e.g. "confirm venue
   address")
-- `phase` — one of: `stock_check`, `pickup`, `return`
+- `phase` — one of: `design`, `stock_check`, `pickup`, `installation`,
+  `return` (20261129140000)
 - `label` — display text, e.g. "Red Balloons x50", "Arch Stand x1"
-- `status` — one of: `pending`, `in_stock`, `need_order`, `done`
-  (`in_stock`/`need_order` are meaningful mainly for the `stock_check` phase;
-  `pickup`/`return` phases typically only move between `pending` and `done`)
+- `status` — one of: `pending`, `in_stock`, `need_order`, `printed`, `done`
+  (`in_stock`/`printed`/`need_order` are meaningful mainly for the
+  `stock_check` phase; other phases typically move between `pending` and
+  `done`). Only `done` counts as complete.
 - `note` — nullable, e.g. "ordered from supplier, arriving Tuesday"
+- `damaged` — boolean, default false; set on teardown when the item came back
+  broken
+- `charge_customer` — boolean, default false; the damage is billed to the
+  customer (the invoice line itself is still created manually)
 - `completed_at` — nullable timestamp
 - `sort_order`
 - `created_at`

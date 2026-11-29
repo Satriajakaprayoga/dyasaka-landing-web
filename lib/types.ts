@@ -213,9 +213,22 @@ export type BookingItem = {
 
 // ---------- Booking checklist ----------
 
-export type ChecklistPhase = 'stock_check' | 'pickup' | 'return';
+// Operational order of a decoration job: design -> preparation (buy /
+// print) -> loading -> installation -> teardown & check. The down
+// payment is the gate that creates the checklist, not a phase.
+export type ChecklistPhase =
+  | 'design'
+  | 'stock_check'
+  | 'pickup'
+  | 'installation'
+  | 'return';
 
-export type ChecklistStatus = 'pending' | 'in_stock' | 'need_order' | 'done';
+export type ChecklistStatus =
+  | 'pending'
+  | 'in_stock'
+  | 'need_order'
+  | 'printed'
+  | 'done';
 
 export type ChecklistItem = {
   id: string;
@@ -227,6 +240,10 @@ export type ChecklistItem = {
   note: string | null;
   completed_at: string | null;
   sort_order: number;
+  // Teardown-only: the item came back damaged and whether the customer
+  // pays for it. Recorded here; billing still happens on the invoice.
+  damaged: boolean;
+  charge_customer: boolean;
 };
 
 // ---------- Company settings (§8) ----------

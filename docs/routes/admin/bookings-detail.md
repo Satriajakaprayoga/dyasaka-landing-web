@@ -54,11 +54,40 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
 
 ## Checklist panel (`ChecklistPanel`)
 
-- Three phase cards: **Persiapan Stok** (`stock_check`), **Pengambilan** (`pickup`), **Pengembalian** (`return`), rows sorted by `sort_order`.
-- Row: label (strikethrough when done), status `<select>` (stock_check: Menunggu/Stok Ada/Perlu Pesan/Selesai; pickup+return: Menunggu/Selesai) → `PATCH`; saving "Selesai" stamps `completed_at` and the DB trigger syncs `rental_status` (pickup → `checked_out`, return → `returned`). Un-marking does not rewind rental status.
-- Inline note (saved on blur), `completed_at` timestamp, return rows show the synced `RentalStatusBadge`.
-- **Baris bebas** — free-text row per phase → `POST` (`booking_item_id` null, sorted last; no rental side effects).
-- Row delete (X) — `ConfirmModal` plain confirm (checklist rows have no children) → `DELETE ?id=`.
+- Five phases in operational order, derived by `buildChecklistFlow`
+  (`lib/checklist-phases.ts`): **Desain** (`design`) → **Persiapan**
+  (`stock_check`) → **Loading** (`pickup`) → **Instalasi** (`installation`) →
+  **Bongkar & Cek** (`return`). The DP is the gate that creates the
+  checklist, not a phase. Complete = every row `done`; the first non-empty
+  incomplete phase is **current**; later incomplete phases are **locked**;
+  phases with no rows are hidden.
+- Only the current phase is actionable. Finished phases collapse to a
+  `done/total selesai` line and expand read-only with per-row **Batalkan**;
+  locked phases show the open-row count and "Selesaikan {fase} dulu".
+- Row buttons are status-driven instead of a `<select>`:
+  - Persiapan: **Disiapkan** (`in_stock`), **Perlu pesan** (`need_order`),
+    **Sudah dicetak** (`printed`), **Selesai** (`done`), and for
+    `need_order` — **Buat PO** link, **Stok tiba** (`in_stock`), **Batalkan**.
+  - Desain / Loading / Instalasi: **Selesai**, **Batalkan**.
+  - Bongkar & Cek: **Selesai**, **Ada kerusakan**, **Batalkan**.
+- Saving `done` stamps `completed_at`; `pickup`/`return` rows also sync
+  `rental_status` through the DB trigger (`checked_out` / `returned`).
+  Undo clears `completed_at` but deliberately does not rewind rental status;
+  the expanded finished phase says so.
+- **Ada kerusakan** opens an inline form (reason → `note`, checkbox
+  "Dibebankan ke customer" → `charge_customer`) and saves
+  `{ status: done, damaged: true }` in one PATCH. Damaged rows show **Rusak**
+  and **Dibebankan ke customer** badges. Undo in this phase clears both flags.
+- Bongkar & Cek ends with a **Pelunasan** slot: a link to the live final
+  invoice when it exists, otherwise a hint to create it from the top action row.
+  The panel never creates or pays invoices.
+- Inline note (saved on blur), `completed_at` timestamp, rental badge on rows
+  tied to a `booking_item`.
+- **Baris bebas** — free-text row in the current phase → `POST`
+  (`booking_item_id` null, sorted last; no rental side effects).
+- Row delete (X, current phase only) — `ConfirmModal` plain confirm → `DELETE ?id=`.
+- All rows deleted → the card stays usable with a **Baris bebas** form bound to
+  the first phase.
 - No checklist + no DP → hint card: "Checklist dibuat otomatis saat DP ditandai diterima."
 
 ## Staff panel (`BookingStaffPanel`)
