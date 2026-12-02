@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { btnPrimary, btnSecondary, formatDate } from "./ui";
-import { XIcon } from "./icons";
+import { XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { formatDate } from "./ui";
 
 type Props = {
   open: boolean;
@@ -38,83 +47,65 @@ export default function ConfirmModal({
   onConfirm,
   onClose,
 }: Props) {
-  useEffect(() => {
-    if (!open) return;
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !busy) onClose();
-    }
-
-    document.addEventListener("keydown", onKeyDown);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [open, busy, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onClose();
+      }}
     >
-      <div
-        className="absolute inset-0 bg-gray-900/50"
-        onClick={() => !busy && onClose()}
-      />
-
-      <div className="relative w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-          <button
-            type="button"
-            onClick={() => !busy && onClose()}
-            aria-label="Tutup"
-            className="-m-1.5 rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900"
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
-        </div>
-
-        {description && (
-          <p className="mt-1.5 text-sm text-gray-500">{description}</p>
-        )}
+      <DialogContent className="max-w-md" showCloseButton={false}>
+        <DialogHeader className="flex-row items-start justify-between gap-3">
+          <div>
+            <DialogTitle className="text-base font-semibold text-gray-900">
+              {title}
+            </DialogTitle>
+            {description && (
+              <DialogDescription className="mt-1.5 text-sm text-gray-500">
+                {description}
+              </DialogDescription>
+            )}
+          </div>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Tutup"
+              disabled={busy}
+            >
+              <XIcon className="h-4 w-4" />
+            </Button>
+          </DialogClose>
+        </DialogHeader>
 
         {children && (
-          <div className="mt-4 max-h-60 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm">
+          <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm">
             {children}
           </div>
         )}
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button
+        <DialogFooter>
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
             disabled={busy}
-            className={btnSecondary}
           >
             Batal
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant={tone === "primary" ? "default" : "destructive"}
             onClick={onConfirm}
             disabled={busy || disabled}
             title={disabled ? "Tidak dapat dilanjutkan" : undefined}
-            className={
-              tone === "primary"
-                ? btnPrimary
-                : "inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-            }
           >
             {busy ? busyLabel : confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
