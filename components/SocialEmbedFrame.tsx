@@ -14,12 +14,12 @@ const WRAPPER: Record<SocialEmbed["layout"], Record<"full" | "preview", string>>
       preview: "aspect-video w-full max-w-[240px] bg-black",
     },
     portrait: {
-      full: "aspect-[9/16] w-full max-w-[340px] bg-white",
-      preview: "aspect-[9/16] w-full max-w-[150px] bg-white",
+      full: "aspect-9/16 w-full max-w-[340px] bg-white",
+      preview: "aspect-9/16 w-full max-w-[150px] bg-white",
     },
     post: {
-      full: "aspect-[4/5] w-full max-w-sm bg-white",
-      preview: "aspect-[4/5] w-full max-w-[180px] bg-white",
+      full: "aspect-4/5 w-full max-w-sm bg-white",
+      preview: "aspect-4/5 w-full max-w-[180px] bg-white",
     },
   };
 

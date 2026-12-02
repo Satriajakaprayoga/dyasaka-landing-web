@@ -257,7 +257,7 @@ export default function ItemsView() {
               type="checkbox"
               checked={low}
               onChange={(e) => setFilter({ low: e.target.checked })}
-              className="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+              className="h-4 w-4 rounded-sm border-gray-300 text-gray-900 focus:ring-gray-900"
             />
             Hanya stok rendah
           </label>

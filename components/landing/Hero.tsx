@@ -18,7 +18,7 @@ const CONFETTI = [
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden rounded-b-[3rem] bg-gradient-to-b from-pink-100 via-pink-50 to-white">
+    <section className="relative overflow-hidden rounded-b-[3rem] bg-linear-to-b from-pink-100 via-pink-50 to-white">
       {BALLOONS.map((b, i) => (
         <div
           key={i}
@@ -39,7 +39,7 @@ export function Hero() {
       ))}
 
       <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-pink-600 shadow-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-pink-600 shadow-xs">
           🎈 Dekorasi Balon Premium
         </span>
         <h1 className="mx-auto mt-5 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">

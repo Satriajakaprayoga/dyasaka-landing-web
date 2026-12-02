@@ -161,7 +161,7 @@ export function ProductCardsSkeleton({ count = 6 }: { count?: number }) {
         <div
           key={i}
           aria-hidden="true"
-          className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+          className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs"
         >
           <div className="flex items-center gap-3">
             <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />

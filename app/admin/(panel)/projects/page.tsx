@@ -206,7 +206,7 @@ export default async function ProjectsPage(props: {
         >
           <span
             className={
-              "flex h-3.5 w-3.5 items-center justify-center rounded border " +
+              "flex h-3.5 w-3.5 items-center justify-center rounded-sm border " +
               (showReady ? "border-white bg-white/20" : "border-gray-300")
             }
             aria-hidden="true"

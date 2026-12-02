@@ -100,7 +100,7 @@ export default function ProductGallery({
         role="region"
         aria-roledescription="carousel"
         aria-label={`Foto ${name}`}
-        className="relative aspect-square overflow-hidden rounded-2xl border border-gray-100 bg-pink-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500"
+        className="relative aspect-square overflow-hidden rounded-2xl border border-gray-100 bg-pink-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500"
       >
         <div
           ref={trackRef}
@@ -110,7 +110,7 @@ export default function ProductGallery({
           onPointerCancel={() => {
             tapStart.current = null;
           }}
-          className="flex h-full w-full cursor-zoom-in snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex h-full w-full cursor-zoom-in snap-x snap-mandatory overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden"
         >
           {images.map((img, i) => (
             <div
@@ -140,7 +140,7 @@ export default function ProductGallery({
               aria-label="Foto sebelumnya"
               onClick={() => scrollTo(active - 1)}
               disabled={active === 0}
-              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur transition hover:bg-white active:scale-95 disabled:pointer-events-none disabled:opacity-0"
+              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 disabled:pointer-events-none disabled:opacity-0"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -160,7 +160,7 @@ export default function ProductGallery({
               aria-label="Foto berikutnya"
               onClick={() => scrollTo(active + 1)}
               disabled={active === total - 1}
-              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur transition hover:bg-white active:scale-95 disabled:pointer-events-none disabled:opacity-0"
+              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95 disabled:pointer-events-none disabled:opacity-0"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -187,7 +187,7 @@ export default function ProductGallery({
           aria-label="Lihat foto layar penuh"
           title="Lihat foto layar penuh"
           onClick={() => setLightboxOpen(true)}
-          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur transition hover:bg-white active:scale-95"
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-md backdrop-blur-sm transition hover:bg-white active:scale-95"
         >
           <svg
             viewBox="0 0 24 24"

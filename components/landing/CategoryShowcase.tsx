@@ -7,7 +7,7 @@ const TINTS = ["bg-pink-50", "bg-rose-50", "bg-amber-50", "bg-sky-50"] as const;
 
 export function CategoryShowcase({ categories }: { categories: Category[] }) {
   return (
-    <section className="bg-gradient-to-b from-white to-pink-50/50 py-14 sm:py-20">
+    <section className="bg-linear-to-b from-white to-pink-50/50 py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <SectionHeading
           eyebrow="Kategori"

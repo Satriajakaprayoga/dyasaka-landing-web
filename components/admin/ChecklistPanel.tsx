@@ -138,7 +138,7 @@ function DamageForm({
           type="checkbox"
           checked={charge}
           onChange={(e) => onChangeCharge(e.target.checked)}
-          className="h-3.5 w-3.5 rounded border-gray-300"
+          className="h-3.5 w-3.5 rounded-sm border-gray-300"
         />
         Dibebankan ke customer
       </label>
@@ -533,7 +533,7 @@ export default function ChecklistPanel({
                 setNoteDrafts((d) => ({ ...d, [row.id]: e.target.value }))
               }
               onBlur={() => handleNoteBlur(row)}
-              className="flex-1 rounded-lg border border-transparent bg-gray-50 px-2 py-1 text-xs text-gray-600 transition hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-gray-900"
+              className="flex-1 rounded-lg border border-transparent bg-gray-50 px-2 py-1 text-xs text-gray-600 transition hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-gray-900"
             />
             {row.completed_at && (
               <span className="shrink-0">

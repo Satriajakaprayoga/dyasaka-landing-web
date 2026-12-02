@@ -480,7 +480,7 @@ export default function BookingItemsPanel({
                           setDraft(row.id, "quantity", e.target.value)
                         }
                         onBlur={() => handleBlurCommit(row, "quantity")}
-                        className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                        className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-gray-900"
                       />
                     </label>
                     <label className="flex items-center gap-2">
@@ -493,7 +493,7 @@ export default function BookingItemsPanel({
                           setDraft(row.id, "unit_price", e.target.value)
                         }
                         onBlur={() => handleBlurCommit(row, "unit_price")}
-                        className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                        className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-gray-900"
                       />
                     </label>
                   </div>

@@ -71,7 +71,7 @@ async function compressImage(file: File): Promise<File> {
 
 function CoverBadge() {
   return (
-    <span className="absolute left-1 top-1 rounded bg-pink-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+    <span className="absolute left-1 top-1 rounded-sm bg-pink-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
       Utama
     </span>
   );

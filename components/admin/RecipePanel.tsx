@@ -152,7 +152,7 @@ function AddRecipeForm({
             type="checkbox"
             checked={isIncluded}
             onChange={(e) => setIsIncluded(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300"
+            className="h-4 w-4 rounded-sm border-gray-300"
           />
           Termasuk dalam paket
           <span className="text-xs text-gray-400">
@@ -164,7 +164,7 @@ function AddRecipeForm({
             type="checkbox"
             checked={isShowPublic}
             onChange={(e) => setIsShowPublic(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300"
+            className="h-4 w-4 rounded-sm border-gray-300"
           />
           Tampil di halaman produk
         </label>
@@ -457,7 +457,7 @@ export default function RecipePanel({
                           }))
                         }
                         onBlur={() => handleQuantityCommit(row)}
-                        className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900"
+                        className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-gray-900"
                       />
                     </label>
                     <button

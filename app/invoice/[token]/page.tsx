@@ -87,7 +87,7 @@ export default async function PublicInvoicePage(props: {
     return (
       <main className="min-h-screen bg-gray-100 px-4 py-10">
         <div className="mx-auto max-w-md">
-          <div className="rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+          <div className="rounded-xl border border-gray-200 bg-white p-8 text-center shadow-xs">
             <p className="text-lg font-semibold text-gray-900">
               Invoice telah digantikan
             </p>
@@ -119,7 +119,7 @@ export default async function PublicInvoicePage(props: {
   return (
     <main className="min-h-screen bg-gray-100 px-4 py-10 print:bg-white print:py-0">
       <div className="mx-auto max-w-2xl">
-        <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-sm print:border-0 print:shadow-none">
+        <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-xs print:border-0 print:shadow-none">
           {/* Company header */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">

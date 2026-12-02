@@ -37,8 +37,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
-      <body className={jakarta.variable}>
+    <html lang="id" className={jakarta.variable}>
+      <body className="font-sans">
         {children}
         <PWARegister />
       </body>

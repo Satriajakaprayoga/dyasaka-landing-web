@@ -158,7 +158,7 @@ export default function ProductCardList({
         return (
           <div
             key={p.id}
-            className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+            className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:shadow-md"
           >
             <div className="flex justify-between gap-3">
               <div className="flex items-start gap-3 ">
@@ -255,7 +255,7 @@ function ProductCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+      className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs"
     >
       <div className="flex items-center gap-3">
         <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />

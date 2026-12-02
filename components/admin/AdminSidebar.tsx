@@ -178,7 +178,7 @@ export default function AdminSidebar({ logoUrl }: Props) {
           <div className="flex items-center gap-2">
             <BrandMark
               logoUrl={logoUrl}
-              imgClass="h-7 w-7 rounded bg-white object-contain p-0.5"
+              imgClass="h-7 w-7 rounded-sm bg-white object-contain p-0.5"
               fallbackClass="text-lg"
             />
             <span className="text-sm font-semibold text-white">

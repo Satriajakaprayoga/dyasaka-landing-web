@@ -220,7 +220,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label="Naikkan urutan"
                     disabled={i === 0 || busyId === a.id}
                     onClick={() => move(i, -1)}
-                    className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
+                    className="rounded-sm p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
                   >
                     <ChevronUpIcon className="h-3.5 w-3.5" />
                   </button>
@@ -229,7 +229,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label="Turunkan urutan"
                     disabled={i === accounts.length - 1 || busyId === a.id}
                     onClick={() => move(i, 1)}
-                    className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
+                    className="rounded-sm p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
                   >
                     <ChevronDownIcon className="h-3.5 w-3.5" />
                   </button>

@@ -51,7 +51,7 @@ export default function ItemsTable({
                 Varian
               </th>
               {/* Fixed min-width so Varian/Ubah/Hapus never clip. */}
-              <th className="sticky top-0 z-10 min-w-[13rem] bg-gray-50 px-4 py-3 text-right font-medium">
+              <th className="sticky top-0 z-10 min-w-52 bg-gray-50 px-4 py-3 text-right font-medium">
                 Aksi
               </th>
             </tr>

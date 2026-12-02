@@ -43,7 +43,7 @@ export default function BookingCardList({
       {items.map((b) => (
         <div
           key={b.id}
-          className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+          className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:shadow-md"
         >
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -92,7 +92,7 @@ export default function BookingCardList({
               }
               title="Ubah status"
               aria-label={`Ubah status booking ${b.customer_name}`}
-              className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-900 disabled:opacity-50"
+              className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs font-medium text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-gray-900 disabled:opacity-50"
             >
               {bookingStatusOptions.map((s) => (
                 <option key={s.value} value={s.value}>
@@ -146,7 +146,7 @@ function BookingCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+      className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs"
     >
       <div className="flex items-center justify-between gap-2">
         <Skeleton className="h-4 w-24" />

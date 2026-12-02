@@ -25,7 +25,7 @@ const STEPS = [
 
 export function HowToOrder() {
   return (
-    <section className="bg-gradient-to-b from-white to-pink-50/50 py-14 sm:py-20">
+    <section className="bg-linear-to-b from-white to-pink-50/50 py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <SectionHeading
           eyebrow="Cara Pesan"
@@ -36,7 +36,7 @@ export function HowToOrder() {
           {STEPS.map((step, index) => (
             <li
               key={step.title}
-              className="relative rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
+              className="relative rounded-2xl border border-gray-200 bg-white p-5 shadow-xs"
             >
               <span
                 aria-hidden="true"

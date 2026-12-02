@@ -30,7 +30,7 @@ export default function ItemCardList({
         return (
           <div
             key={item.id}
-            className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+            className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:shadow-md"
           >
             <div className="flex items-center gap-2">
               <Link
@@ -116,7 +116,7 @@ function ItemCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+      className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs"
     >
       <div className="flex items-center gap-2">
         <Skeleton className="h-4 min-w-0 flex-1" />

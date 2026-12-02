@@ -64,7 +64,7 @@ export default function BookingsTable({
                 Status
               </th>
               {/* Fixed min-width so Detail/Ubah/Hapus never clip. */}
-              <th className="sticky top-0 z-10 min-w-[13rem] bg-gray-50 px-4 py-3 text-right font-medium">
+              <th className="sticky top-0 z-10 min-w-52 bg-gray-50 px-4 py-3 text-right font-medium">
                 Aksi
               </th>
             </tr>
@@ -107,7 +107,7 @@ export default function BookingsTable({
                     }
                     title="Ubah status"
                     aria-label={`Ubah status booking ${b.customer_name}`}
-                    className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-900 disabled:opacity-50"
+                    className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-gray-900 disabled:opacity-50"
                   >
                     {bookingStatusOptions.map((s) => (
                       <option key={s.value} value={s.value}>

@@ -35,10 +35,10 @@ export default function PageLoader({
         <img
           src={logoUrl}
           alt=""
-          className="h-16 w-auto max-w-[10rem] object-contain"
+          className="h-16 w-auto max-w-40 object-contain"
         />
       ) : (
-        <BalloonLogo className="h-16 w-16 animate-balloon-float drop-shadow-sm" />
+        <BalloonLogo className="h-16 w-16 animate-balloon-float drop-shadow-xs" />
       )}
       <div className="h-1.5 w-10 animate-pulse rounded-full bg-gray-300" />
       <p className="text-sm text-gray-400">{label}</p>

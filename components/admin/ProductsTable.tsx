@@ -41,7 +41,7 @@ export default function ProductsTable({
                 Status
               </th>
               {/* Fixed min-width so Ubah/Hapus never clip on narrow viewports. */}
-              <th className="sticky top-0 z-10 min-w-[11rem] bg-gray-50 px-4 py-3 text-right font-medium">
+              <th className="sticky top-0 z-10 min-w-44 bg-gray-50 px-4 py-3 text-right font-medium">
                 Aksi
               </th>
             </tr>

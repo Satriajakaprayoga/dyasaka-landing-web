@@ -255,7 +255,7 @@ async function SourceBreakdown() {
         </summary>
         <p className="mt-2 text-xs leading-relaxed text-gray-400">
           Tambahkan{" "}
-          <code className="rounded bg-gray-100 px-1 py-0.5">
+          <code className="rounded-sm bg-gray-100 px-1 py-0.5">
             ?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=nama-kampanye
           </code>{" "}
           ke link yang dibagikan. UTM lebih andal daripada referrer, terutama di

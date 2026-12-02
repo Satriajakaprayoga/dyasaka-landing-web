@@ -344,7 +344,7 @@ export default function Lightbox({
       aria-modal="true"
       aria-label={`Foto ${name} — layar penuh`}
       tabIndex={-1}
-      className="fixed inset-0 z-[70] flex flex-col bg-black/95 focus:outline-none"
+      className="fixed inset-0 z-70 flex flex-col bg-black/95 focus:outline-hidden"
     >
       {/* Top bar */}
       <div className="flex items-center justify-between gap-3 px-4 py-3 text-white">
@@ -426,7 +426,7 @@ export default function Lightbox({
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => goTo(currentRef.current - 1)}
               disabled={current === 0}
-              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-0"
+              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-0"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -447,7 +447,7 @@ export default function Lightbox({
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => goTo(currentRef.current + 1)}
               disabled={current === total - 1}
-              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-0"
+              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-0"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -491,7 +491,7 @@ function IconButton({
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
     >
       <svg
         viewBox="0 0 24 24"
