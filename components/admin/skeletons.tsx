@@ -31,8 +31,9 @@ export function StatsGridSkeleton() {
       {Array.from({ length: 4 }).map((_, i) => (
         <Card key={i} className="p-5">
           <Skeleton className="h-9 w-9 rounded-lg" />
-          <Skeleton className="mt-4 h-7 w-12" />
+          <Skeleton className="mt-4 h-8 w-14" />
           <Skeleton className="mt-2 h-4 w-24" />
+          <Skeleton className="mt-1 h-3 w-20" />
         </Card>
       ))}
     </div>
@@ -42,14 +43,15 @@ export function StatsGridSkeleton() {
 export function UpcomingBookingsSkeleton() {
   return (
     <Card>
-      <div aria-busy="true" className="space-y-4 p-4">
+      <div aria-busy="true">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4">
+          <div key={i} className="flex items-center gap-4 border-b border-border p-4 last:border-0">
             <Skeleton className="h-11 w-11 shrink-0 rounded-lg" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-4 w-3/5" />
               <Skeleton className="h-3 w-2/5" />
             </div>
+            <Skeleton className="hidden h-5 w-16 rounded-full sm:block" />
           </div>
         ))}
       </div>
@@ -91,9 +93,12 @@ export function VariantsPanelSkeleton() {
 export function DashboardSectionSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <Card aria-busy="true">
-      <div className="space-y-4 p-4">
+      <div>
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3">
+          <div
+            key={i}
+            className="flex items-center gap-3 border-b border-border p-4 last:border-0"
+          >
             <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-4 w-1/2" />
@@ -134,9 +139,12 @@ export function BookingPanelsSkeleton() {
 export function ProductTableRowsSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <Card aria-busy="true" className="overflow-hidden">
-      <div className="space-y-4 p-4">
+      <div>
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3">
+          <div
+            key={i}
+            className="flex items-center gap-3 border-b border-border p-4 last:border-0"
+          >
             <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1 space-y-1.5">
               <Skeleton className="h-4 w-1/3" />

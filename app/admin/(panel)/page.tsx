@@ -5,13 +5,16 @@ import { sourceLabel } from "@/lib/attribution";
 import Link from "next/link";
 import type { Booking, Product } from "@/lib/types";
 import {
+  Badge,
   BookingStatusBadge,
   Card,
   EmptyState,
+  PageHeader,
   btnPrimary,
   btnSecondary,
   formatDate,
 } from "@/components/admin/ui";
+import { Progress } from "@/components/ui/progress";
 import {
   CalendarIcon,
   PackageIcon,
@@ -29,31 +32,26 @@ export default function AdminHomePage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Ringkasan aktivitas Dyasaka Decoration
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/admin/products/new" className={btnSecondary}>
-            <PlusIcon className="h-4 w-4" />
-            Produk
-          </Link>
-          <Link href="/admin/bookings/new" className={btnPrimary}>
-            <PlusIcon className="h-4 w-4" />
-            Booking
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        subtitle="Ringkasan aktivitas Dyasaka Decoration"
+      >
+        <Link href="/admin/products/new" className={btnSecondary}>
+          <PlusIcon className="h-4 w-4" />
+          Produk
+        </Link>
+        <Link href="/admin/bookings/new" className={btnPrimary}>
+          <PlusIcon className="h-4 w-4" />
+          Booking
+        </Link>
+      </PageHeader>
 
       <Suspense fallback={<StatsGridSkeleton />}>
         <StatsGrid />
       </Suspense>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-gray-900">
+        <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
           Sumber Booking
         </h2>
         <Suspense fallback={<DashboardSectionSkeleton />}>
@@ -63,12 +61,12 @@ export default function AdminHomePage() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
             Booking Mendatang
           </h2>
           <Link
             href="/admin/bookings"
-            className="text-sm text-gray-500 transition hover:text-gray-900"
+            className="text-sm text-muted-foreground transition hover:text-foreground"
           >
             Lihat semua &rarr;
           </Link>
@@ -80,7 +78,7 @@ export default function AdminHomePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-gray-900">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
             Perlu Persiapan
           </h2>
           <Suspense fallback={<DashboardSectionSkeleton />}>
@@ -88,7 +86,7 @@ export default function AdminHomePage() {
           </Suspense>
         </section>
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-gray-900">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
             Barang Keluar
           </h2>
           <Suspense fallback={<DashboardSectionSkeleton />}>
@@ -96,7 +94,7 @@ export default function AdminHomePage() {
           </Suspense>
         </section>
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-gray-900">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
             Stok Menipis
           </h2>
           <Suspense fallback={<DashboardSectionSkeleton />}>
@@ -104,7 +102,7 @@ export default function AdminHomePage() {
           </Suspense>
         </section>
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-gray-900">
+          <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
             Perlu Dipesan
           </h2>
           <Suspense fallback={<DashboardSectionSkeleton />}>
@@ -140,31 +138,35 @@ async function StatsGrid() {
   const stats = [
     {
       label: "Produk",
+      description: "Katalog aktif",
       value: productCount ?? 0,
       href: "/admin/products",
       icon: PackageIcon,
-      chip: "bg-gray-900 text-white",
+      chip: "bg-muted text-foreground",
     },
     {
       label: "Booking Pending",
+      description: "Menunggu konfirmasi",
       value: pendingCount ?? 0,
       href: "/admin/bookings",
       icon: CalendarIcon,
-      chip: "bg-amber-100 text-amber-600",
+      chip: "bg-warning/10 text-warning",
     },
     {
       label: "Booking Confirmed",
+      description: "Sudah dikonfirmasi",
       value: confirmedCount ?? 0,
       href: "/admin/bookings",
       icon: CalendarIcon,
-      chip: "bg-green-100 text-green-600",
+      chip: "bg-success/10 text-success",
     },
     {
       label: "Kategori",
+      description: "Kategori produk",
       value: categoryCount ?? 0,
       href: "/admin/categories",
       icon: TagIcon,
-      chip: "bg-blue-100 text-blue-600",
+      chip: "bg-info/10 text-info",
     },
   ];
 
@@ -173,17 +175,18 @@ async function StatsGrid() {
       {stats.map((s) => (
         <Link key={s.label} href={s.href}>
           <Card className="p-5 transition hover:shadow-md">
-            <div className="flex items-center justify-between">
-              <span
-                className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.chip}`}
-              >
-                <s.icon className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-4 text-2xl font-semibold text-gray-900">
+            <span
+              className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.chip}`}
+            >
+              <s.icon className="h-4 w-4" />
+            </span>
+            <p className="mt-4 text-3xl font-semibold tabular-nums tracking-tight text-foreground">
               {s.value}
             </p>
-            <p className="mt-0.5 text-sm text-gray-500">{s.label}</p>
+            <p className="mt-1 text-sm font-medium text-foreground">
+              {s.label}
+            </p>
+            <p className="text-xs text-muted-foreground">{s.description}</p>
           </Card>
         </Link>
       ))}
@@ -215,12 +218,12 @@ async function SourceBreakdown() {
 
   return (
     <Card className="p-5">
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-muted-foreground">
         Bulan ini · {total} booking non-cancelled
       </p>
 
       {rows.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-500">
+        <p className="mt-4 text-sm text-muted-foreground">
           Belum ada booking bulan ini.
         </p>
       ) : (
@@ -230,32 +233,31 @@ async function SourceBreakdown() {
             return (
               <li key={source}>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-700">
+                  <span className="text-foreground">
                     {sourceLabel(source === "unknown" ? null : source)}
                   </span>
-                  <span className="tabular-nums text-gray-500">
+                  <span className="tabular-nums text-muted-foreground">
                     {count} · {pct}%
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                  <div
-                    className="h-full rounded-full bg-gray-900"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
+                <Progress
+                  value={pct}
+                  className="mt-2 h-1.5"
+                  aria-label={`${sourceLabel(source === "unknown" ? null : source)}: ${pct}%`}
+                />
               </li>
             );
           })}
         </ul>
       )}
 
-      <details className="mt-4 border-t border-gray-100 pt-3">
-        <summary className="cursor-pointer text-xs font-medium text-gray-500">
+      <details className="mt-4 border-t border-border pt-3">
+        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
           Cara membuat link UTM
         </summary>
-        <p className="mt-2 text-xs leading-relaxed text-gray-400">
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
           Tambahkan{" "}
-          <code className="rounded-sm bg-gray-100 px-1 py-0.5">
+          <code className="rounded-sm bg-muted px-1 py-0.5">
             ?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=nama-kampanye
           </code>{" "}
           ke link yang dibagikan. UTM lebih andal daripada referrer, terutama di
@@ -281,7 +283,7 @@ async function UpcomingBookings() {
   return (
     <Card>
       {upcoming && upcoming.length > 0 ? (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {upcoming.map((b) => {
             const date = new Date(`${b.event_date}T00:00:00`);
             const day = date.getDate();
@@ -290,7 +292,7 @@ async function UpcomingBookings() {
               .toUpperCase();
             return (
               <li key={b.id} className="flex items-center gap-4 p-4">
-                <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-gray-900 text-white">
+                <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <span className="text-sm font-semibold leading-none">
                     {day}
                   </span>
@@ -299,11 +301,11 @@ async function UpcomingBookings() {
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-gray-900">
+                  <p className="truncate text-sm font-medium text-foreground">
                     {b.products?.name ?? "Booking custom"}
                     {b.theme ? ` — ${b.theme}` : ""}
                   </p>
-                  <p className="truncate text-xs text-gray-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {b.customer_name} · {b.event_address}
                   </p>
                 </div>
@@ -356,7 +358,7 @@ async function PrepNeeded({ today }: { today: string }) {
   return (
     <Card>
       {pending.length > 0 ? (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {pending.map((b) => {
             const rows = b.checklist_items ?? [];
             const done = rows.filter((c) => c.status === "done").length;
@@ -364,19 +366,19 @@ async function PrepNeeded({ today }: { today: string }) {
               <li key={b.id}>
                 <Link
                   href={`/admin/bookings/${b.id}`}
-                  className="flex items-center justify-between gap-3 p-4 transition hover:bg-gray-50"
+                  className="flex items-center justify-between gap-3 p-4 transition hover:bg-muted/50"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-gray-900">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {b.customer_name}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground">
                       {formatDate(b.event_date)}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
+                  <Badge tone="amber">
                     Persiapan {done}/{rows.length}
-                  </span>
+                  </Badge>
                 </Link>
               </li>
             );
@@ -390,7 +392,7 @@ async function PrepNeeded({ today }: { today: string }) {
       )}
       <Link
         href="/admin/projects"
-        className="block border-t border-gray-100 px-4 py-3 text-center text-xs font-medium text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
+        className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
       >
         Lihat semua project →
       </Link>
@@ -428,7 +430,7 @@ async function CheckedOutItems() {
   return (
     <Card>
       {rows.length > 0 ? (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {rows.map((row) => {
             const details = [row.item_variants?.color, row.item_variants?.size]
               .filter(Boolean)
@@ -437,23 +439,21 @@ async function CheckedOutItems() {
               <li key={row.id}>
                 <Link
                   href={`/admin/bookings/${row.booking_id}`}
-                  className="flex items-center justify-between gap-3 p-4 transition hover:bg-gray-50"
+                  className="flex items-center justify-between gap-3 p-4 transition hover:bg-muted/50"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-gray-900">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {row.quantity}× {row.item_variants?.items?.name ?? "Item"}
                       {details && (
-                        <span className="text-gray-400"> · {details}</span>
+                        <span className="text-muted-foreground/80"> · {details}</span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-gray-500">
+                    <p className="truncate text-xs text-muted-foreground">
                       {row.bookings?.customer_name} ·{" "}
                       {row.bookings && formatDate(row.bookings.event_date)}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
-                    Di Luar
-                  </span>
+                  <Badge tone="amber">Di Luar</Badge>
                 </Link>
               </li>
             );
@@ -495,27 +495,27 @@ async function LowStock() {
   return (
     <Card>
       {low.length > 0 ? (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {low.slice(0, 10).map((v) => {
             const details = [v.color, v.size].filter(Boolean).join(", ");
             return (
               <li key={v.id}>
                 <Link
                   href={v.items ? `/admin/items/${v.items.id}` : "/admin/items"}
-                  className="flex items-center justify-between gap-3 p-4 transition hover:bg-gray-50"
+                  className="flex items-center justify-between gap-3 p-4 transition hover:bg-muted/50"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-gray-900">
+                    <p className="truncate text-sm font-medium text-foreground">
                       {v.items?.name ?? "Item"}
                       {details && (
-                        <span className="text-gray-400"> · {details}</span>
+                        <span className="text-muted-foreground/80"> · {details}</span>
                       )}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground">
                       Reorder point: {v.reorder_point}
                     </p>
                   </div>
-                  <span className="shrink-0 text-sm font-medium tabular-nums text-red-600">
+                  <span className="shrink-0 text-sm font-medium tabular-nums text-destructive">
                     {v.stock_quantity}
                   </span>
                 </Link>
@@ -560,25 +560,23 @@ async function NeedOrder() {
   return (
     <Card>
       {pending.length > 0 ? (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {pending.map((r) => (
             <li key={r.id}>
               <Link
                 href={`/admin/bookings/${r.bookings.id}`}
-                className="flex items-center justify-between gap-3 p-4 transition hover:bg-gray-50"
+                className="flex items-center justify-between gap-3 p-4 transition hover:bg-muted/50"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-gray-900">
+                  <p className="truncate text-sm font-medium text-foreground">
                     {r.label}
                   </p>
-                  <p className="truncate text-xs text-gray-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {r.bookings.customer_name} ·{" "}
                     {formatDate(r.bookings.event_date)}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20">
-                  Perlu Pesan
-                </span>
+                <Badge tone="red">Perlu Pesan</Badge>
               </Link>
             </li>
           ))}
