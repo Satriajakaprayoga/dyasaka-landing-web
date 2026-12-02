@@ -1,12 +1,11 @@
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import type { CompanyProfile, Invoice, InvoiceItem, InvoiceStatus } from "@/lib/types";
+import { formatDate, formatRupiah } from "@/components/admin/ui";
 import {
-  InvoiceStatusBadge,
-  btnPrimary,
-  formatDate,
-  formatRupiah,
-} from "@/components/admin/ui";
+  PublicInvoiceStatusBadge,
+  publicInvoiceButtonClass,
+} from "@/components/invoice/public-invoice-ui";
 import PrintButton from "./PrintButton";
 
 // On-demand static (ISR): the page renders identically for every
@@ -99,7 +98,7 @@ export default async function PublicInvoicePage(props: {
             {data.current_token && (
               <a
                 href={`/invoice/${data.current_token}`}
-                className={btnPrimary + " mt-6 inline-block"}
+                className={publicInvoiceButtonClass + " mt-6 inline-block"}
               >
                 Lihat Invoice Terbaru
               </a>
@@ -180,7 +179,7 @@ export default async function PublicInvoicePage(props: {
                 Status
               </p>
               <p className="mt-1">
-                <InvoiceStatusBadge status={invoice.status as InvoiceStatus} />
+                <PublicInvoiceStatusBadge status={invoice.status as InvoiceStatus} />
               </p>
             </div>
             <div className="text-sm">
