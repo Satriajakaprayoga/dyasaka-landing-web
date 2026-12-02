@@ -18,9 +18,23 @@ import ConfirmModal, {
   ImpactBookingList,
   type ImpactBookingRef,
 } from "./ConfirmModal";
-import { Card, EmptyState, btnSecondary, inputClass } from "./ui";
+import { Card, EmptyState, btnSecondary } from "./ui";
 import { ProductCardsSkeleton, ProductTableRowsSkeleton } from "./skeletons";
 import { GridViewIcon, TableIcon } from "./icons";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SearchIcon } from "lucide-react";
 
 type Impact = {
   blocked: boolean;
@@ -242,92 +256,80 @@ export default function ProductsView() {
   return (
     <div className="space-y-3">
       {deleteError && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {deleteError}
         </p>
       )}
 
       {/* Toolbar (shared by both views) */}
-      <div className="space-y-2 md:space-y-0 md:flex md:flex-wrap md:items-center md:gap-2">
-        <div className="w-full md:w-64">
-          <input
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+        <InputGroup className="md:w-64">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
             placeholder="Cari nama / deskripsi produk…"
             value={filters.q}
             onChange={(e) => setFilter({ q: e.target.value })}
-            className={inputClass}
             aria-label="Cari produk"
           />
-        </div>
+        </InputGroup>
         <div className="grid grid-cols-2 gap-2 md:contents">
-          <div className="md:w-44">
-            <select
-              value={filters.cat}
-              onChange={(e) => setFilter({ cat: e.target.value })}
-              className={inputClass}
-              aria-label="Filter kategori"
-            >
-              <option value="all">Semua Kategori</option>
+          <Select
+            value={filters.cat}
+            onValueChange={(value) => setFilter({ cat: value })}
+          >
+            <SelectTrigger className="w-full md:w-44" aria-label="Filter kategori">
+              <SelectValue placeholder="Semua Kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Kategori</SelectItem>
               {categories.map((c) => (
-                <option key={c.id} value={c.id}>
+                <SelectItem key={c.id} value={c.id}>
                   {c.name}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </div>
-          <div className="md:w-36">
-            <select
-              value={filters.status}
-              onChange={(e) => setFilter({ status: e.target.value })}
-              className={inputClass}
-              aria-label="Filter status"
-            >
+            </SelectContent>
+          </Select>
+          <Select
+            value={filters.status}
+            onValueChange={(value) => setFilter({ status: value })}
+          >
+            <SelectTrigger className="w-full md:w-36" aria-label="Filter status">
+              <SelectValue placeholder="Semua Status" />
+            </SelectTrigger>
+            <SelectContent>
               {statusFilterOptions.map((s) => (
-                <option key={s.value} value={s.value}>
+                <SelectItem key={s.value} value={s.value}>
                   {s.label}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </div>
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex items-center gap-2 md:ml-auto">
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-muted-foreground">
             {list.loading ? "Memuat…" : `${list.items.length} dari ${list.total} produk`}
           </span>
-          <div
-            className="hidden items-center gap-0.5 rounded-lg border border-gray-200 bg-white p-0.5 md:flex"
-            role="group"
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            value={viewMode}
+            onValueChange={(value) => {
+              if (value === "table" || value === "card") switchView(value);
+            }}
+            className="hidden md:flex"
             aria-label="Mode tampilan"
           >
-            <button
-              type="button"
-              onClick={() => switchView("table")}
-              aria-pressed={viewMode === "table"}
-              aria-label="Tampilan tabel"
-              title="Tampilan tabel"
-              className={`rounded-md p-1.5 transition ${
-                viewMode === "table"
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-400 hover:text-gray-900"
-              }`}
-            >
+            <ToggleGroupItem value="table" aria-label="Tampilan tabel" title="Tampilan tabel">
               <TableIcon className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => switchView("card")}
-              aria-pressed={viewMode === "card"}
-              aria-label="Tampilan kartu"
-              title="Tampilan kartu"
-              className={`rounded-md p-1.5 transition ${
-                viewMode === "card"
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-400 hover:text-gray-900"
-              }`}
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="card" aria-label="Tampilan kartu" title="Tampilan kartu">
               <GridViewIcon className="h-4 w-4" />
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -358,7 +360,7 @@ export default function ProductsView() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Reset Filter
               </button>
@@ -370,7 +372,7 @@ export default function ProductsView() {
             >
               <Link
                 href="/admin/products/new"
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Tambah Produk
               </Link>
@@ -400,11 +402,11 @@ export default function ProductsView() {
 
       {!list.loading && list.error && list.items.length > 0 && (
         <div className="flex items-center justify-center gap-3 py-2">
-          <p className="text-sm text-red-600">Gagal memuat. Coba lagi</p>
+          <p className="text-sm text-destructive">Gagal memuat. Coba lagi</p>
           <button
             type="button"
             onClick={list.retry}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+            className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted/50"
           >
             Coba Lagi
           </button>
@@ -412,7 +414,7 @@ export default function ProductsView() {
       )}
 
       {!list.loading && !list.error && !list.hasMore && list.items.length > 0 && (
-        <p className="pt-1 text-center text-xs text-gray-400">
+        <p className="pt-1 text-center text-xs text-muted-foreground">
           Semua produk sudah ditampilkan
         </p>
       )}
@@ -427,14 +429,16 @@ export default function ProductsView() {
         onClose={closeConfirm}
       >
         {!impact ? (
-          <p className="text-gray-500">Memeriksa relasi data…</p>
+          <p className="text-muted-foreground">Memeriksa relasi data…</p>
         ) : (
           <>
             {impact.lines.map((line, i) => (
               <p
                 key={i}
                 className={
-                  line.danger ? "font-medium text-red-600" : "text-gray-600"
+                  line.danger
+                    ? "font-medium text-destructive"
+                    : "text-muted-foreground"
                 }
               >
                 {line.text}
@@ -442,7 +446,7 @@ export default function ProductsView() {
             ))}
             {impact.bookings.length > 0 && (
               <>
-                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
+                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Booking terkait — klik untuk memeriksa
                 </p>
                 <ImpactBookingList bookings={impact.bookings} />
