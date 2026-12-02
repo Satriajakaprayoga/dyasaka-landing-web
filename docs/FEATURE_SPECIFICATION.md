@@ -5,6 +5,17 @@ defined in [`DATABASE_SRUCTURE.md`](DATABASE_SRUCTURE.md). Each feature maps dir
 fields in that document — refer to it for schema details. This file focuses on
 behavior, flow, and what each screen/feature needs to do.
 
+> **Status update (Dec 2026):** the decoration workflow is now a five-phase
+> checklist (Desain → Persiapan → Loading → Instalasi → Bongkar & Cek) with
+> per-package checklist templates. Paid bookings appear on a project board
+> (`/admin/projects`) with readiness blockers, and each has a read-only project
+> summary (`/admin/projects/[id]`). Products have an explicit `recipe`/`vendor`
+> cost source, inventory uses base/purchase units, and staff have base salary,
+> event rate, payroll bills, and payments. Product pages also show social
+> embeds. **Section 10 (traffic-source analytics) is implemented.** For current
+> screen/API behavior use `docs/routes/`; this spec remains the product-level
+> intent.
+>
 > **Status update (Nov 2026):** product pages also show per-product YouTube /
 > Instagram links (`product_social_links` + the `social_media_types` master
 > table, admin screen "Tipe Sosial Media") — an addition made after this spec
@@ -18,14 +29,14 @@ behavior, flow, and what each screen/feature needs to do.
 > `supabase/migrations/20261007120000_public_booking_insert.sql`). The booking
 > core (sections 2–5 below) is also implemented: the recipe editor ("Isi
 > Paket"), booking item snapshots with `transport_fee` + custom bookings,
-> DP-received → auto checklist → 3-phase workflow with manual project status,
+> DP-received → auto checklist → five-phase workflow with manual project status,
 > and the dashboard operational views
 > (`supabase/migrations/20261020120000_booking_workflow.sql`). Sections 9
-> (invoices), 11–13 (procurement, staff, ledger), 14 (margin), 15 (reports)
-> and 16 (purchase plans) are likewise implemented. **Section 10
-> (traffic-source analytics) is not built.** The spec is kept as written;
-> differences from reality are noted inline. For the applied schema see
-> `DATABASE_SRUCTURE.md`, and for screen-level behavior see `docs/routes/`.
+> (invoices), 10 (traffic-source analytics), 11–13 (procurement, staff, ledger),
+> 14 (margin), 15 (reports) and 16 (purchase plans) are implemented. The spec
+> is kept as written; differences from reality are noted inline. For the
+> applied schema see `DATABASE_SRUCTURE.md`, and for screen-level behavior see
+> `docs/routes/`.
 
 ---
 
@@ -213,6 +224,13 @@ For each row in the booking's `booking_items`:
 - Admin can also manually add free-text checklist rows not tied to a specific
   item (e.g. "confirm venue address", "call customer to confirm arrival
   time") — these have `booking_item_id` left empty
+- Package-specific `product_checklist_templates` rows are copied as
+  booking-wide checklist rows too, so production steps that are not inventory
+  (name lettering, photo props, tools to load) start in the right phase
+
+The current screen runs the checklist as five sequentially unlocked phases and
+shows a derived "current phase"; see
+[`docs/routes/admin/bookings-detail.md`](routes/admin/bookings-detail.md).
 
 Vendors (`booking_vendors`) are **not** part of checklist generation — they
 have their own status field (`pending`/`confirmed`/`cancelled`) and are
@@ -260,6 +278,11 @@ tracked separately. Do not generate `checklist_items` rows for vendors.
 - Regardless of approach, the admin should always be able to see current
   `project_status` at a glance from the bookings list, not just from inside
   the booking detail page
+
+**Implemented (Dec 2026):** the admin sets `project_status` manually; the
+project board and dashboard derive readiness from checklist progress, stock
+shortfalls and unconfirmed staff instead of changing the status automatically.
+See [`docs/routes/admin/projects.md`](routes/admin/projects.md).
 
 ---
 

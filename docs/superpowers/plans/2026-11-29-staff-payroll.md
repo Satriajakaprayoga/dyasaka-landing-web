@@ -1,5 +1,13 @@
 # Staff Payroll Implementation Plan
 
+> **Status (2026-12-02):** Implemented and committed in `77fb69e`. Migration
+> `20261129130000` is applied on the linked remote. `npm run typecheck` and
+> `npm test` pass. Schema checks pass: all pay columns, `staff_payrolls`,
+> `transactions.staff_payroll_id`, four staff constraints and the
+> authenticated-only policy exist; no test payroll rows remain. Lint was
+> reported passing during implementation but was not rerun during this
+> documentation pass. See `../HANDOFF.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let each staff member have an optional base salary (weekly/monthly) and an optional per-event rate, with a staff detail page showing earned, paid, remaining, event history and payroll history.
@@ -12,8 +20,7 @@
 
 ## Global Constraints
 
-- Do **not** commit anything. The user has not requested commits; leave all changes uncommitted.
-- Do not touch unrelated uncommitted work in the tree.
+- This plan was committed in `77fb69e`. Do not create further commits unless the user asks; leave unrelated work uncommitted.
 - Supabase CLI is global (`supabase`, v2.117.0); never `npx supabase`.
 - All business dates use `todayKey()` from `lib/date.ts` (Asia/Jakarta), never `toISOString()`.
 - `staff_payrolls` is admin-only: RLS enabled, policy for `authenticated`, **no anon policy**.
@@ -126,13 +133,12 @@ using (true) with check (true);
 --     -- exactly "admin all staff_payrolls"; no anon policy.
 ```
 
-- [ ] **Step 2: Apply the migration**
+- [x] **Step 2: Apply the migration**
 
-Run: `supabase migration list --linked` — only `20261129130000` may be pending.
-Then: `supabase db push --linked`
-Expected: the migration applies; no other migration is pushed.
+Applied on the linked remote and confirmed by `supabase migration list
+--linked` on 2026-12-02. Do not re-apply it on the same project.
 
-- [ ] **Step 3: Verify the schema with SQL**
+- [x] **Step 3: Verify the schema with SQL**
 
 Run the verification queries from Step 1 plus:
 
@@ -144,6 +150,9 @@ order by conname;
 ```
 
 Expected: `staff_base_salary_pair`, `staff_base_salary_period_check`, `staff_base_salary_nonneg`, `staff_event_rate_nonneg`.
+
+Verified on the linked remote, 2026-12-02: all four constraints exist; the
+policy list contains only `admin all staff_payrolls` for `authenticated`.
 
 - [x] **Step 4: Update shared types**
 
@@ -757,7 +766,7 @@ Run, in order:
 
 Expected: all pass; tests include the new `lib/staff-pay.test.ts` cases.
 
-- [ ] **Step 3: Final SQL sanity check**
+- [x] **Step 3: Final SQL sanity check**
 
 Run:
 ```sql
@@ -766,6 +775,9 @@ select conname from pg_constraint
 where conrelid = 'public.staff'::regclass and conname like 'staff_%';
 ```
 Expected: no leftover test payroll; all four staff constraints present.
+
+Verified on 2026-12-02: `staff_payrolls` row count `0`; all four staff
+constraints present.
 
 - [x] **Step 4: Report**
 

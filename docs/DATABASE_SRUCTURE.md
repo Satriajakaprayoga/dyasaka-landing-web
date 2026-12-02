@@ -31,11 +31,11 @@ the existing schema (`categories`, `products`, `product_images`, `bookings`,
 Use this as the design reference for schema changes. Table names, field names,
 and relationships below should be followed exactly unless noted otherwise.
 
-> **Status (Nov 2026):** everything in sections 1–9 and 11–16 is applied, plus
-> the product social-media tables in section 1 (28 tables total), via
-> `supabase/migrations/`. **Section 10 (traffic-source analytics) is not
-> built** — `bookings.source` / `bookings.utm_campaign` and `page_visits` do
-> not exist. Booking creation from the public product page *is* built and is
+> **Status (Dec 2026):** all sections 1–16 are applied via
+> `supabase/migrations/` through `20261129160000`. Traffic-source attribution
+> is implemented (`bookings.source` / `utm_campaign` + the public tracker and
+> dashboard card); only the optional `page_visits` visit counter remains
+> deferred. Booking creation from the public product page is built and is
 > throttled in the database: max 3 pending bookings per phone per 24h, plus no
 > second booking for the same phone + `event_date` while one is
 > pending/confirmed (`20261116100000_public_booking_throttle.sql`).
@@ -730,33 +730,36 @@ first, then void.
 
 ## 10. Traffic-source analytics
 
-> **Status: not built.** No migration adds `source` / `utm_campaign` to
-> `bookings`, no `page_visits` table exists, and the booking forms have no
-> source field. Keep this section as the design if the feature is picked up.
+> **Status: implemented** in `20261129107000_booking_source_attribution.sql`.
+> `page_visits` (visit counting) remains deferred.
 
 The website can only learn where a visitor came from at the moment they
-arrive, so the source is captured on first landing, kept in the browser, and
-saved into the booking when the booking is created.
+arrive, so the first meaningful channel is captured on landing, kept in
+`localStorage`, and saved into the booking when it is created.
 
 ### Changes to `bookings`
 
-- `source` — plain string, nullable. Suggested values: `instagram`,
-  `facebook`, `tiktok`, `whatsapp`, `referral`, `other`. Kept as free text in
-  the same spirit as `item_category`.
-- `utm_campaign` — nullable plain string
+- `source` — nullable text, constrained to `instagram`, `facebook`, `tiktok`,
+  `whatsapp`, `referral`, `other`, `direct`. Null means a legacy/manual row
+  was never attributed.
+- `utm_campaign` — nullable text, max 100 chars. The public insert policy
+  enforces the same source/campaign limits.
 
 Sources of the value:
 
-- Public booking form: taken from the UTM parameters on the link, or from the
-  page referrer when no UTM tag exists. Social in-app browsers often send no
-  referrer, so links shared on Instagram, Facebook and TikTok should carry a
-  UTM tag.
+- Public booking form: UTM `utm_source` wins, then the external referrer;
+  same-site/empty referrer becomes `direct`. A stored `direct` may upgrade to
+  a later real channel, but a real channel is never overwritten. The tracker
+  clears after a booking is submitted.
 - Admin booking form: a manual source dropdown, because bookings negotiated
   only on WhatsApp carry no automatic source.
+- Dashboard: current-month non-cancelled bookings grouped by source; legacy
+  null rows show as “Tidak diketahui”.
 
-### `page_visits` (optional, build later)
+### `page_visits` (optional, not built)
 
-Only needed to compare visits against bookings per platform.
+Only needed to compare visits against bookings per platform. No table exists
+yet.
 
 - `id` (PK)
 - `source`
@@ -1166,8 +1169,7 @@ Rules:
   never get a general select permission on `invoices` or `bookings`.
 - `company_profile` holds one row only.
 - `source` on bookings is recorded at booking creation and is never inferred
-  later; bookings made before the field existed stay empty. (Section 10 is
-  not built yet, so the column does not exist in the applied schema.)
+  later; bookings made before the field existed stay null (“Tidak diketahui”).
 - Procurement never edits stock directly. Receiving goods always goes through
   `stock_movements`.
 - Invoices: several per booking — `dp` and `final`, at most one non-void of
