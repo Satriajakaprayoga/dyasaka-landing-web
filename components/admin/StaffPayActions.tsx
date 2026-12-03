@@ -259,7 +259,7 @@ export default function StaffPayActions({
   return (
     <div className="space-y-4">
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -268,10 +268,10 @@ export default function StaffPayActions({
         <Card className="p-4">
           <form onSubmit={handlePay} className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-gray-900">
+              <p className="text-sm font-semibold text-foreground">
                 Catat pembayaran
               </p>
-              <p className="text-xs text-gray-400">{payTarget.label}</p>
+              <p className="text-xs text-muted-foreground">{payTarget.label}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
@@ -288,7 +288,7 @@ export default function StaffPayActions({
                   onChange={(e) => setPayAmount(e.target.value)}
                   className={inputClass}
                 />
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Sisa {formatRupiah(payTarget.remaining)}
                 </p>
               </div>
@@ -368,21 +368,21 @@ export default function StaffPayActions({
       )}
 
       <Card>
-        <div className="border-b border-gray-100 px-4 py-3">
-          <p className="text-sm font-semibold text-gray-900">Riwayat event</p>
-          <p className="text-xs text-gray-400">
+        <div className="border-b border-border px-4 py-3">
+          <p className="text-sm font-semibold text-foreground">Riwayat event</p>
+          <p className="text-xs text-muted-foreground">
             Bayar event mengurangi margin booking; gaji pokok tidak.
           </p>
         </div>
         {assignments.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-gray-500">
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
             Belum ada penugasan event.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 text-left text-xs uppercase tracking-wide text-gray-400">
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Tanggal</th>
                   <th className="px-4 py-2 font-medium">Booking</th>
                   <th className="px-4 py-2 font-medium">Peran</th>
@@ -393,7 +393,7 @@ export default function StaffPayActions({
                   <th className="px-4 py-2" aria-label="aksi" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-border">
                 {assignments.map((a) => {
                   const badge = assignmentBadge(a);
                   const canPay =
@@ -403,10 +403,10 @@ export default function StaffPayActions({
                     a.due;
                   return (
                     <tr key={a.id}>
-                      <td className="px-4 py-2.5 text-gray-700">
+                      <td className="px-4 py-2.5 text-foreground">
                         {a.booking ? formatDate(a.booking.event_date) : "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-gray-700">
+                      <td className="px-4 py-2.5 text-foreground">
                         {a.booking ? (
                           <Link
                             href={`/admin/bookings/${a.booking.id}`}
@@ -418,16 +418,16 @@ export default function StaffPayActions({
                           "—"
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-gray-600">
+                      <td className="px-4 py-2.5 text-muted-foreground">
                         {a.role ?? "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatRupiah(a.planned_pay)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatRupiah(a.paid)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatRupiah(a.remaining)}
                       </td>
                       <td className="px-4 py-2.5">
@@ -448,7 +448,7 @@ export default function StaffPayActions({
                                 remaining: a.remaining,
                               })
                             }
-                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                           >
                             Bayar
                           </button>
@@ -464,10 +464,10 @@ export default function StaffPayActions({
       </Card>
 
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <p className="text-sm font-semibold text-gray-900">Tagihan gaji</p>
-            <p className="text-xs text-gray-400">
+            <p className="text-sm font-semibold text-foreground">Tagihan gaji</p>
+            <p className="text-xs text-muted-foreground">
               Gaji pokok adalah biaya operasional; tidak masuk margin booking.
             </p>
           </div>
@@ -485,7 +485,7 @@ export default function StaffPayActions({
         {creatingPayroll && staff.base_salary != null && (
           <form
             onSubmit={handleCreatePayroll}
-            className="space-y-3 border-b border-gray-100 bg-gray-50 px-4 py-3"
+            className="space-y-3 border-b border-border bg-muted/40 px-4 py-3"
           >
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
@@ -551,9 +551,9 @@ export default function StaffPayActions({
               className={inputClass}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Nominal:{" "}
-                <span className="font-medium text-gray-900">
+                <span className="font-medium text-foreground">
                   {formatRupiah(previewAmount)}
                 </span>
               </p>
@@ -583,23 +583,23 @@ export default function StaffPayActions({
         )}
 
         {payrolls.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-gray-500">
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
             {staff.base_salary == null
               ? "Staff ini tidak punya gaji pokok."
               : "Belum ada tagihan gaji."}
           </p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-border">
             {payrolls.map((p) => {
               const badge = payrollBadge[p.status];
               return (
                 <li key={p.id} className="px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900">
+                      <p className="text-sm font-medium text-foreground">
                         {formatDate(p.period_start)} – {formatDate(p.period_end)}
                       </p>
-                      <p className="mt-0.5 text-xs text-gray-400">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         Nominal {formatRupiah(p.amount)} · Dibayar{" "}
                         {formatRupiah(p.paid)} · Sisa {formatRupiah(p.remaining)}
                         {p.adjustment !== 0
@@ -624,7 +624,7 @@ export default function StaffPayActions({
                               remaining: p.remaining,
                             })
                           }
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                         >
                           Bayar
                         </button>
@@ -634,7 +634,7 @@ export default function StaffPayActions({
                           type="button"
                           disabled={busy}
                           onClick={() => handleDeletePayroll(p.id)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
                         >
                           Hapus
                         </button>

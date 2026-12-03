@@ -121,7 +121,7 @@ function VariantForm({
           reorder_point: form.reorder_point ? Number(form.reorder_point) : null,
         });
       }}
-      className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
+      className="space-y-4 rounded-lg border border-border bg-muted/40 p-4"
     >
       <FieldGroup className="grid gap-4 sm:grid-cols-3">
         <Field>
@@ -223,7 +223,7 @@ function VariantForm({
       </FieldGroup>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -269,7 +269,7 @@ function MovementForm({
         e.preventDefault();
         onSubmit({ type, quantity: Number(quantity), note });
       }}
-      className="mt-3 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4"
+      className="mt-3 space-y-3 rounded-lg border border-border bg-muted/40 p-4"
     >
       <FieldGroup className="grid gap-3 sm:grid-cols-3">
         <Field>
@@ -314,7 +314,7 @@ function MovementForm({
       </FieldGroup>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -544,7 +544,7 @@ export default function VariantsPanel({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">Varian</h2>
+        <h2 className="text-lg font-semibold text-foreground">Varian</h2>
         {!creating && (
           <Button
             type="button"
@@ -560,7 +560,7 @@ export default function VariantsPanel({
       </div>
 
       {error && !creating && !editingId && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -579,7 +579,7 @@ export default function VariantsPanel({
 
       {variants.length === 0 && !creating ? (
         <Card>
-          <div className="py-10 text-center text-sm text-gray-500">
+          <div className="py-10 text-center text-sm text-muted-foreground">
             Belum ada varian. Tambahkan varian untuk mengatur harga & stok.
           </div>
         </Card>
@@ -610,14 +610,14 @@ export default function VariantsPanel({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-gray-900">
+                          <p className="font-medium text-foreground">
                             {variantTitle(v)}
                           </p>
                           {isLowStock(v) && (
                             <Badge variant="destructive">Stok rendah</Badge>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-gray-400">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           {v.sku ? `SKU: ${v.sku} · ` : ""}
                           {v.reorder_point != null
                             ? `Reorder point: ${v.reorder_point} ${baseUnit}`
@@ -626,15 +626,15 @@ export default function VariantsPanel({
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <p className="text-sm font-semibold tabular-nums text-gray-900">
+                          <p className="text-sm font-semibold tabular-nums text-foreground">
                             {formatRupiah(v.current_price)}
                           </p>
                           <p
                             className={
                               "text-sm tabular-nums " +
                               (isLowStock(v)
-                                ? "font-medium text-red-600"
-                                : "text-gray-500")
+                                ? "font-medium text-destructive"
+                                : "text-muted-foreground")
                             }
                           >
                             Stok:{" "}
@@ -656,8 +656,8 @@ export default function VariantsPanel({
                             className={
                               "rounded-lg px-2.5 py-1.5 text-sm font-medium transition " +
                               (movingId === v.id
-                                ? "bg-gray-900 text-white"
-                                : "text-gray-600 hover:bg-gray-100 hover:text-gray-900")
+                                ? "bg-primary text-white"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground")
                             }
                           >
                             Stok
@@ -669,7 +669,7 @@ export default function VariantsPanel({
                               setCreating(false);
                               setMovingId(null);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                           >
                             <PencilIcon className="h-3.5 w-3.5" />
                             Ubah
@@ -678,7 +678,7 @@ export default function VariantsPanel({
                             type="button"
                             onClick={() => handleDeleteClick(v)}
                             disabled={busy}
-                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
                           </button>
@@ -697,14 +697,14 @@ export default function VariantsPanel({
                     )}
 
                     {hasHistory && (
-                      <details className="mt-3 border-t border-gray-100 pt-3">
-                        <summary className="cursor-pointer text-xs font-medium text-gray-500 hover:text-gray-900">
+                      <details className="mt-3 border-t border-border pt-3">
+                        <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
                           Riwayat ({vMovements.length} movement ·{" "}
                           {vPrices.length} perubahan harga)
                         </summary>
                         <div className="mt-3 grid gap-4 sm:grid-cols-2">
                           <div>
-                            <p className="mb-1.5 text-xs font-medium text-gray-400">
+                            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                               PERGERAKAN STOK
                             </p>
                             <ul className="space-y-1">
@@ -713,7 +713,7 @@ export default function VariantsPanel({
                                   key={m.id}
                                   className="flex items-center justify-between gap-2 text-xs"
                                 >
-                                  <span className="text-gray-600">
+                                  <span className="text-muted-foreground">
                                     {movementTypeLabels[m.type]}
                                     {m.note ? ` · ${m.note}` : ""}
                                   </span>
@@ -721,8 +721,8 @@ export default function VariantsPanel({
                                     className={
                                       "shrink-0 font-medium tabular-nums " +
                                       (m.quantity > 0
-                                        ? "text-green-600"
-                                        : "text-red-600")
+                                        ? "text-emerald-600"
+                                        : "text-destructive")
                                     }
                                   >
                                     {m.quantity > 0 ? "+" : ""}
@@ -733,7 +733,7 @@ export default function VariantsPanel({
                             </ul>
                           </div>
                           <div>
-                            <p className="mb-1.5 text-xs font-medium text-gray-400">
+                            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                               RIWAYAT HARGA
                             </p>
                             <ul className="space-y-1">
@@ -742,10 +742,10 @@ export default function VariantsPanel({
                                   key={p.id}
                                   className="flex items-center justify-between gap-2 text-xs"
                                 >
-                                  <span className="tabular-nums text-gray-600">
+                                  <span className="tabular-nums text-muted-foreground">
                                     {formatRupiah(p.price)}
                                   </span>
-                                  <span className="shrink-0 text-gray-400">
+                                  <span className="shrink-0 text-muted-foreground">
                                     {formatDateTime(p.effective_from)}
                                   </span>
                                 </li>
@@ -773,7 +773,7 @@ export default function VariantsPanel({
         onClose={closeConfirm}
       >
         {!impact ? (
-          <p className="text-gray-500">Memeriksa relasi data…</p>
+          <p className="text-muted-foreground">Memeriksa relasi data…</p>
         ) : (
           <>
             {impact.lines.map((line, i) => (
@@ -781,8 +781,8 @@ export default function VariantsPanel({
                 key={i}
                 className={
                   line.danger
-                    ? "font-medium text-red-600"
-                    : "text-gray-600"
+                    ? "font-medium text-destructive"
+                    : "text-muted-foreground"
                 }
               >
                 {line.text}
@@ -790,7 +790,7 @@ export default function VariantsPanel({
             ))}
             {impact.bookingRefs.length > 0 && (
               <>
-                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
+                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Dipakai di booking — klik untuk memeriksa
                 </p>
                 <ImpactBookingList bookings={impact.bookingRefs} />
@@ -798,7 +798,7 @@ export default function VariantsPanel({
             )}
             {impact.productRefs.length > 0 && (
               <>
-                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
+                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Dipakai di resep produk — klik untuk memeriksa
                 </p>
                 <ImpactProductList products={impact.productRefs} />

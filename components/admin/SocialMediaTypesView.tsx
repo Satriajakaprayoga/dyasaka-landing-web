@@ -212,7 +212,7 @@ export default function SocialMediaTypesView() {
           </button>
         </form>
         {error && (
-          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -231,7 +231,7 @@ export default function SocialMediaTypesView() {
               aria-label="Cari tipe sosial media"
             />
           </div>
-          <span className="ml-auto text-xs text-gray-400">{counter}</span>
+          <span className="ml-auto text-xs text-muted-foreground">{counter}</span>
         </div>
 
         <Card>
@@ -267,7 +267,7 @@ export default function SocialMediaTypesView() {
                 <button
                   type="button"
                   onClick={() => setQ("")}
-                  className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                  className="text-sm font-medium text-foreground underline underline-offset-4"
                 >
                   Reset Filter
                 </button>
@@ -275,14 +275,14 @@ export default function SocialMediaTypesView() {
             </EmptyState>
           ) : (
             <>
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-border">
                 {list.items.map((c) => (
                   <li
                     key={c.id}
                     className="flex items-center justify-between gap-3 px-4 py-3"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                         <CheckIcon className="h-4 w-4" />
                       </span>
                       {editingId === c.id ? (
@@ -298,24 +298,24 @@ export default function SocialMediaTypesView() {
                           <button
                             type="submit"
                             disabled={busyId === c.id}
-                            className="shrink-0 rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+                            className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
                           >
                             {busyId === c.id ? "…" : "Simpan"}
                           </button>
                           <button
                             type="button"
                             onClick={cancelEdit}
-                            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 transition:hover:bg-gray-100"
+                            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition:hover:bg-muted"
                           >
                             Batal
                           </button>
                         </form>
                       ) : (
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-gray-900">
+                          <p className="truncate text-sm font-medium text-foreground">
                             {c.display_name || c.name}
                           </p>
-                          <p className="truncate text-xs text-gray-400">
+                          <p className="truncate text-xs text-muted-foreground">
                             {c.domain || ""}
                           </p>
                         </div>
@@ -326,7 +326,7 @@ export default function SocialMediaTypesView() {
                         <button
                           type="button"
                           onClick={() => startEdit(c)}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition:hover:bg-gray-100 hover:text-gray-900"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition:hover:bg-muted hover:text-foreground"
                         >
                           <PencilIcon className="h-3.5 w-3.5" /> Ubah
                         </button>
@@ -334,7 +334,7 @@ export default function SocialMediaTypesView() {
                           type="button"
                           onClick={() => handleDeleteClick(c)}
                           disabled={busyId === c.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition:hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition:hover:bg-destructive/10 disabled:opacity-50"
                         >
                           <TrashIcon className="h-3.5 w-3.5" /> {busyId === c.id ? "…" : "Hapus"}
                         </button>
@@ -356,24 +356,24 @@ export default function SocialMediaTypesView() {
                   </li>
                 ))}
               </ul>
-              <div className="border-t border-gray-100 px-4 py-2.5 text-center">
+              <div className="border-t border-border px-4 py-2.5 text-center">
                 {list.error ? (
                   <div className="flex items-center justify-center gap-3">
-                    <p className="text-sm text-red-600">Gagal memuat. Coba lagi</p>
+                    <p className="text-sm text-destructive">Gagal memuat. Coba lagi</p>
                     <button
                       type="button"
                       onClick={list.retry}
-                      className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition:hover:bg-gray-50"
+                      className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition:hover:bg-muted/40"
                     >
                       Coba Lagi
                     </button>
                   </div>
                 ) : !list.hasMore ? (
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-muted-foreground">
                     Semua tipe sudah ditampilkan
                   </p>
                 ) : (
-                  <p className="text-xs text-gray-400">{counter}</p>
+                  <p className="text-xs text-muted-foreground">{counter}</p>
                 )}
               </div>
             </>
@@ -393,13 +393,13 @@ export default function SocialMediaTypesView() {
           onClose={closeConfirm}
         >
           {!impact ? (
-            <p className="text-gray-500">Memeriksa relasi data…</p>
+            <p className="text-muted-foreground">Memeriksa relasi data…</p>
           ) : (
             <>
               {impact.lines.map((line, i) => (
                 <p
                   key={i}
-                  className={line.danger ? "font-medium text-red-600" : "text-gray-600"}
+                  className={line.danger ? "font-medium text-destructive" : "text-muted-foreground"}
                 >
                   {line.text}
                 </p>

@@ -185,22 +185,22 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
 
   return (
     <div>
-      <h2 className="mb-1 text-base font-semibold text-gray-900">
+      <h2 className="mb-1 text-base font-semibold text-foreground">
         Rekening Bank
       </h2>
-      <p className="mb-4 text-sm text-gray-500">
+      <p className="mb-4 text-sm text-muted-foreground">
         Hanya rekening aktif yang bisa dipilih saat menerbitkan invoice.
         Urutan atas muncul lebih dulu.
       </p>
 
       {error && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
       {accounts.length > 0 && (
-        <ul className="mb-4 divide-y divide-gray-100 rounded-lg border border-gray-200">
+        <ul className="mb-4 divide-y divide-border rounded-lg border border-border">
           {accounts.map((a, i) => {
             const draft = drafts[a.id] ?? {
               bank_name: a.bank_name,
@@ -220,7 +220,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label="Naikkan urutan"
                     disabled={i === 0 || busyId === a.id}
                     onClick={() => move(i, -1)}
-                    className="rounded-sm p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
+                    className="rounded-sm p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
                   >
                     <ChevronUpIcon className="h-3.5 w-3.5" />
                   </button>
@@ -229,7 +229,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label="Turunkan urutan"
                     disabled={i === accounts.length - 1 || busyId === a.id}
                     onClick={() => move(i, 1)}
-                    className="rounded-sm p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
+                    className="rounded-sm p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
                   >
                     <ChevronDownIcon className="h-3.5 w-3.5" />
                   </button>
@@ -263,7 +263,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                   />
                 </div>
 
-                <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600">
+                <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={a.is_active}
@@ -280,7 +280,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     type="button"
                     disabled={!dirty || busyId === a.id}
                     onClick={() => patch(a.id, draft)}
-                    className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {busyId === a.id ? "…" : "Simpan"}
                   </button>
@@ -289,7 +289,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label={`Hapus rekening ${a.bank_name}`}
                     disabled={busyId === a.id}
                     onClick={() => setConfirmDelete(a)}
-                    className="rounded-lg px-2.5 py-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                    className="rounded-lg px-2.5 py-1.5 text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
                   >
                     <TrashIcon className="h-4 w-4" />
                   </button>

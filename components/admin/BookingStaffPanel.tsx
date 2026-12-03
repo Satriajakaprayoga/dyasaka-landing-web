@@ -239,7 +239,7 @@ export default function BookingStaffPanel({
                           .join(" · ")}
                       </p>
                       {warnings.length > 0 && a.status !== "cancelled" && (
-                        <p className="mt-1 rounded-lg bg-amber-500/10 px-2 py-1 text-xs text-amber-700">
+                        <p className="mt-1 rounded-lg bg-amber-500/100/10 px-2 py-1 text-xs text-amber-700">
                           Juga ditugaskan di: {warnings.join(", ")} pada tanggal
                           yang sama
                         </p>
@@ -285,7 +285,7 @@ export default function BookingStaffPanel({
                         variant="ghost"
                         size="sm"
                         disabled={busy}
-                        className="text-green-600 hover:text-green-700"
+                        className="text-emerald-600 hover:text-emerald-700"
                         onClick={() =>
                           run(() =>
                             api("/api/admin/booking-staff", "PATCH", {

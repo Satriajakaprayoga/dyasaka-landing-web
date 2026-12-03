@@ -492,7 +492,7 @@ export default function BookingItemsPanel({
                   </div>
 
                   {overDemanded && (
-                    <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
+                    <p className="rounded-lg bg-amber-500/100/10 px-3 py-2 text-xs text-amber-700">
                       Melebihi ketersediaan: butuh {row.quantity}, tersedia{" "}
                       {available} di tanggal ini ({owned} dimiliki,{" "}
                       {otherDemand} dipakai booking lain). Tidak diblokir —

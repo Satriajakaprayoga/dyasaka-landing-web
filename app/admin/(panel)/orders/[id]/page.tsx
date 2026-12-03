@@ -384,7 +384,7 @@ export default function OrderDetailPage() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-semibold text-foreground">
               {order.supplier?.name ?? "Pesanan"}
             </h1>
             <OrderStatusBadge status={order.status} />
@@ -425,7 +425,7 @@ export default function OrderDetailPage() {
       </div>
 
       {error && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -468,28 +468,28 @@ export default function OrderDetailPage() {
           <div className="flex items-start justify-between gap-4">
             <dl className="grid flex-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-gray-400">Telepon</dt>
-                <dd className="text-gray-900">{order.supplier?.phone ?? "—"}</dd>
+                <dt className="text-xs text-muted-foreground">Telepon</dt>
+                <dd className="text-foreground">{order.supplier?.phone ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-400">Dipesan</dt>
-                <dd className="text-gray-900">
+                <dt className="text-xs text-muted-foreground">Dipesan</dt>
+                <dd className="text-foreground">
                   {order.order_date ? formatDate(order.order_date) : "Belum dikirim"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-400">Target datang</dt>
-                <dd className="text-gray-900">
+                <dt className="text-xs text-muted-foreground">Target datang</dt>
+                <dd className="text-foreground">
                   {order.expected_date ? formatDate(order.expected_date) : "—"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-400">Untuk booking</dt>
-                <dd className="text-gray-900">
+                <dt className="text-xs text-muted-foreground">Untuk booking</dt>
+                <dd className="text-foreground">
                   {order.booking ? (
                     <Link
                       href={`/admin/bookings/${order.booking.id}`}
-                      className="text-gray-900 underline decoration-gray-300 hover:decoration-gray-900"
+                      className="text-foreground underline decoration-gray-300 hover:decoration-gray-900"
                     >
                       {order.booking.customer_name}
                     </Link>
@@ -500,8 +500,8 @@ export default function OrderDetailPage() {
               </div>
               {order.note && (
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-gray-400">Catatan</dt>
-                  <dd className="text-gray-900">{order.note}</dd>
+                  <dt className="text-xs text-muted-foreground">Catatan</dt>
+                  <dd className="text-foreground">{order.note}</dd>
                 </div>
               )}
             </dl>
@@ -509,7 +509,7 @@ export default function OrderDetailPage() {
               <button
                 type="button"
                 onClick={startEdit}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
                 <PencilIcon className="h-3.5 w-3.5" />
                 Ubah
@@ -520,8 +520,8 @@ export default function OrderDetailPage() {
       </Card>
 
       <Card className="mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-          <p className="text-sm font-semibold text-gray-900">Baris Pesanan</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <p className="text-sm font-semibold text-foreground">Baris Pesanan</p>
           {isActive && items.some((it) => it.quantity_ordered > it.quantity_received) && (
             <button
               type="button"
@@ -535,7 +535,7 @@ export default function OrderDetailPage() {
           )}
         </div>
         {/* Mobile: stacked rows — the 6-column table doesn't fit narrow screens. */}
-        <ul className="divide-y divide-gray-50 md:hidden">
+        <ul className="divide-y divide-border md:hidden">
           {items.map((it) => {
             const lineRemaining = it.quantity_ordered - it.quantity_received;
             const { baseUnit, purchaseUnit, factor } = lineUnits(it);
@@ -543,22 +543,22 @@ export default function OrderDetailPage() {
               <li key={it.id} className="space-y-2 px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium text-gray-900">
+                    <p className="font-medium text-foreground">
                       {variantTitle(it.item_variants)}
                     </p>
                     {it.item_variants?.items?.type === "rentable" && (
-                      <p className="text-xs text-gray-400">rentable</p>
+                      <p className="text-xs text-muted-foreground">rentable</p>
                     )}
                   </div>
                   {isActive && lineRemaining > 0 && (
                     receivingLine?.id === it.id ? (
-                      <span className="shrink-0 text-xs text-gray-400">menerima…</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">menerima…</span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => startReceive(it)}
                         disabled={busy}
-                        className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                        className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                       >
                         Terima
                       </button>
@@ -567,8 +567,8 @@ export default function OrderDetailPage() {
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-xs text-gray-400">Dipesan</dt>
-                    <dd className="tabular-nums text-gray-700">
+                    <dt className="text-xs text-muted-foreground">Dipesan</dt>
+                    <dd className="tabular-nums text-foreground">
                       {formatStockWithUnit(
                         it.quantity_ordered,
                         baseUnit,
@@ -578,8 +578,8 @@ export default function OrderDetailPage() {
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-xs text-gray-400">Diterima</dt>
-                    <dd className="tabular-nums text-gray-700">
+                    <dt className="text-xs text-muted-foreground">Diterima</dt>
+                    <dd className="tabular-nums text-foreground">
                       {formatStockWithUnit(
                         it.quantity_received,
                         baseUnit,
@@ -589,14 +589,14 @@ export default function OrderDetailPage() {
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-xs text-gray-400">Harga Pokok</dt>
-                    <dd className="tabular-nums text-gray-700">
+                    <dt className="text-xs text-muted-foreground">Harga Pokok</dt>
+                    <dd className="tabular-nums text-foreground">
                       {formatRupiah(Number(it.unit_cost))}
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-xs text-gray-400">Subtotal</dt>
-                    <dd className="tabular-nums font-medium text-gray-900">
+                    <dt className="text-xs text-muted-foreground">Subtotal</dt>
+                    <dd className="tabular-nums font-medium text-foreground">
                       {formatRupiah(it.quantity_ordered * Number(it.unit_cost))}
                     </dd>
                   </div>
@@ -610,7 +610,7 @@ export default function OrderDetailPage() {
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100 text-left text-xs uppercase tracking-wide text-gray-400">
+              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2 font-medium">Varian</th>
                 <th className="px-4 py-2 text-right font-medium">Dipesan</th>
                 <th className="px-4 py-2 text-right font-medium">Diterima</th>
@@ -619,19 +619,19 @@ export default function OrderDetailPage() {
                 <th className="px-4 py-2" aria-label="aksi" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-border">
               {items.map((it) => {
                 const lineRemaining = it.quantity_ordered - it.quantity_received;
                 const { baseUnit, purchaseUnit, factor } = lineUnits(it);
                 return (
                   <tr key={it.id}>
-                    <td className="px-4 py-2.5 text-gray-900">
+                    <td className="px-4 py-2.5 text-foreground">
                       {variantTitle(it.item_variants)}
                       {it.item_variants?.items?.type === "rentable" && (
-                        <span className="block text-xs text-gray-400">rentable</span>
+                        <span className="block text-xs text-muted-foreground">rentable</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                       {formatStockWithUnit(
                         it.quantity_ordered,
                         baseUnit,
@@ -639,7 +639,7 @@ export default function OrderDetailPage() {
                         factor,
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                       {formatStockWithUnit(
                         it.quantity_received,
                         baseUnit,
@@ -647,22 +647,22 @@ export default function OrderDetailPage() {
                         factor,
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                    <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                       {formatRupiah(Number(it.unit_cost))}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-gray-900">
+                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">
                       {formatRupiah(it.quantity_ordered * Number(it.unit_cost))}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       {isActive && lineRemaining > 0 && (
                         receivingLine?.id === it.id ? (
-                          <span className="text-xs text-gray-400">menerima…</span>
+                          <span className="text-xs text-muted-foreground">menerima…</span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => startReceive(it)}
                             disabled={busy}
-                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                           >
                             Terima
                           </button>
@@ -692,9 +692,9 @@ export default function OrderDetailPage() {
                   e.preventDefault();
                   performReceive();
                 }}
-                className="flex flex-wrap items-end gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3"
+                className="flex flex-wrap items-end gap-3 border-t border-border bg-muted/40 px-4 py-3"
               >
-                <div className="text-sm text-gray-700">
+                <div className="text-sm text-foreground">
                   Terima{" "}
                   <span className="font-medium">
                     {variantTitle(receivingLine.item_variants)}
@@ -752,7 +752,7 @@ export default function OrderDetailPage() {
                     id="jumlah"
                   />
                   {receiveUnit === "purchase" && Number.isFinite(typed) && (
-                    <p className="mt-1 text-[11px] text-gray-400">
+                    <p className="mt-1 text-[11px] text-muted-foreground">
                       = {baseEquivalent} {baseUnit}
                     </p>
                   )}
@@ -774,7 +774,7 @@ export default function OrderDetailPage() {
             );
           })()}
 
-        <p className="border-t border-gray-100 px-4 py-3 text-xs text-gray-400">
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
           Menerima barang otomatis menambah stok (restock untuk consumable,
           purchased untuk rentable). Jika pesanan tertaut ke booking, baris
           checklist yang menunggu pembelian langsung jadi tersedia.
@@ -784,40 +784,40 @@ export default function OrderDetailPage() {
       <Card className="p-4">
         <div className="mb-3 grid grid-cols-3 gap-3 text-center">
           <div>
-            <p className="text-xs text-gray-400">Total pesanan</p>
-            <p className="text-sm font-semibold text-gray-900">
+            <p className="text-xs text-muted-foreground">Total pesanan</p>
+            <p className="text-sm font-semibold text-foreground">
               {formatRupiah(total)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-400">Dibayar</p>
-            <p className="text-sm font-semibold text-green-700">
+            <p className="text-xs text-muted-foreground">Dibayar</p>
+            <p className="text-sm font-semibold text-emerald-700">
               {formatRupiah(paid)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-400">Sisa</p>
-            <p className="text-sm font-semibold text-red-700">
+            <p className="text-xs text-muted-foreground">Sisa</p>
+            <p className="text-sm font-semibold text-destructive">
               {formatRupiah(remaining)}
             </p>
           </div>
         </div>
 
         {txs.length > 0 && (
-          <ul className="mb-3 divide-y divide-gray-50 border-t border-gray-100 text-sm">
+          <ul className="mb-3 divide-y divide-border border-t border-border text-sm">
             {txs.map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate text-gray-900">
+                  <p className="truncate text-foreground">
                     {t.description ?? t.category?.name ?? "Pembayaran"}
                   </p>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-muted-foreground">
                     {[formatDate(t.transaction_date), t.category?.name]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
                 </div>
-                <span className="shrink-0 font-medium text-red-700">
+                <span className="shrink-0 font-medium text-destructive">
                   −{formatRupiah(Number(t.amount))}
                 </span>
               </li>
@@ -827,7 +827,7 @@ export default function OrderDetailPage() {
 
         {isActive && remaining > 0 && (
           paying ? (
-            <form onSubmit={performPay} className="space-y-3 border-t border-gray-100 pt-3">
+            <form onSubmit={performPay} className="space-y-3 border-t border-border pt-3">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="nominal" className={labelClass}>Nominal</label>
@@ -873,7 +873,7 @@ export default function OrderDetailPage() {
               </div>
             </form>
           ) : (
-            <div className="border-t border-gray-100 pt-3 text-right">
+            <div className="border-t border-border pt-3 text-right">
               <button
                 type="button"
                 onClick={() => {
@@ -888,7 +888,7 @@ export default function OrderDetailPage() {
           )
         )}
 
-        <p className="mt-3 border-t border-gray-100 px-0 pt-3 text-xs text-gray-400">
+        <p className="mt-3 border-t border-border px-0 pt-3 text-xs text-muted-foreground">
           Pembayaran masuk ke buku kas sebagai pengeluaran (kategori{" "}
           {defaultCategory?.name ?? "Goods purchase"}) dan hanya dihitung di
           arus kas — biaya bahan untuk margin sudah masuk lewat harga pokok
@@ -909,12 +909,12 @@ export default function OrderDetailPage() {
         onClose={() => setConfirmAction(null)}
       >
         {confirmAction === "delete" ? (
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             Semua baris di dalamnya ikut terhapus. Rencana yang tertaut akan
             kembali terbuka.
           </p>
         ) : (
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             Rencana yang tertaut akan kembali terbuka. Pesanan yang sudah
             dikirim ke supplier sebaiknya ditelepon dulu sebelum dibatalkan.
           </p>

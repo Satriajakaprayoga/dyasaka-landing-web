@@ -274,7 +274,7 @@ export default function VendorsView() {
           />
         </form>
         {error && (
-          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -292,7 +292,7 @@ export default function VendorsView() {
             aria-label="Cari vendor"
           />
         </div>
-        <span className="ml-auto text-xs text-gray-400">{counter}</span>
+        <span className="ml-auto text-xs text-muted-foreground">{counter}</span>
       </div>
 
       <Card>
@@ -330,7 +330,7 @@ export default function VendorsView() {
               <button
                 type="button"
                 onClick={() => setQ("")}
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Reset Filter
               </button>
@@ -338,7 +338,7 @@ export default function VendorsView() {
           </EmptyState>
         ) : (
           <>
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-border">
               {list.items.map((v) => (
                 <li key={v.id} className="px-4 py-3">
                   {editingId === v.id ? (
@@ -377,7 +377,7 @@ export default function VendorsView() {
                         className={inputClass}
                       />
                       <div className="flex items-center justify-between gap-3">
-                        <label className="flex items-center gap-2 text-sm text-gray-600">
+                        <label className="flex items-center gap-2 text-sm text-muted-foreground">
                           <input
                             name="is_active"
                             type="checkbox"
@@ -385,7 +385,7 @@ export default function VendorsView() {
                             onChange={(e) =>
                               setEdit({ ...edit, is_active: e.target.checked })
                             }
-                            className="h-4 w-4 rounded-sm border-gray-300 text-gray-900 focus:ring-gray-900"
+                            className="h-4 w-4 rounded-sm border-input text-foreground focus-visible:ring-ring"
                           />
                           Aktif
                         </label>
@@ -393,14 +393,14 @@ export default function VendorsView() {
                           <button
                             type="button"
                             onClick={cancelEdit}
-                            className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+                            className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted"
                           >
                             Batal
                           </button>
                           <button
                             type="submit"
                             disabled={busyId === v.id}
-                            className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+                            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
                           >
                             {busyId === v.id ? "…" : "Simpan"}
                           </button>
@@ -410,17 +410,17 @@ export default function VendorsView() {
                   ) : (
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                           <UsersIcon className="h-4 w-4" />
                         </span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-medium text-gray-900">
+                            <p className="truncate text-sm font-medium text-foreground">
                               {v.name}
                             </p>
                             {!v.is_active && <Badge tone="gray">Nonaktif</Badge>}
                           </div>
-                          <p className="truncate text-xs text-gray-400">
+                          <p className="truncate text-xs text-muted-foreground">
                             {[v.phone, v.note].filter(Boolean).join(" · ")}
                           </p>
                         </div>
@@ -429,7 +429,7 @@ export default function VendorsView() {
                         <button
                           type="button"
                           onClick={() => startEdit(v)}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                         >
                           <PencilIcon className="h-3.5 w-3.5" />
                           Ubah
@@ -438,7 +438,7 @@ export default function VendorsView() {
                           type="button"
                           onClick={() => setConfirmRow(v)}
                           disabled={busyId === v.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
                         >
                           <TrashIcon className="h-3.5 w-3.5" />
                           Hapus
@@ -463,24 +463,24 @@ export default function VendorsView() {
                   </li>
                 ))}
             </ul>
-            <div className="border-t border-gray-100 px-4 py-2.5 text-center">
+            <div className="border-t border-border px-4 py-2.5 text-center">
               {list.error ? (
                 <div className="flex items-center justify-center gap-3">
-                  <p className="text-sm text-red-600">Gagal memuat. Coba lagi</p>
+                  <p className="text-sm text-destructive">Gagal memuat. Coba lagi</p>
                   <button
                     type="button"
                     onClick={list.retry}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+                    className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted/40"
                   >
                     Coba Lagi
                   </button>
                 </div>
               ) : !list.hasMore ? (
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   Semua vendor sudah ditampilkan
                 </p>
               ) : (
-                <p className="text-xs text-gray-400">{counter}</p>
+                <p className="text-xs text-muted-foreground">{counter}</p>
               )}
             </div>
           </>
@@ -498,7 +498,7 @@ export default function VendorsView() {
         onConfirm={performDelete}
         onClose={closeConfirm}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Produk yang terhubung akan lepas dari vendor ini (tidak ikut
           terhapus). Tindakan ini tidak dapat dibatalkan.
         </p>

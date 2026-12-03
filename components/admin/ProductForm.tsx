@@ -124,22 +124,22 @@ function FilePreview({
           className={`h-20 w-20 rounded-lg border object-cover ${
             isCover
               ? "border-pink-600 ring-2 ring-pink-600"
-              : "border-gray-200"
+              : "border-border"
           }`}
         />
       ) : (
-        <div className="h-20 w-20 animate-pulse rounded-lg bg-gray-100" />
+        <div className="h-20 w-20 animate-pulse rounded-lg bg-muted" />
       )}
       {isCover && <CoverBadge />}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Hapus ${file.name}`}
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-sm text-white transition hover:bg-gray-700"
+        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-white transition hover:bg-gray-700"
       >
         &times;
       </button>
-      <p className="mt-1 max-w-20 truncate text-[10px] text-gray-400">
+      <p className="mt-1 max-w-20 truncate text-[10px] text-muted-foreground">
         {file.name}
       </p>
       {!isCover && <CoverButton onClick={onSetCover} />}
@@ -165,7 +165,7 @@ function ExistingImage({
         src={image.image_url}
         alt={`Foto produk ${image.sort_order + 1}`}
         className={`h-20 w-20 rounded-lg border object-cover ${
-          isCover ? "border-pink-600 ring-2 ring-pink-600" : "border-gray-200"
+          isCover ? "border-pink-600 ring-2 ring-pink-600" : "border-border"
         }`}
       />
       {isCover && <CoverBadge />}
@@ -173,12 +173,12 @@ function ExistingImage({
         type="button"
         onClick={onRemove}
         aria-label="Hapus foto"
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-sm text-white transition hover:bg-gray-700"
+        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-white transition hover:bg-gray-700"
       >
         &times;
       </button>
       {isCover ? (
-        <p className="mt-1 text-[10px] text-gray-400">tampil di katalog</p>
+        <p className="mt-1 text-[10px] text-muted-foreground">tampil di katalog</p>
       ) : (
         <CoverButton onClick={onSetCover} />
       )}
@@ -596,8 +596,8 @@ export default function ProductForm({
             <label
               className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                 form.cost_source === "recipe"
-                  ? "border-pink-500 bg-pink-50 text-gray-900"
-                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+                  ? "border-pink-500 bg-pink-50 text-foreground"
+                  : "border-border text-muted-foreground hover:border-border"
               }`}
             >
               <input
@@ -610,7 +610,7 @@ export default function ProductForm({
               />
               <span>
                 <span className="block font-medium">Produk sendiri</span>
-                <span className="block text-xs text-gray-500">
+                <span className="block text-xs text-muted-foreground">
                   Biaya dari isi paket (bahan)
                 </span>
               </span>
@@ -618,8 +618,8 @@ export default function ProductForm({
             <label
               className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                 form.cost_source === "vendor"
-                  ? "border-pink-500 bg-pink-50 text-gray-900"
-                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+                  ? "border-pink-500 bg-pink-50 text-foreground"
+                  : "border-border text-muted-foreground hover:border-border"
               }`}
             >
               <input
@@ -632,7 +632,7 @@ export default function ProductForm({
               />
               <span>
                 <span className="block font-medium">Produk vendor</span>
-                <span className="block text-xs text-gray-500">
+                <span className="block text-xs text-muted-foreground">
                   Beli jadi, biaya dari harga vendor
                 </span>
               </span>
@@ -695,7 +695,7 @@ export default function ProductForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="status">Katalog publik</FieldLabel>
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 h-[42px]">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground h-[42px]">
               <input
                 type="checkbox"
                 checked={form.is_active === "true"}
@@ -721,7 +721,7 @@ export default function ProductForm({
             ? "Aktif di katalog"
             : "Disimpan sebagai draft"}
         </Badge>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted-foreground">
           {form.is_active === "true"
             ? "Produk akan tampil di katalog publik setelah disimpan."
             : "Produk disimpan sebagai draft dan tidak tampil di katalog sampai diaktifkan."}
@@ -764,8 +764,8 @@ export default function ProductForm({
                   <p
                     className={
                       margin < 0
-                        ? "mt-1 text-xs font-medium text-red-600"
-                        : "mt-1 text-xs text-gray-500"
+                        ? "mt-1 text-xs font-medium text-destructive"
+                        : "mt-1 text-xs text-muted-foreground"
                     }
                   >
                     Margin: Rp {margin.toLocaleString("id-ID")} (
@@ -778,7 +778,7 @@ export default function ProductForm({
 
         <div className="mt-4">
           <label className="text-sm font-semibold">Social Media Links</label>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Hanya link video/postingan yang bisa diputar di halaman produk.
             Link channel/profil/short link ditolak — tempel URL lengkap video
             atau postingannya. Pratinjau tampil di bawah setiap link.
@@ -792,10 +792,10 @@ export default function ProductForm({
               return (
                 <div
                   key={link.id}
-                  className="rounded-lg border border-gray-200 p-3"
+                  className="rounded-lg border border-border p-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="break-all text-sm text-gray-700">
+                    <p className="break-all text-sm text-foreground">
                       <span className="font-medium">{label}</span>: {link.url}
                     </p>
                     <button
@@ -805,7 +805,7 @@ export default function ProductForm({
                           prev.filter((l) => l.id !== link.id),
                         )
                       }
-                      className="text-xs font-medium text-red-600 hover:text-red-700"
+                      className="text-xs font-medium text-destructive hover:text-destructive"
                       disabled={submitting}
                     >
                       Hapus
@@ -877,7 +877,7 @@ export default function ProductForm({
                   </Button>
                 </FieldGroup>
                 {newSocialUrl.trim() !== "" && !newSocialCheck.ok && (
-                  <p className="mt-2 text-xs text-red-600">
+                  <p className="mt-2 text-xs text-destructive">
                     {newSocialCheck.error}
                   </p>
                 )}
@@ -896,10 +896,10 @@ export default function ProductForm({
 
                                  <Field>
            <FieldLabel>Foto Produk</FieldLabel>
-           <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gray-300 px-4 py-6 text-center transition hover:border-gray-400 hover:bg-gray-50">
-             <ImageIcon className="h-6 w-6 text-gray-400" />
-             <span className="text-sm text-gray-600">Klik untuk pilih foto</span>
-             <span className="text-xs text-gray-400">
+           <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-input px-4 py-6 text-center transition hover:border-gray-400 hover:bg-muted/40">
+             <ImageIcon className="h-6 w-6 text-muted-foreground" />
+             <span className="text-sm text-muted-foreground">Klik untuk pilih foto</span>
+             <span className="text-xs text-muted-foreground">
                JPG/PNG/WebP · maks {MAX_FILE_MB}MB · dikompres otomatis · bisa
                pilih beberapa
             </span>
@@ -914,7 +914,7 @@ export default function ProductForm({
            </label>
            {(existingImages.length > 0 || files.length > 0) && (
              <>
-               <p className="mt-2 text-xs text-gray-500">
+               <p className="mt-2 text-xs text-muted-foreground">
                  Foto bertanda <strong>Utama</strong> yang tampil di katalog dan
                  menjadi foto pertama di halaman produk. Klik
                  &ldquo;Jadikan utama&rdquo; pada foto lain untuk menggantinya —
@@ -953,7 +953,7 @@ export default function ProductForm({
         )}
 
         {error && (
-          <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="whitespace-pre-line rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}

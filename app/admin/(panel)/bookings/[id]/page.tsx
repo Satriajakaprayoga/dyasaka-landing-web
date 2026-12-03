@@ -653,7 +653,7 @@ function BookingMarginPanel({
   const actualMargin = actualRevenue - actualCosts;
 
   const money = (n: number) => (
-    <span className={n < 0 ? "text-red-600" : undefined}>{formatRupiah(n)}</span>
+    <span className={n < 0 ? "text-destructive" : undefined}>{formatRupiah(n)}</span>
   );
 
   return (
@@ -741,7 +741,7 @@ function BookingMarginPanel({
             </td>
             <td
               className={`px-4 py-3 text-right font-semibold ${
-                actualMargin < 0 ? "text-red-600" : "text-green-700"
+                actualMargin < 0 ? "text-destructive" : "text-emerald-700"
               }`}
             >
               {money(actualMargin)}
@@ -757,7 +757,7 @@ function BookingMarginPanel({
         </p>
       )}
       {unknownMaterialRows > 0 && (
-        <p className="border-t border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-700">
+        <p className="border-t border-amber-100 bg-amber-500/10 px-4 py-3 text-xs text-amber-700">
           {unknownMaterialRows} baris bahan belum punya harga pokok, jadi
           biayanya dihitung Rp 0. Isi harga pokok di varian item agar margin
           akurat.

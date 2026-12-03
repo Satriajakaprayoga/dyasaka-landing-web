@@ -33,9 +33,9 @@ import { Skeleton as ShadcnSkeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition";
+  "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-xs outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
-export const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
+export const labelClass = "block text-sm font-medium text-foreground mb-1.5";
 
 export const btnPrimary = buttonVariants({ variant: "default" });
 
@@ -54,7 +54,7 @@ export function Breadcrumbs({
           return (
             <Fragment key={i}>
               {i > 0 && (
-                <BreadcrumbSeparator className="text-gray-300">
+                <BreadcrumbSeparator className="text-muted-foreground">
                   /
                 </BreadcrumbSeparator>
               )}
@@ -62,7 +62,7 @@ export function Breadcrumbs({
                 {item.href && !isLast ? (
                   <BreadcrumbLink
                     asChild
-                    className="truncate text-gray-400 transition hover:text-gray-900"
+                    className="truncate text-muted-foreground transition hover:text-foreground"
                   >
                     <Link href={item.href}>{item.label}</Link>
                   </BreadcrumbLink>
@@ -71,8 +71,8 @@ export function Breadcrumbs({
                     className={cn(
                       "truncate",
                       isLast
-                        ? "font-medium text-gray-900"
-                        : "text-gray-400",
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground",
                     )}
                   >
                     {item.label}
@@ -97,7 +97,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
     >
       <ArrowLeftIcon className="h-4 w-4" />
       {label}
@@ -125,7 +125,7 @@ export function Card({
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <ShadcnSkeleton className={cn("rounded-md bg-gray-200", className)} />;
+  return <ShadcnSkeleton className={cn("rounded-md bg-muted", className)} />;
 }
 
 export function PageHeader({
@@ -280,15 +280,15 @@ export function EmptyState({
       <EmptyHeader>
         <EmptyMedia
           variant="icon"
-          className="mb-0 size-12 rounded-full bg-gray-100 text-gray-400"
+          className="mb-0 size-12 rounded-full bg-muted text-muted-foreground"
         >
           <InboxIcon className="h-6 w-6" />
         </EmptyMedia>
-        <EmptyTitle className="text-sm font-medium text-gray-900">
+        <EmptyTitle className="text-sm font-medium text-foreground">
           {title}
         </EmptyTitle>
         {subtitle && (
-          <EmptyDescription className="text-sm text-gray-500">
+          <EmptyDescription className="text-sm text-muted-foreground">
             {subtitle}
           </EmptyDescription>
         )}

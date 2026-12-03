@@ -102,7 +102,7 @@ function AddRecipeForm({
           is_show_public: isShowPublic,
         });
       }}
-      className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
+      className="space-y-4 rounded-lg border border-border bg-muted/40 p-4"
     >
       <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_120px]">
         <Field>
@@ -166,7 +166,7 @@ function AddRecipeForm({
       </FieldGroup>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -338,8 +338,8 @@ export default function RecipePanel({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Isi Paket</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-lg font-semibold text-foreground">Isi Paket</h2>
+          <p className="text-sm text-muted-foreground">
             {costSource === "vendor"
               ? "Isi paket untuk tampilan & checklist. Biaya bahan tidak dihitung di margin karena produk ini bersumber dari vendor."
               : "Item yang termasuk dalam paket ini (tampil di halaman publik dan menjadi isi otomatis setiap booking)."}
@@ -366,20 +366,20 @@ export default function RecipePanel({
       )}
 
       {rowError && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {rowError}
         </p>
       )}
 
       {productItems.length === 0 && !creating ? (
         <Card>
-          <div className="py-10 text-center text-sm text-gray-500">
+          <div className="py-10 text-center text-sm text-muted-foreground">
             Belum ada item dalam paket.
           </div>
         </Card>
       ) : (
         productItems.length > 0 && (
-          <Card className="divide-y divide-gray-100">
+          <Card className="divide-y divide-border">
             {productItems.map((row) => {
               const meta = catalogById.get(row.item_variant_id);
               const name = variantLabel(
@@ -398,8 +398,8 @@ export default function RecipePanel({
                   className="flex flex-wrap items-center justify-between gap-3 p-4"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-gray-900">{name}</p>
-                    <p className="mt-0.5 text-xs text-gray-400">
+                    <p className="truncate font-medium text-foreground">{name}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       Harga ref: {formatRupiah(price)}
                       {isRentable ? " · Sewa" : " · Habis Pakai"}
                     </p>
@@ -412,8 +412,8 @@ export default function RecipePanel({
                         className={
                           "rounded-full px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 " +
                           (row.is_included
-                            ? "bg-green-100 text-green-700 hover:bg-green-200"
-                            : "bg-gray-100 text-gray-500 hover:bg-gray-200")
+                            ? "bg-green-100 text-emerald-700 hover:bg-green-200"
+                            : "bg-muted text-muted-foreground hover:bg-muted")
                         }
                       >
                         {row.is_included ? "Termasuk" : "Add-on"}
@@ -427,7 +427,7 @@ export default function RecipePanel({
                           "rounded-full px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 " +
                           (row.is_show_public
                             ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                            : "bg-gray-100 text-gray-500 hover:bg-gray-200")
+                            : "bg-muted text-muted-foreground hover:bg-muted")
                         }
                       >
                         {row.is_show_public ? "Tampil" : "Sembunyi"}
@@ -435,7 +435,7 @@ export default function RecipePanel({
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 text-sm text-gray-500">
+                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
                       Jumlah ({meta?.base_unit ?? row.item_variants?.items?.base_unit ?? "unit"})
                       <input
                         type="number"
@@ -448,14 +448,14 @@ export default function RecipePanel({
                           }))
                         }
                         onBlur={() => handleQuantityCommit(row)}
-                        className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-gray-900"
+                        className="w-20 rounded-lg border border-input px-2 py-1.5 text-sm tabular-nums text-foreground focus:outline-hidden focus:ring-2 focus-visible:ring-ring"
                       />
                     </label>
                     <button
                       type="button"
                       onClick={() => handleDeleteClick(row)}
                       disabled={busy}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
                     >
                       <TrashIcon className="h-3.5 w-3.5" />
                     </button>

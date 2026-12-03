@@ -136,7 +136,7 @@ export default function ReportPage() {
                 type="button"
                 onClick={() => setMonth((m) => shiftMonth(m, -1))}
                 aria-label="Bulan sebelumnya"
-                className="rounded-lg border border-gray-300 px-2.5 py-2 text-sm text-gray-600 transition hover:bg-gray-50"
+                className="rounded-lg border border-input px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-muted/40"
               >
                 ‹
               </button>
@@ -151,7 +151,7 @@ export default function ReportPage() {
                 type="button"
                 onClick={() => setMonth((m) => shiftMonth(m, 1))}
                 aria-label="Bulan berikutnya"
-                className="rounded-lg border border-gray-300 px-2.5 py-2 text-sm text-gray-600 transition hover:bg-gray-50"
+                className="rounded-lg border border-input px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-muted/40"
               >
                 ›
               </button>
@@ -186,7 +186,7 @@ export default function ReportPage() {
         </Card>
       ) : error ? (
         <Card className="p-4">
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         </Card>
@@ -201,29 +201,29 @@ export default function ReportPage() {
         <>
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
             <Card className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Masuk
               </p>
-              <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold text-green-600">
+              <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold text-emerald-600">
                 <ChartIcon className="h-4 w-4" />
                 {formatRupiah(totals.masuk)}
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Keluar
               </p>
-              <p className="mt-1 text-lg font-semibold text-red-600">
+              <p className="mt-1 text-lg font-semibold text-destructive">
                 {formatRupiah(totals.keluar)}
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Saldo
               </p>
               <p
                 className={`mt-1 text-lg font-semibold ${
-                  totals.net >= 0 ? "text-gray-900" : "text-red-600"
+                  totals.net >= 0 ? "text-foreground" : "text-destructive"
                 }`}
               >
                 {formatRupiah(totals.net)}
@@ -232,41 +232,41 @@ export default function ReportPage() {
           </div>
 
           <Card>
-            <div className="border-b border-gray-100 px-4 py-3">
-              <p className="text-sm font-semibold text-gray-900">
+            <div className="border-b border-border px-4 py-3">
+              <p className="text-sm font-semibold text-foreground">
                 Per kategori — {monthLabel(month)}
               </p>
             </div>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 text-left text-xs uppercase tracking-wide text-gray-400">
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Kategori</th>
                   <th className="px-4 py-2 text-right font-medium">Masuk</th>
                   <th className="px-4 py-2 text-right font-medium">Keluar</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-border">
                 {perCategory.map((c) => (
                   <tr key={c.name}>
-                    <td className="px-4 py-2.5 font-medium text-gray-900">
+                    <td className="px-4 py-2.5 font-medium text-foreground">
                       {c.name}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-green-600">
+                    <td className="px-4 py-2.5 text-right text-emerald-600">
                       {c.masuk > 0 ? formatRupiah(c.masuk) : "—"}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-gray-700">
+                    <td className="px-4 py-2.5 text-right text-foreground">
                       {c.keluar > 0 ? formatRupiah(c.keluar) : "—"}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-gray-200 font-semibold text-gray-900">
+                <tr className="border-t border-border font-semibold text-foreground">
                   <td className="px-4 py-2.5">Total</td>
-                  <td className="px-4 py-2.5 text-right text-green-600">
+                  <td className="px-4 py-2.5 text-right text-emerald-600">
                     {formatRupiah(totals.masuk)}
                   </td>
-                  <td className="px-4 py-2.5 text-right text-red-600">
+                  <td className="px-4 py-2.5 text-right text-destructive">
                     {formatRupiah(totals.keluar)}
                   </td>
                 </tr>

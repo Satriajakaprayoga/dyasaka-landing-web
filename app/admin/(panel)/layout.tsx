@@ -21,7 +21,7 @@ export default async function AdminPanelLayout({
     <TooltipProvider>
       <SidebarProvider>
         <AdminSidebar logoUrl={profile?.logo_url ?? null} />
-        <SidebarInset className="min-h-svh bg-gray-100">
+        <SidebarInset className="min-h-svh bg-muted">
           <AdminHeader />
           <div className="mx-auto w-full max-w-screen-2xl px-4 py-4 md:px-6 md:py-6">
             <PageTransition>{children}</PageTransition>

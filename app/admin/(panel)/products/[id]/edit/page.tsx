@@ -73,10 +73,10 @@ export default async function EditProductPage(props: {
           />
           <BackLink href="/admin/products" />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">
           Ubah Produk
         </h1>
-        <p className="mt-1 text-sm text-gray-500">{product.name}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{product.name}</p>
       </div>
 
       {justCreated && (

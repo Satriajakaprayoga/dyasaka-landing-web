@@ -40,7 +40,7 @@ function highlightMatch(name: string, query: string) {
   return (
     <>
       {name.slice(0, idx)}
-      <span className="font-semibold text-gray-900">
+      <span className="font-semibold text-foreground">
         {name.slice(idx, idx + query.length)}
       </span>
       {name.slice(idx + query.length)}
@@ -144,7 +144,7 @@ function CategoryCombobox({
         tabIndex={-1}
         aria-label="Buka saran kategori"
         onClick={() => setOpen((o) => !o)}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 transition hover:text-gray-600"
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition hover:text-muted-foreground"
       >
         <ChevronDownIcon
           className={"h-4 w-4 transition-transform " + (open ? "rotate-180" : "")}
@@ -152,9 +152,9 @@ function CategoryCombobox({
       </button>
 
       {open && (
-        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-border bg-background shadow-lg">
           {rowCount === 0 ? (
-            <p className="px-3 py-2.5 text-sm text-gray-400">
+            <p className="px-3 py-2.5 text-sm text-muted-foreground">
               Belum ada kategori — ketik untuk membuat baru.
             </p>
           ) : (
@@ -175,21 +175,21 @@ function CategoryCombobox({
                     className={
                       "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm " +
                       (activeIndex === i
-                        ? "bg-gray-100 text-gray-900"
-                        : "text-gray-700")
+                        ? "bg-muted text-foreground"
+                        : "text-foreground")
                     }
                   >
                     <span className="truncate">
                       {highlightMatch(s.name, query)}
                     </span>
-                    <span className="shrink-0 text-xs text-gray-400">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {s.count} item
                     </span>
                   </button>
                 </li>
               ))}
               {showCreate && (
-                <li className="border-t border-gray-100">
+                <li className="border-t border-border">
                   <button
                     type="button"
                     role="option"
@@ -197,9 +197,9 @@ function CategoryCombobox({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => select(query)}
                     onMouseEnter={() => setActiveIndex(matches.length)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-muted"
                   >
-                    <PlusIcon className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                    <PlusIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="truncate">
                       Buat baru: &quot;{query}&quot;
                     </span>
@@ -425,12 +425,12 @@ export default function ItemForm({ itemCategories, item }: Props) {
         )}
 
         {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-gray-100 pt-5">
+        <div className="flex justify-end gap-2 border-t border-border pt-5">
           <Button
             type="button"
             variant="ghost"

@@ -188,7 +188,7 @@ export default async function ProjectsPage(props: {
               "rounded-full border px-3 py-1.5 text-xs font-medium transition " +
               (horizon === h.value
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-white text-muted-foreground hover:border-input hover:text-foreground")
+                : "border-border bg-background text-muted-foreground hover:border-input hover:text-foreground")
             }
           >
             {h.label}
@@ -201,13 +201,13 @@ export default async function ProjectsPage(props: {
             "ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition " +
             (showReady
               ? "border-emerald-600 bg-emerald-600 text-white"
-              : "border-border bg-white text-muted-foreground hover:border-input hover:text-foreground")
+              : "border-border bg-background text-muted-foreground hover:border-input hover:text-foreground")
           }
         >
           <span
             className={
               "flex h-3.5 w-3.5 items-center justify-center rounded-sm border " +
-              (showReady ? "border-white bg-white/20" : "border-input")
+              (showReady ? "border-white bg-background/20" : "border-input")
             }
             aria-hidden="true"
           >
@@ -219,7 +219,7 @@ export default async function ProjectsPage(props: {
 
       {error ? (
         <Card className="p-6">
-          <p className="text-center text-sm text-red-600">
+          <p className="text-center text-sm text-destructive">
             Gagal memuat project. Muat ulang halaman untuk mencoba lagi.
           </p>
         </Card>

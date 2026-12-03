@@ -74,7 +74,7 @@ export default function AdminSidebar({ logoUrl }: Props) {
         >
           <BrandMark
             logoUrl={logoUrl}
-            imgClass="h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-1"
+            imgClass="h-8 w-8 shrink-0 rounded-lg bg-background object-contain p-1"
             fallbackClass="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-base"
           />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">

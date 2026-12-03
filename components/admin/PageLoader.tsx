@@ -41,7 +41,7 @@ export default function PageLoader({
         <BalloonLogo className="h-16 w-16 animate-balloon-float drop-shadow-xs" />
       )}
       <div className="h-1.5 w-10 animate-pulse rounded-full bg-gray-300" />
-      <p className="text-sm text-gray-400">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }

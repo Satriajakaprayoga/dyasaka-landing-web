@@ -36,7 +36,7 @@ export default async function SettingsPage() {
 
       {!profile ? (
         <Card className="p-5">
-          <p className="text-sm text-red-600">
+          <p className="text-sm text-destructive">
             Profil perusahaan belum ada — jalankan migrasi §8 terlebih
             dahulu.
           </p>

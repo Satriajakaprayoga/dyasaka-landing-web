@@ -57,11 +57,11 @@ export default function ConfirmModal({
       <DialogContent className="max-w-md" showCloseButton={false}>
         <DialogHeader className="flex-row items-start justify-between gap-3">
           <div>
-            <DialogTitle className="text-base font-semibold text-gray-900">
+            <DialogTitle className="text-base font-semibold text-foreground">
               {title}
             </DialogTitle>
             {description && (
-              <DialogDescription className="mt-1.5 text-sm text-gray-500">
+              <DialogDescription className="mt-1.5 text-sm text-muted-foreground">
                 {description}
               </DialogDescription>
             )}
@@ -80,7 +80,7 @@ export default function ConfirmModal({
         </DialogHeader>
 
         {children && (
-          <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm">
+          <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-muted/40 p-3 text-sm">
             {children}
           </div>
         )}
@@ -141,14 +141,14 @@ export function ModalLinkRow({
   return (
     <Link
       href={href}
-      className="-mx-1.5 flex items-center justify-between gap-2 rounded-md px-1.5 py-1 transition hover:bg-white"
+      className="-mx-1.5 flex items-center justify-between gap-2 rounded-md px-1.5 py-1 transition hover:bg-background"
     >
       <span className="min-w-0">
-        <span className="block truncate font-medium text-gray-900">
+        <span className="block truncate font-medium text-foreground">
           {main}
         </span>
         {sub != null && (
-          <span className="block truncate text-xs text-gray-500">{sub}</span>
+          <span className="block truncate text-xs text-muted-foreground">{sub}</span>
         )}
       </span>
       {aside != null && (
@@ -183,8 +183,8 @@ export function ImpactBookingList({
                 <span
                   className={
                     active
-                      ? "font-medium text-red-600"
-                      : "text-gray-400"
+                      ? "font-medium text-destructive"
+                      : "text-muted-foreground"
                   }
                 >
                   {active
@@ -197,7 +197,7 @@ export function ImpactBookingList({
         );
       })}
       {bookings.length > max && (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-muted-foreground">
           +{bookings.length - max} booking lainnya
         </p>
       )}
@@ -223,7 +223,7 @@ export function ImpactProductList({
         />
       ))}
       {products.length > max && (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-muted-foreground">
           +{products.length - max} produk lainnya
         </p>
       )}

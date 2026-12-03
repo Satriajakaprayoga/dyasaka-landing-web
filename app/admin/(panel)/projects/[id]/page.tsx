@@ -452,7 +452,7 @@ export default async function ProjectDetailPage(props: {
                 <dd
                   className={
                     "mt-0.5 font-semibold tabular-nums " +
-                    (outstanding > 0 ? "text-red-600" : "text-foreground")
+                    (outstanding > 0 ? "text-destructive" : "text-foreground")
                   }
                 >
                   {formatRupiah(outstanding)}
@@ -461,7 +461,7 @@ export default async function ProjectDetailPage(props: {
             </dl>
 
             {!finalInvoice && totalBilled > 0 && (
-              <p className="mb-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+              <p className="mb-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700">
                 Belum ada invoice pelunasan — angka di atas baru tagihan yang
                 sudah diterbitkan, bukan total acara.
               </p>

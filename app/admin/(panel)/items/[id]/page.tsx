@@ -64,7 +64,7 @@ export default async function ItemDetailPage(props: {
         </div>
         <Link
           href={`/admin/items/${item.id}/edit`}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-gray-50 transition"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted/40 transition"
         >
           <PencilIcon className="h-4 w-4" />
           Ubah Item

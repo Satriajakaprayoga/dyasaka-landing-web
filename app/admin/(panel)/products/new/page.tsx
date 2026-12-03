@@ -35,10 +35,10 @@ export default function NewProductPage() {
           />
           <BackLink href="/admin/products" />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">
           Tambah Produk
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Tambahkan dekorasi baru ke katalog
         </p>
       </div>

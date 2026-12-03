@@ -70,7 +70,7 @@ export function VariantsPanelSkeleton() {
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="space-y-3 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+              className="space-y-3 border-b border-border pb-4 last:border-0 last:pb-0"
             >
               <div className="flex items-center gap-2">
                 <Skeleton className="h-5 w-32" />
@@ -169,7 +169,7 @@ export function ProductCardsSkeleton({ count = 6 }: { count?: number }) {
         <div
           key={i}
           aria-hidden="true"
-          className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-xs"
+          className="flex flex-col rounded-xl border border-border bg-background p-4 shadow-xs"
         >
           <div className="flex items-center gap-3">
             <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
@@ -179,7 +179,7 @@ export function ProductCardsSkeleton({ count = 6 }: { count?: number }) {
           <Skeleton className="mt-2 h-3 w-4/5" />
           <Skeleton className="mt-2 h-5 w-20 rounded-full" />
           <Skeleton className="mt-3 h-5 w-28" />
-          <div className="mt-3 flex gap-2 border-t border-gray-100 pt-3 md:justify-end">
+          <div className="mt-3 flex gap-2 border-t border-border pt-3 md:justify-end">
             <Skeleton className="h-11 flex-1 rounded-lg md:h-9 md:w-24" />
             <Skeleton className="h-11 flex-1 rounded-lg md:h-9 md:w-24" />
           </div>
