@@ -37,6 +37,6 @@ the next 5 upcoming bookings, and four operational views (§5) in a
 
 ## Navigation
 
-- Sidebar (`AdminSidebar`): Dashboard, Produk, Inventori, Booking, Kategori + logout.
-- Mobile/tablet (`< lg`): fixed bottom nav (`BottomNav`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — which opens the sidebar drawer (Kategori, Lihat Situs, Keluar).
+- Sidebar (`AdminSidebar`): Dashboard, Produk, Inventori, Vendor, Supplier, Booking, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan + Lihat Situs/Keluar.
+- Mobile/tablet (`< lg`): fixed bottom nav (`BottomNav`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — which opens the sidebar drawer with the remaining items (Vendor, Supplier, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Lihat Situs, Keluar).
 - Root of the admin breadcrumb tree — no breadcrumbs on this page.

@@ -1,11 +1,12 @@
 # Product Cost Source Implementation Plan
 
-> **Status (2026-11-29):** Implemented. The migration `20261129110000` was
-> applied to the linked remote before this session; do not re-apply it. All
-> code tasks are done, `npm run typecheck` / `npm run lint` / `npm test` pass.
-> The SQL sanity queries and the anon grant check were **not** run in this
-> session (Supabase access was intentionally off), so verify them manually.
-> Work is left uncommitted; see `../HANDOFF.md`.
+> **Status (2026-12-02):** Implemented and committed in `77fb69e`. The
+> migration `20261129110000` is applied on the linked remote; do not re-apply
+> it. `npm run typecheck` and `npm test` pass. The SQL sanity checks now pass:
+> vendor products without a price `0`, booking snapshot mismatches `0`, orphan
+> custom-booking sources `0`, and anon SELECT excludes `cost_source` and
+> `vendor_price`. Lint was reported passing during implementation but was not
+> rerun during this documentation pass. See `../HANDOFF.md`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
@@ -19,7 +20,7 @@
 
 ## Global Constraints
 
-- This checkpoint was committed at the user's request. Do not create further commits unless the user asks; leave new work uncommitted.
+- This plan was committed in `77fb69e`. Create further commits only if the user asks; leave unrelated work uncommitted.
 - Do not touch unrelated uncommitted work in the tree.
 - Supabase CLI is global (`supabase`, v2.117.0); never `npx supabase`.
 - Migration order: this plan uses `20261129110000`; the staff payroll plan uses `20261129120000`. If both are implemented, apply product first.
@@ -129,8 +130,8 @@ $function$;
 
 - [x] **Step 2: Apply the migration**
 
-Applied to the linked remote before this session; do not re-apply it.
-(`supabase migration list --linked` / `db push` were not run in this session.)
+Applied to the linked remote and confirmed by `supabase migration list
+--linked` on 2026-12-02; do not re-apply it on the same project.
 
 - [x] **Step 3: Verify the schema and snapshot**
 
@@ -594,6 +595,11 @@ Also confirm the anon grant list still excludes `cost_source` and `vendor_price`
 select column_name from information_schema.role_column_grants
 where grantee = 'anon' and table_schema = 'public' and table_name = 'products';
 ```
+
+Verified 2026-12-02: all four counts are `0`; anon SELECT is exactly
+`category_id, created_at, description, id, is_active, name, price,
+updated_at`. `cost_source`, `vendor_price`, and `vendor_id` are not selectable
+by anon.
 
 - [x] **Step 4: Report**
 

@@ -1,183 +1,98 @@
-# Handoff — 2026-11-29
+# Handoff — 2026-12-02
 
-This is a checkpoint of the admin/booking work on branch `dev`. The checkpoint
-commit left the product cost-source plan partially done; it has since been
-implemented in the working tree (uncommitted).
+Current checkpoint for the admin/booking/product work on branch `dev`.
+
+- Last code commit: `bc3e34f` (`fix: restore checklist generation on DP and
+  polish project views`).
+- `origin/dev` contains the code through `bc3e34f`. The documentation refresh
+  is a local `dev` commit, one commit ahead until it is pushed.
+- The working tree was clean before this documentation refresh.
+- This handoff and the plan status headers were refreshed on 2026-12-02 and
+  committed as a separate documentation change.
 
 ## Read first
 
-- `AGENTS.md` — this Next.js version differs from older conventions; read the
-  bundled Next.js docs before changing framework code.
-- `docs/superpowers/plans/2026-11-29-product-cost-source.md` — the active plan.
-- `docs/superpowers/specs/2026-11-29-product-source-design.md` — the design.
-- `docs/DATABASE_SRUCTURE.md` and `docs/FEATURE_SPECIFICATION.md` — current
-  documented behavior.
+- `AGENTS.md` — this Next.js version may differ from older conventions; read
+  the bundled Next.js docs before changing framework code.
+- `docs/DATABASE_SRUCTURE.md` — applied schema and data rules.
+- `docs/routes/README.md` — route/API index and shared screen patterns.
+- `docs/superpowers/plans/` — implementation plans; their headers now show
+  which work is committed and which manual checks remain.
+- `docs/superpowers/specs/` — design rationale for the larger features.
 
-The plan checkboxes were not maintained for the earlier plans; use the status
-table below rather than assuming unchecked means untouched.
+The old handoff said the product work was uncommitted and that purchase/staff
+migrations were pending. That is no longer true: those features are in
+`77fb69e`, and all migrations are applied on the linked remote.
 
 ## Current status
 
-| Plan | Status | Notes |
+| Feature / plan | Status | Notes |
 | --- | --- | --- |
-| Admin brand logo | Done | Logo, sidebar/header, loading screens, and settings copy implemented and visually checked in an earlier admin session. |
-| Booking source attribution | Done | Tracker, booking source, dashboard card, and docs implemented and checked. Seven legacy bookings show “Tidak diketahui”, as expected. |
-| Booking installation date & celebrant | Done | Schema, API, forms, detail/list display, and docs implemented and checked. |
-| Plan stock sync | Done | Migration, RPC, plan UI, locked lines, and docs implemented. A test plan was completed and removed afterward; DB plan count returned to 0. |
-| Product cost source | **Done** | Types, rules module, API, margin, form, create→recipe flow, card/table display and docs implemented. Automated checks pass; SQL/UI checks were not run in this session (see below). |
-| Purchase units | **Done — code only** | Migration `20261129120000` written but not applied; units helpers, API/form, display, PO conversion, atomic receive + receive-all, labels and docs implemented. |
-| Staff payroll | **Done — code only** | Migration `20261129130000` written but not applied; pay math, APIs, prefill, list/detail UI and docs implemented. |
+| Admin brand logo | Done | Logo in sidebar/header and loading screens. |
+| Booking source attribution | Done | UTM/referrer tracking, manual source, dashboard card. |
+| Booking installation date & celebrant | Done | Schema, API, both forms, detail/list display. |
+| Plan stock sync | Done | Migration, RPC, locked plan lines, plan UI. |
+| Product cost source | Done | `recipe`/`vendor`, snapshot margin, form, create→recipe, badges, docs. |
+| Purchase units | Done | Base/purchase units, atomic receive RPC, receive-all, docs. |
+| Staff payroll | Done | Salary/event rate, payroll bills, payments, staff detail. |
+| Checklist phase flow | Done | Five phases, derived current phase, production states, damage record. |
+| Project board | Done | `/admin/projects`, readiness blockers, horizon/ready filters. |
+| Project summary page | Done | `/admin/projects/[id]`, read-only operational detail. |
+| Per-package checklist templates | Done | `/admin/products/[id]/edit` template panel and DP generation. |
+| DP checklist generator fix | Done | `20261129160000_fix_checklist_generator_types.sql`. |
 
-The earlier visual checks were done against the local dev server on
-`http://localhost:3000`. Automated verification for the whole checkpoint was not
-rerun because the product test is intentionally red; see below.
+## Recent commits
 
-## Product cost source — implementation
+```text
+bc3e34f fix: restore checklist generation on DP and polish project views
+ff170fb feat: add project summary page
+4c99f54 feat: add per-package checklist templates
+dad3704 feat: add project board for paid events
+7ee12b4 feat: run booking checklist through the decorator workflow
+77fb69e feat: add product cost sources, purchase units, and staff payroll
+60be765 chore: checkpoint admin, booking and product work
+```
 
-All plan code tasks are implemented (uncommitted).
-
-### Done
-
-- `lib/types.ts`: `ProductCostSource`, `Product.cost_source`,
-  `Booking.package_cost_source`.
-- `lib/product-source.ts`: `parseProductSource` and `packageMarginCosts`;
-  the four tests in `lib/product-source.test.ts` pass.
-- `app/api/admin/products/route.ts`: POST/PATCH validate and normalize the
-  source (vendor requires vendor + non-negative price, recipe clears both,
-  PATCH merges absent keys from the stored row); GET embeds
-  `product_items(count)`.
-- Booking margin uses the snapshotted `package_cost_source` via
-  `packageMarginCosts`; vendor bookings show 0 materials, the vendor price,
-  no unknown-material warning, and an explanatory note.
-- Product form: top source switch, conditional vendor fields, required
-  vendor/price, catalog visibility checkbox with blue/amber note, and
-  `cost_source` + `is_active` in both payloads.
-- Create redirects to the edit page with the banner and Isi Paket open;
-  `RecipePanel` knows `defaultOpen` and `costSource`.
-- Card/table: Vendor badge and recipe item count from the aggregate.
-- Docs updated: database structure, feature spec, product routes, products
-  API, booking detail.
-
-### Not run in this session
-
-- Supabase CLI and all database queries (by request). The migration
-  `20261129110000` was already applied before this session; do not re-apply.
-- SQL sanity queries and the anon grant check from Task 7 Step 3.
-- Browser/admin-session UI checks (source switch behavior, create redirect,
-  vendor booking margin, card/table badges).
-
-### Verification run
+## Verification run on 2026-12-02
 
 - `npm run typecheck` — pass.
-- `npm run lint` — 0 errors, 7 pre-existing `set-state-in-effect` warnings.
-- `npm test` — 38/38 pass.
-- `tsconfig.tsbuildinfo` restored after each typecheck.
+- `npm test` — **68/68 pass**.
+- `supabase migration list --linked` — local and remote match through
+  `20261129160000`; no pending migrations.
+- `git status` — clean before the documentation refresh.
 
-## Purchase units — implementation
+Database sanity checks (read-only, linked remote):
 
-All plan code tasks are implemented (uncommitted).
+- Product source: vendor products without a price `0`; booking
+  `package_cost_source` mismatches `0`; missing snapshots `0`; orphan source
+  on custom bookings `0`.
+- Public privacy: anon SELECT on `products` is exactly
+  `category_id, created_at, description, id, is_active, name, price,
+  updated_at`. `cost_source`, `vendor_price`, and `vendor_id` are not
+  selectable by anon.
+- Purchase units: all three columns exist; invalid unit pairs `0`; conversion
+  `< 1` `0`; `receive_purchase_order_lines` exists.
+- Staff payroll: all three staff pay columns exist, `staff_payrolls` exists,
+  `transactions.staff_payroll_id` exists, test payroll rows `0`; all four
+  staff pay constraints and the authenticated-only policy are present.
+- Checklist templates: `product_checklist_templates` exists and
+  `generate_booking_checklist` is present.
 
-### Done
+Not run in this documentation pass:
 
-- `supabase/migrations/20261129120000_purchase_units.sql`: `items.base_unit`,
-  `purchase_unit`, `units_per_purchase` + four constraints, and the atomic
-  `receive_purchase_order_lines(p_order_id, p_lines)` RPC.
-- `lib/units.ts` + 5 tests: `parseItemUnits`, base/purchase conversions,
-  2-decimal base cost, `formatStockWithUnit`.
-- `Item` type: `base_unit`, `purchase_unit`, `units_per_purchase`;
-  `pieces_per_unit` removed (DB column kept, app no longer reads/writes it).
-- Items API and form validate/normalize the unit pair; PATCH merges the
-  stored values and only validates when a unit field is present.
-- Item detail, variants panel, and both list views label base units and show
-  the derived pack equivalent.
-- PO creation converts purchase units to base before sending, rejects a
-  fractional base quantity, and converts the checklist shortcut's base
-  quantity into the input unit.
-- PO receiving calls the RPC (P0002 → 404, P0001 → 400, else 500), refetches
-  the order + items, and keeps the plan-status recompute. The detail page has
-  a unit selector and a **Barang sudah sampai — Terima semua** action.
-- Recipe and booking quantity inputs label the item's base unit; recipe /
-  booking selects include `items.base_unit`.
-- Docs updated: database structure, feature specification, item routes/API,
-  order routes/API, booking detail.
-
-### Not run in this session
-
-- Applying `20261129120000` and all SQL verification (by request; Supabase was
-  left untouched). Run the migration manually, then Task 1 Step 3 and Task 8
-  Step 3.
-- Browser/admin-session checks (PO conversion, receive-all, rollback).
-
-### Verification run
-
-- `npm run typecheck` — pass.
-- `npm run lint` — 0 errors, 7 pre-existing warnings.
-- `npm test` — 43/43 pass (includes the 5 unit-conversion tests).
-- `tsconfig.tsbuildinfo` restored after typecheck.
-
-## Staff payroll — implementation
-
-All plan code tasks are implemented. Database work was deliberately skipped
-(no Supabase CLI, no queries).
-
-### Done
-
-- `supabase/migrations/20261129130000_staff_payroll.sql`: `staff.base_salary`,
-  `base_salary_period`, `event_rate` + constraints, `staff_payrolls` (generated
-  `amount`, unique period, overlap guarded in the API) and
-  `transactions.staff_payroll_id` + index. RLS enabled with one authenticated
-  policy.
-- `lib/staff-pay.ts` + 7 tests: `netPayments`, `isAssignmentDue`,
-  `payrollStatus`, `summarizeStaffPay` (Jakarta business date via `todayKey()`).
-- Staff API: POST/PATCH parse and validate the three pay fields; GET attaches
-  `summary` per row (batch-loaded assignments, payrolls, payments).
-- `app/api/admin/staff-payrolls/route.ts`: POST snapshots `base_amount`, rejects
-  invalid/overlapping periods (409) and staff without base salary; DELETE only
-  when unpaid (409 otherwise).
-- Transactions API: accepts `staff_payroll_id`, links it on reversal, resolves
-  `staff_id` from the link, and rejects over-payment of either an assignment or
-  a payroll (400, net of reversals).
-- `booking-staff` POST defaults `planned_pay` to the staff `event_rate` when the
-  body omits it; `BookingStaffPanel` prefills the amount and shows the rate.
-- `StaffView`: new pay fields in create/edit (period disabled and cleared with
-  no amount), `pay_basis` removed from payloads, subline labels, remaining /
-  upcoming summary line, and a **Lihat** link.
-- New `/admin/staff/[id]` page + `StaffPayActions`: header totals, event history
-  with status badges, payroll bills with create/delete, and one shared payment
-  form (event payments carry `booking_staff_id` + `booking_id`; salary payments
-  only `staff_payroll_id`).
-- Docs updated: database structure, staff route, new staff-detail route, staff
-  API, new staff-payrolls API, transactions API, booking-staff API, booking
-  detail (prefill).
-
-### Not run in this session
-
-- Applying `20261129130000` and the Task 1 Step 2/3 and Task 10 Step 3 SQL
-  checks. Apply manually before using the feature.
-- Browser/admin-session UI checks (create payroll, payment cap, reversal).
-
-### Verification run
-
-- `npm run typecheck` — pass.
-- `npm run lint` — 0 errors, 7 pre-existing `set-state-in-effect` warnings.
-- `npm test` — 50/50 pass (includes 5 units + 7 staff-pay tests).
-- `tsconfig.tsbuildinfo` restored after typecheck.
-
-## Next steps
-
-1. Apply `20261129120000_purchase_units.sql` and
-   `20261129130000_staff_payroll.sql` manually, then run the remaining SQL
-   checks (purchase units Task 1 Step 3 / Task 8 Step 3; staff payroll Task 1
-   Step 3 / Task 10 Step 3).
-2. Check the admin UI flows: PO conversion/receive-all, staff pay fields,
-   payroll creation, event/salary payment caps, reversal.
-3. Continue with the next plan in `docs/superpowers/plans/`.
+- `npm run lint` and `npm run build`.
+- Browser/admin-session QA (product source switch, create→recipe redirect,
+  vendor margin, PO conversion/receive-all, payroll payment caps,
+  project board/phase flow interactions).
 
 ## Remote database
 
-`supabase migration list --linked` matched local and remote through
-`20261129110000` at the previous checkpoint. Applied migrations added in
-that checkpoint:
+All migrations through `20261129160000` are applied on the linked remote. Do
+**not** re-apply them on the same project. On a separate database, apply them
+in timestamp order. Use the global `supabase` CLI (v2.117.0 on this machine),
+not `npx supabase`.
+
+The migrations added during this feature run:
 
 ```text
 20261129100000  booking package price snapshot
@@ -186,48 +101,44 @@ that checkpoint:
 20261129106100  public booking celebrant length
 20261129107000  booking source attribution
 20261129110000  product cost source
-```
-
-Written but **not applied** (pending manual migration):
-
-```text
 20261129120000  purchase units
 20261129130000  staff payroll
+20261129140000  checklist workflow phases
+20261129150000  product checklist templates
+20261129160000  fix checklist generator types
 ```
 
-Do **not** re-apply these on the same linked remote. On a separate database,
-apply them in timestamp order. Use the global `supabase` CLI (v2.117.0 here),
-not `npx supabase`.
+## Open work
+
+1. **Manual UI QA** against an admin session:
+   - product source switch, vendor-required validation, catalog toggle;
+   - create product → edit page with recipe panel open;
+   - vendor booking margin shows vendor cost and zero material cost;
+   - PO purchase-unit conversion, partial receive, and **Terima semua**;
+   - payroll creation, partial payment, payment cap, reversal;
+   - project board readiness, project summary, and checklist phase locking.
+2. **Release checks** before shipping: `npm run lint` and `npm run build`.
+3. No known code or migration blocker. The automated test/typecheck state is
+   green.
 
 ## Constraints to preserve
 
-- Base salary (`staff_payrolls` / `transactions.staff_payroll_id`) is
-  operational overhead and must never be linked to a booking or counted in a
-  booking margin. Event pay (`booking_staff_id`) stays the only staff cost in
-  the margin.
-- Payroll status is derived from the ledger, never stored. `amount` is a
-  generated column — never insert it. Changing `staff.base_salary` or
-  `event_rate` must not rewrite existing payroll bills or assignments.
-- A staff member with assignments **or** payroll history cannot be deleted;
-  deactivate instead.
-- Use `todayKey()` for business dates.
-- `products.cost_source` is internal. Do not add it to the anon column grants;
-  public pages keep explicit select lists.
-- A booking's margin uses `bookings.package_cost_source`, never the product's
-  live source. Existing bookings must keep their snapshot when a product changes.
-- Own products clear `vendor_id` / `vendor_price` on save.
-- Vendor products may keep a recipe for display/checklist only; recipe material
-  cost is not counted in their margin.
-- A vendor save without a vendor id or price must return 400, not a DB 500.
-- `is_active` controls catalog visibility and is now intended to be available on
-  create too.
+- `products.cost_source` is internal. Do not add it to anon SELECT grants or
+  public select lists.
+- A booking margin uses `bookings.package_cost_source`, never the product's
+  live source. Existing bookings keep their snapshot when a product changes.
+- Own products clear `vendor_id` / `vendor_price` on save. Vendor products
+  require both a vendor and a non-negative price.
+- A vendor product may keep a recipe for display/checklist only; its material
+  cost is never counted in margin.
+- Material quantities, stock, recipe, and booking quantities are base units.
+  Purchase orders convert from the purchase unit to base units before sending.
+- Receiving is atomic through `receive_purchase_order_lines`; keep the RPC as
+  the single transaction owner.
+- Base salary is operational overhead and must never be linked to a booking or
+  counted in a booking margin. Payroll status is derived from the ledger.
+- Changing a package checklist template only affects future bookings; never
+  rewrite an existing booking's checklist.
+- Use `todayKey()` for business dates (Asia/Jakarta), never `toISOString()`.
 - Do not commit `.env` or credentials. The linked Supabase project and local
   environment are device-specific.
-
-## Verification at this checkpoint
-
-- `supabase migration list --linked` — passed; local and remote align.
-- `node --test lib/product-source.test.ts` — fails as expected (missing module).
-- `npx tsc --noEmit` — fails as expected (same missing module).
-- Full `npm test` / `npm run lint` — not run while the intentional red test is
-  present; run them after Task 2 Step 3.

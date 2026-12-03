@@ -1,10 +1,12 @@
 # Purchase Units Implementation Plan
 
-> **Status (2026-11-29):** Code implemented, uncommitted. The migration
-> `20261129120000` is written but **not applied** in this session (Supabase
-> access was intentionally off; the user migrates manually). The SQL apply,
-> constraint/RPC verification and final sanity queries are therefore still
-> unchecked. `npm run typecheck`, `npm run lint` and `npm test` pass.
+> **Status (2026-12-02):** Implemented and committed in `77fb69e`. Migration
+> `20261129120000` is applied on the linked remote. `npm run typecheck` and
+> `npm test` pass. The final SQL sanity checks pass: three unit columns,
+> invalid pairs `0`, conversions `< 1` `0`, and the receive RPC exists. The
+> rolled-back invalid-line RPC test was not executed. Lint was reported
+> passing during implementation but was not rerun during this documentation
+> pass. See `../HANDOFF.md`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
@@ -18,8 +20,7 @@
 
 ## Global Constraints
 
-- Do **not** commit anything. The user has not requested commits; leave all changes uncommitted.
-- Do not touch unrelated uncommitted work in the tree.
+- This plan was committed in `77fb69e`. Do not create further commits unless the user asks; leave unrelated work uncommitted.
 - Supabase CLI is global (`supabase`, v2.117.0); never `npx supabase`.
 - Migration order: Product `20261129110000`, Purchasing `20261129120000`, Staff `20261129130000`. Apply in that order if more than one is pending.
 - Do **not** auto-convert existing stock or cost. Existing rows keep `base_unit = 'unit'` and conversion `1`; the admin recreates or edits the items that matter.
@@ -218,15 +219,18 @@ $function$;
 --   select proname from pg_proc where proname = 'receive_purchase_order_lines';
 ```
 
-- [ ] **Step 2: Apply the migration**
+- [x] **Step 2: Apply the migration**
 
-Run: `supabase migration list --linked` — only `20261129120000` may be pending (after product is applied).
-Then: `supabase db push --linked`
-Expected: only this migration applies.
+Applied on the linked remote and confirmed by `supabase migration list
+--linked` on 2026-12-02. Do not re-apply it on the same project.
 
 - [ ] **Step 3: Verify the constraints and RPC**
 
-Run the queries from Step 1. Then, in a rolled-back transaction:
+Schema/column existence, invalid-pair counts and RPC existence were verified on
+2026-12-02 (all pass). The rolled-back invalid-line transaction below was not
+executed.
+
+Run the remaining rollback test:
 
 ```sql
 begin;
@@ -665,7 +669,7 @@ Do not claim behavior that was not implemented.
 
 Expected: all pass; `lib/units.test.ts` runs with the existing tests.
 
-- [ ] **Step 3: Final SQL sanity check**
+- [x] **Step 3: Final SQL sanity check**
 
 ```sql
 select column_name from information_schema.columns
@@ -676,6 +680,8 @@ where purchase_unit is null and units_per_purchase <> 1;                -- 0
 select count(*) from public.items where units_per_purchase < 1;         -- 0
 select proname from pg_proc where proname = 'receive_purchase_order_lines'; -- 1
 ```
+
+Verified on the linked remote, 2026-12-02: `3 / 0 / 0 / 1`.
 
 - [x] **Step 4: Report**
 

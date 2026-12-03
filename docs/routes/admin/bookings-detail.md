@@ -10,7 +10,7 @@
 ## Purpose
 
 The operational hub for one booking: the item snapshot (independently
-editable, even for custom bookings), the 3-phase DP checklist, helper
+editable, even for custom bookings), the five-phase DP checklist, helper
 staffing with planned vs actual pay, and the margin per event — around
 the workflow controls (DP received, project status, invoices).
 
