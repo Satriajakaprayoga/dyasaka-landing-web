@@ -21,6 +21,7 @@ import {
   PlusIcon,
   TagIcon,
 } from "@/components/admin/icons";
+import UtmLinkBuilder from "@/components/admin/UtmLinkBuilder";
 import {
   DashboardSectionSkeleton,
   StatsGridSkeleton,
@@ -251,19 +252,7 @@ async function SourceBreakdown() {
         </ul>
       )}
 
-      <details className="mt-4 border-t border-border pt-3">
-        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-          Cara membuat link UTM
-        </summary>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
-          Tambahkan{" "}
-          <code className="rounded-sm bg-muted px-1 py-0.5">
-            ?utm_source=instagram&amp;utm_medium=social&amp;utm_campaign=nama-kampanye
-          </code>{" "}
-          ke link yang dibagikan. UTM lebih andal daripada referrer, terutama di
-          browser dalam aplikasi.
-        </p>
-      </details>
+      <UtmLinkBuilder />
     </Card>
   );
 }

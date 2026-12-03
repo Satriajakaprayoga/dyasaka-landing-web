@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { InvoiceStatus, InvoiceType, ProjectStatus } from "@/lib/types";
+import type {
+  BookingStatus,
+  InvoiceStatus,
+  InvoiceType,
+  ProjectStatus,
+} from "@/lib/types";
+import { formatRupiah } from "./ui";
 import ConfirmModal from "./ConfirmModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,16 +39,24 @@ export type InvoiceRef = {
 
 type Props = {
   bookingId: string;
+  bookingStatus: BookingStatus;
   dpReceivedAt: string | null;
   projectStatus: ProjectStatus;
   invoices: InvoiceRef[];
+  /** Billed total mirroring the final-invoice builder. */
+  total: number;
+  /** Net payments already recorded in the ledger. */
+  paid: number;
 };
 
 export default function BookingDetailActions({
   bookingId,
+  bookingStatus,
   dpReceivedAt,
   projectStatus,
   invoices,
+  total,
+  paid,
 }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -150,6 +164,15 @@ export default function BookingDetailActions({
     ),
   };
   const hasVoided = invoices.some((i) => i.status === "void");
+  // Issuing an invoice is only possible once the booking is confirmed
+  // (the API enforces it on issue); gate creation here too so the button
+  // does not lead into a dead end.
+  const canInvoice = bookingStatus === "confirmed" || bookingStatus === "done";
+  const invoiceLockHint =
+    bookingStatus === "cancelled"
+      ? "Booking dibatalkan — invoice tidak bisa dibuat"
+      : "Konfirmasi booking lewat Ubah sebelum membuat invoice";
+  const remaining = Math.max(total - paid, 0);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -158,6 +181,10 @@ export default function BookingDetailActions({
           {error}
         </p>
       )}
+
+      <Button asChild variant="outline">
+        <a href={`/admin/bookings/${bookingId}/edit`}>Ubah</a>
+      </Button>
 
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">Status Proyek</span>
@@ -202,12 +229,8 @@ export default function BookingDetailActions({
           type="button"
           variant="outline"
           onClick={openDpInvoice}
-          disabled={busy}
-          title={
-            dpReceivedAt
-              ? undefined
-              : "Biasanya dibuat saat meminta deposit dari pelanggan"
-          }
+          disabled={busy || !canInvoice}
+          title={canInvoice ? "Invoice DP hanya menagih uang muka" : invoiceLockHint}
         >
           + Invoice DP
         </Button>
@@ -223,7 +246,12 @@ export default function BookingDetailActions({
         <Button
           type="button"
           onClick={() => createInvoice("final")}
-          disabled={busy}
+          disabled={busy || !canInvoice}
+          title={
+            canInvoice
+              ? "Invoice final menagih seluruh paket, add-on, dan ongkir"
+              : invoiceLockHint
+          }
         >
           {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
         </Button>
@@ -232,7 +260,7 @@ export default function BookingDetailActions({
       <ConfirmModal
         open={dpOpen}
         title="Buat Invoice DP"
-        description="Nominal DP disimpan sebagai satu baris tagihan. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
+        description="Invoice DP hanya menagih uang muka. Invoice final nanti menagih seluruh paket, add-on, dan ongkir. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
         confirmLabel="Buat Invoice DP"
         busyLabel="Membuat…"
         tone="primary"
@@ -252,7 +280,21 @@ export default function BookingDetailActions({
             </p>
           )}
           <Field>
-            <FieldLabel htmlFor="dp-amount">Nominal DP (Rp)</FieldLabel>
+            <div className="flex items-end justify-between gap-2">
+              <FieldLabel htmlFor="dp-amount">Nominal DP (Rp)</FieldLabel>
+              {remaining > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDpAmount(String(remaining));
+                    if (!dpNote.trim()) setDpNote("Pelunasan");
+                  }}
+                  className="text-xs font-medium text-foreground underline underline-offset-2 hover:no-underline"
+                >
+                  Bayar lunas ({formatRupiah(remaining)})
+                </button>
+              )}
+            </div>
             <Input
               id="dp-amount"
               type="number"
@@ -262,6 +304,11 @@ export default function BookingDetailActions({
               onChange={(e) => setDpAmount(e.target.value)}
               placeholder="mis. 500000"
             />
+            <p className="text-xs text-muted-foreground">
+              Sisa tagihan saat ini {formatRupiah(remaining)} dari total{" "}
+              {formatRupiah(total)}. Tombol &ldquo;Bayar lunas&rdquo; mengisi
+              nominal sisa tersebut.
+            </p>
           </Field>
           <Field>
             <FieldLabel htmlFor="dp-note">Keterangan (opsional)</FieldLabel>

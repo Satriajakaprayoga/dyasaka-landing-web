@@ -81,8 +81,8 @@ export default async function EditProductPage(props: {
 
       {justCreated && (
         <p className="mb-6 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-          Produk berhasil dibuat. Tambahkan isi paket di bawah, lalu simpan
-          perubahan lain jika perlu.
+          Produk berhasil dibuat. Isi paket dan template checklist yang sudah
+          diisi saat pembuatan tersimpan di bawah; lengkapi bila perlu.
         </p>
       )}
 

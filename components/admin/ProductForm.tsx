@@ -27,6 +27,11 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import ProductCreateExtras, {
+  type RecipeDraftRow,
+  type TemplateDraftRow,
+} from "./ProductCreateExtras";
+import type { RecipeCatalogItem } from "./RecipePanel";
 
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -189,6 +194,8 @@ function ExistingImage({
 type Props = {
   categories: Category[];
   vendors: Vendor[];
+  /** Item catalog for the optional package editor on the create form. */
+  catalog?: RecipeCatalogItem[];
   product?: Product & {
     product_images?: ProductImage[];
     product_social_links?: ProductSocialLink[];
@@ -198,10 +205,17 @@ type Props = {
 export default function ProductForm({
   categories,
   vendors,
+  catalog = [],
   product,
 }: Props) {
   const router = useRouter();
   const isEdit = Boolean(product);
+
+  // Draft children collected before the product exists. The API inserts
+  // them right after the product row; the edit page manages saved rows
+  // through its own panels.
+  const [draftRecipe, setDraftRecipe] = useState<RecipeDraftRow[]>([]);
+  const [draftTemplates, setDraftTemplates] = useState<TemplateDraftRow[]>([]);
 
   const [form, setForm] = useState({
     cost_source: (product?.cost_source ?? "recipe") as ProductCostSource,
@@ -415,6 +429,21 @@ export default function ProductForm({
       }
 
       const payload = {
+        ...(isEdit
+          ? {}
+          : {
+              items: draftRecipe
+                .filter((row) => row.item_variant_id)
+                .map((row) => ({
+                  item_variant_id: row.item_variant_id,
+                  quantity: Math.max(1, Math.floor(Number(row.quantity) || 1)),
+                  is_included: row.is_included,
+                  is_show_public: row.is_show_public,
+                })),
+              checklist_templates: draftTemplates
+                .filter((row) => row.label.trim())
+                .map((row) => ({ phase: row.phase, label: row.label.trim() })),
+            }),
         cost_source: form.cost_source,
         category_id: form.category_id,
         name: form.name,
@@ -946,10 +975,19 @@ export default function ProductForm({
          </Field>
 
          {!isEdit && (
-          <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-            Setelah produk tersimpan, Anda bisa menambahkan item atau isi
-            paket dalam produk.
-          </p>
+          <>
+            <ProductCreateExtras
+              catalog={catalog}
+              recipe={draftRecipe}
+              templates={draftTemplates}
+              onRecipeChange={setDraftRecipe}
+              onTemplatesChange={setDraftTemplates}
+            />
+            <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
+              Isi paket dan template checklist di atas opsional — keduanya
+              disimpan setelah produk berhasil dibuat.
+            </p>
+          </>
         )}
 
         {error && (

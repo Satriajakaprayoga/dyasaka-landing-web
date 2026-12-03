@@ -1,6 +1,7 @@
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import BottomNav from "@/components/admin/BottomNav";
+import NavigationLoader from "@/components/admin/NavigationLoader";
 import PageTransition from "@/components/admin/PageTransition";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -29,6 +30,7 @@ export default async function AdminPanelLayout({
           </div>
         </SidebarInset>
         <BottomNav />
+        <NavigationLoader logoUrl={profile?.logo_url ?? null} />
       </SidebarProvider>
     </TooltipProvider>
   );

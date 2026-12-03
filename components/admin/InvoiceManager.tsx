@@ -803,9 +803,18 @@ export default function InvoiceManager({
                   {balance > 0 ? (
                     <FieldGroup className="grid gap-4 sm:grid-cols-[12rem_10rem_auto] sm:items-end">
                       <Field>
-                        <FieldLabel htmlFor="payment">
-                          Nominal Pembayaran
-                        </FieldLabel>
+                        <div className="flex items-end justify-between gap-2">
+                          <FieldLabel htmlFor="payment">
+                            Nominal Pembayaran
+                          </FieldLabel>
+                          <button
+                            type="button"
+                            onClick={() => setPaymentAmount(String(balance))}
+                            className="text-xs font-medium text-foreground underline underline-offset-2 hover:no-underline"
+                          >
+                            Bayar lunas
+                          </button>
+                        </div>
                         <Input
                           id="payment"
                           type="number"
