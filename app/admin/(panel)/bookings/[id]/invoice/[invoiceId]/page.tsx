@@ -103,8 +103,8 @@ export default async function InvoiceManagerPage(props: {
   ) => netPaid(rows ?? []);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="mb-4 flex items-center justify-between gap-4">
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <Breadcrumbs
           items={[
             { label: "Dashboard", href: "/admin" },
@@ -117,7 +117,7 @@ export default async function InvoiceManagerPage(props: {
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-gray-900">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {invoice.invoice_number ?? "Draft Invoice"}
         </h1>
         <InvoiceStatusBadge status={invoice.status} />
