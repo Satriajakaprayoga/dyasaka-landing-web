@@ -11,6 +11,8 @@ import type {
 } from "@/lib/types";
 import type { StaffPayrollStatus } from "@/lib/staff-pay";
 import { todayKey } from "@/lib/date";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Badge,
   Card,
@@ -18,8 +20,7 @@ import {
   btnSecondary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "./ui";
 
 export type StaffAssignmentPayRow = {
@@ -275,10 +276,10 @@ export default function StaffPayActions({
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="bayar-nominal" className={labelClass}>
+                <Label htmlFor="bayar-nominal" className="mb-1.5">
                   Nominal
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-nominal"
                   type="number"
                   min={1}
@@ -286,35 +287,33 @@ export default function StaffPayActions({
                   required
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className={inputClass}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                   Sisa {formatRupiah(payTarget.remaining)}
                 </p>
               </div>
               <div>
-                <label htmlFor="bayar-tanggal" className={labelClass}>
+                <Label htmlFor="bayar-tanggal" className="mb-1.5">
                   Tanggal
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-tanggal"
                   type="date"
                   required
                   value={payDate}
                   onChange={(e) => setPayDate(e.target.value)}
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="bayar-kategori" className={labelClass}>
+                <Label htmlFor="bayar-kategori" className="mb-1.5">
                   Kategori
-                </label>
+                </Label>
                 <select
                   id="bayar-kategori"
                   required
                   value={payCategory}
                   onChange={(e) => setPayCategory(e.target.value)}
-                  className={inputClass}
+                  className={selectClass}
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -326,28 +325,26 @@ export default function StaffPayActions({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="bayar-akun" className={labelClass}>
+                <Label htmlFor="bayar-akun" className="mb-1.5">
                   Akun (opsional)
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-akun"
                   type="text"
                   value={payAccount}
                   onChange={(e) => setPayAccount(e.target.value)}
                   placeholder="mis. Cash, BCA"
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="bayar-deskripsi" className={labelClass}>
+                <Label htmlFor="bayar-deskripsi" className="mb-1.5">
                   Deskripsi
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-deskripsi"
                   type="text"
                   value={payDescription}
                   onChange={(e) => setPayDescription(e.target.value)}
-                  className={inputClass}
                 />
               </div>
             </div>
@@ -489,66 +486,62 @@ export default function StaffPayActions({
           >
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label htmlFor="payroll-periode" className={labelClass}>
+                <Label htmlFor="payroll-periode" className="mb-1.5">
                   Periode
-                </label>
+                </Label>
                 <select
                   id="payroll-periode"
                   value={periodType}
                   onChange={(e) =>
                     changePeriod(e.target.value as BaseSalaryPeriod)
                   }
-                  className={inputClass}
+                  className={selectClass}
                 >
                   <option value="weekly">Mingguan</option>
                   <option value="monthly">Bulanan</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="payroll-mulai" className={labelClass}>
+                <Label htmlFor="payroll-mulai" className="mb-1.5">
                   Mulai
-                </label>
-                <input
+                </Label>
+                <Input
                   id="payroll-mulai"
                   type="date"
                   required
                   value={periodStart}
                   onChange={(e) => setPeriodStart(e.target.value)}
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="payroll-akhir" className={labelClass}>
+                <Label htmlFor="payroll-akhir" className="mb-1.5">
                   Akhir
-                </label>
-                <input
+                </Label>
+                <Input
                   id="payroll-akhir"
                   type="date"
                   required
                   value={periodEnd}
                   onChange={(e) => setPeriodEnd(e.target.value)}
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="payroll-adjust" className={labelClass}>
+                <Label htmlFor="payroll-adjust" className="mb-1.5">
                   Penyesuaian (Rp)
-                </label>
-                <input
+                </Label>
+                <Input
                   id="payroll-adjust"
                   type="number"
                   value={adjustment}
                   onChange={(e) => setAdjustment(e.target.value)}
-                  className={inputClass}
                 />
               </div>
             </div>
-            <input
+            <Input
               type="text"
               value={payrollNote}
               onChange={(e) => setPayrollNote(e.target.value)}
               placeholder="Catatan (opsional) — mis. potongan absen"
-              className={inputClass}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-muted-foreground">

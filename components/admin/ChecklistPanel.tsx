@@ -10,6 +10,9 @@ import type {
   InvoiceStatus,
 } from "@/lib/types";
 import { buildChecklistFlow, phaseOrder } from "@/lib/checklist-phases";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
   Badge,
   Card,
@@ -26,9 +29,6 @@ const btnSecondarySm =
   "inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted disabled:opacity-50";
 const btnGhostSm =
   "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50";
-const inputClass =
-  "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
-
 type PhaseMeta = {
   title: string;
   /** Stepper label — short enough to fit on one line. */
@@ -124,15 +124,14 @@ function DamageForm({
   return (
     <div className="mt-2 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
       <p className="text-xs font-medium text-destructive">Catat kerusakan</p>
-      <textarea
+      <Textarea
         rows={2}
         value={reason}
         onChange={(e) => onChangeReason(e.target.value)}
         placeholder="Apa yang rusak dan penyebabnya…"
         maxLength={500}
-        className={inputClass}
       />
-      <label className="flex items-center gap-2 text-xs text-foreground">
+      <Label className="flex items-center gap-2 text-xs text-foreground">
         <input
           type="checkbox"
           checked={charge}
@@ -140,7 +139,7 @@ function DamageForm({
           className="size-3.5 rounded-sm border-input"
         />
         Dibebankan ke customer
-      </label>
+      </Label>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -524,7 +523,7 @@ export default function ChecklistPanel({
 
         {!readOnly ? (
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <input
+            <Input
               type="text"
               placeholder="Catatan…"
               value={noteDraft ?? row.note ?? ""}
@@ -781,14 +780,13 @@ export default function ChecklistPanel({
                     onSubmit={handleAddRow}
                     className="mb-3 flex gap-2 rounded-lg border border-border bg-muted/40 p-3"
                   >
-                    <input
+                    <Input
                       type="text"
                       required
                       maxLength={200}
                       placeholder="mis. Cetak tulisan nama anak"
                       value={newLabel}
                       onChange={(e) => setNewLabel(e.target.value)}
-                      className={inputClass}
                     />
                     <button
                       type="submit"
@@ -846,14 +844,13 @@ export default function ChecklistPanel({
               Belum ada baris checklist. Tambahkan baris untuk memulai.
             </p>
             <form onSubmit={handleAddRow} className="flex gap-2">
-              <input
+              <Input
                 type="text"
                 required
                 maxLength={200}
                 placeholder="mis. Desain disetujui customer"
                 value={newLabel}
                 onChange={(e) => setNewLabel(e.target.value)}
-                className={inputClass}
               />
               <button
                 type="submit"

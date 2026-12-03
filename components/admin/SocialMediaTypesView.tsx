@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { SocialMediaType } from "@/lib/types";
+import { Input } from "@/components/ui/input";
 import {
   useDebouncedValue,
   useInfiniteList,
@@ -14,7 +15,6 @@ import {
   EmptyState,
   Skeleton,
   btnPrimary,
-  inputClass,
 } from "@/components/admin/ui";
 import {
   PencilIcon,
@@ -195,13 +195,12 @@ export default function SocialMediaTypesView() {
     <>
       <Card className="mb-4 p-4">
         <form onSubmit={handleCreate} className="flex gap-2">
-          <input
+          <Input
             type="text"
             placeholder="Nama tipe sosial media baru"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className={inputClass}
           />
           <button
             type="submit"
@@ -222,12 +221,11 @@ export default function SocialMediaTypesView() {
         {/* Toolbar */}
         <div className="mb-3 flex items-center gap-2">
           <div className="w-full md:w-64">
-            <input
+            <Input
               type="search"
               placeholder="Cari nama tipe…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className={inputClass}
               aria-label="Cari tipe sosial media"
             />
           </div>
@@ -287,12 +285,12 @@ export default function SocialMediaTypesView() {
                       </span>
                       {editingId === c.id ? (
                         <form onSubmit={handleRename} className="flex flex-1 gap-2">
-                          <input
+                          <Input
                             type="text"
                             required
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
-                            className={inputClass + " py-1.5"}
+                            className=" py-1.5"
                             autoFocus
                           />
                           <button

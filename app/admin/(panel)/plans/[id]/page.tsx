@@ -25,11 +25,12 @@ import {
   btnSecondary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/admin/ui";
 import { PlusIcon, TrashIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type LineRow = PurchasePlanLine & {
   supplier: { name: string } | null;
@@ -445,29 +446,28 @@ export default function PlanDetailPage() {
           <Card className="p-4">
             <form onSubmit={handleEditPlan} className="space-y-3">
               <div>
-                <label htmlFor="edit-title" className={labelClass}>
+                <Label htmlFor="edit-title" className="mb-1.5">
                   Judul
-                </label>
-                <input
+                </Label>
+                <Input
                   id="edit-title"
                   name="title"
                   type="text"
                   required
                   defaultValue={plan.title}
-                  className={inputClass}
                   autoFocus
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="edit-type" className={labelClass}>
+                  <Label htmlFor="edit-type" className="mb-1.5">
                     Jenis
-                  </label>
+                  </Label>
                   <select
                     id="edit-type"
                     name="plan_type"
                     defaultValue={plan.plan_type}
-                    className={inputClass}
+                    className={selectClass}
                   >
                     {planTypes.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -477,42 +477,39 @@ export default function PlanDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="edit-budget" className={labelClass}>
+                  <Label htmlFor="edit-budget" className="mb-1.5">
                     Anggaran
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="edit-budget"
                     name="budget_estimate"
                     type="number"
                     min="0"
                     step="1000"
                     defaultValue={plan.budget_estimate ?? ""}
-                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-target" className={labelClass}>
+                  <Label htmlFor="edit-target" className="mb-1.5">
                     Target
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="edit-target"
                     name="target_date"
                     type="date"
                     defaultValue={plan.target_date ?? ""}
-                    className={inputClass}
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="edit-reason" className={labelClass}>
+                <Label htmlFor="edit-reason" className="mb-1.5">
                   Alasan
-                </label>
-                <input
+                </Label>
+                <Input
                   id="edit-reason"
                   name="reason"
                   type="text"
                   defaultValue={plan.reason ?? ""}
-                  className={inputClass}
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -643,23 +640,22 @@ export default function PlanDetailPage() {
           <p className="text-sm font-semibold text-foreground">Tambah Baris</p>
           <div className="grid gap-3 sm:grid-cols-[1fr_90px_140px]">
             <div>
-              <label htmlFor="line-desc" className={labelClass}>
+              <Label htmlFor="line-desc" className="mb-1.5">
                 Deskripsi
-              </label>
-              <input
+              </Label>
+              <Input
                 id="line-desc"
                 name="description"
                 type="text"
                 required
                 placeholder="mis. Kain satin 3 meter"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="line-qty" className={labelClass}>
+              <Label htmlFor="line-qty" className="mb-1.5">
                 Jumlah
-              </label>
-              <input
+              </Label>
+              <Input
                 id="line-qty"
                 name="quantity"
                 type="number"
@@ -667,21 +663,19 @@ export default function PlanDetailPage() {
                 step="1"
                 defaultValue={1}
                 required
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="line-cost" className={labelClass}>
+              <Label htmlFor="line-cost" className="mb-1.5">
                 Est. biaya / unit
-              </label>
-              <input
+              </Label>
+              <Input
                 id="line-cost"
                 name="estimated_unit_cost"
                 type="number"
                 min="0"
                 step="1000"
                 placeholder="Rp"
-                className={inputClass}
               />
             </div>
           </div>
@@ -693,13 +687,13 @@ export default function PlanDetailPage() {
             }`}
           >
             <div>
-              <label htmlFor="line-supplier" className={labelClass}>
+              <Label htmlFor="line-supplier" className="mb-1.5">
                 Supplier
-              </label>
+              </Label>
               <select
                 id="line-supplier"
                 name="supplier_id"
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="">—</option>
                 {suppliers.map((s) => (
@@ -710,13 +704,13 @@ export default function PlanDetailPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="line-variant" className={labelClass}>
+              <Label htmlFor="line-variant" className="mb-1.5">
                 Item katalog (opsional)
-              </label>
+              </Label>
               <select
                 id="line-variant"
                 name="item_variant_id"
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="">—</option>
                 {variants.map((v) => (
@@ -728,13 +722,13 @@ export default function PlanDetailPage() {
             </div>
             {plan.plan_type === "upgrade" && (
               <div>
-                <label htmlFor="line-replaces" className={labelClass}>
+                <Label htmlFor="line-replaces" className="mb-1.5">
                   Menggantikan
-                </label>
+                </Label>
                 <select
                   id="line-replaces"
                   name="replaces_item_variant_id"
-                  className={inputClass}
+                  className={selectClass}
                 >
                   <option value="">—</option>
                   {variants.map((v) => (
@@ -747,17 +741,16 @@ export default function PlanDetailPage() {
             )}
             {plan.plan_type === "upgrade" && (
               <div>
-                <label htmlFor="line-replaces-qty" className={labelClass}>
+                <Label htmlFor="line-replaces-qty" className="mb-1.5">
                   Jumlah lama
-                </label>
-                <input
+                </Label>
+                <Input
                   id="line-replaces-qty"
                   name="replaces_quantity"
                   type="number"
                   min="1"
                   step="1"
                   placeholder="= jumlah"
-                  className={inputClass}
                 />
               </div>
             )}
@@ -786,30 +779,27 @@ export default function PlanDetailPage() {
                   {editingLineId === l.id ? (
                     <form onSubmit={handleUpdateLine} className="space-y-3">
                       <div className="grid gap-3 sm:grid-cols-[1fr_90px_140px]">
-                        <input
+                        <Input
                           name="description"
                           type="text"
                           required
                           defaultValue={l.description}
-                          className={inputClass}
                           autoFocus
                         />
-                        <input
+                        <Input
                           name="quantity"
                           type="number"
                           min="1"
                           step="1"
                           defaultValue={l.quantity}
                           required
-                          className={inputClass}
                         />
-                        <input
+                        <Input
                           name="estimated_unit_cost"
                           type="number"
                           min="0"
                           step="1000"
                           defaultValue={l.estimated_unit_cost ?? ""}
-                          className={inputClass}
                         />
                       </div>
                       <div
@@ -824,7 +814,7 @@ export default function PlanDetailPage() {
                         <select
                           name="supplier_id"
                           defaultValue={l.supplier_id ?? ""}
-                          className={inputClass}
+                          className={selectClass}
                         >
                           <option value="">Tanpa supplier</option>
                           {suppliers.map((s) => (
@@ -836,7 +826,7 @@ export default function PlanDetailPage() {
                         <select
                           name="item_variant_id"
                           defaultValue={l.item_variant_id ?? ""}
-                          className={inputClass}
+                          className={selectClass}
                         >
                           <option value="">Tanpa item katalog</option>
                           {variants.map((v) => (
@@ -849,7 +839,7 @@ export default function PlanDetailPage() {
                           <select
                             name="replaces_item_variant_id"
                             defaultValue={l.replaces_item_variant_id ?? ""}
-                            className={inputClass}
+                            className={selectClass}
                           >
                             <option value="">Menggantikan: —</option>
                             {variants.map((v) => (
@@ -860,23 +850,21 @@ export default function PlanDetailPage() {
                           </select>
                         )}
                         {plan.plan_type === "upgrade" && (
-                          <input
+                          <Input
                             name="replaces_quantity"
                             type="number"
                             min="1"
                             step="1"
                             defaultValue={l.replaces_quantity ?? l.quantity}
-                            className={inputClass}
                             aria-label="Jumlah barang lama"
                           />
                         )}
                         {plan.plan_type === "rnd" && (
-                          <input
+                          <Input
                             name="outcome_note"
                             type="text"
                             placeholder="Catatan hasil"
                             defaultValue={l.outcome_note ?? ""}
-                            className={inputClass}
                           />
                         )}
                       </div>

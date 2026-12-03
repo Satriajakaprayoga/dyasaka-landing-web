@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Transaction, TransactionCategory } from "@/lib/types";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   useInfiniteList,
   useInfiniteSentinel,
@@ -17,8 +19,7 @@ import {
   btnPrimary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "./ui";
 import { PencilIcon, PlusIcon, WalletIcon } from "./icons";
 import ConfirmModal from "./ConfirmModal";
@@ -282,28 +283,27 @@ export default function LedgerView() {
       <Card className="mb-4 p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="filter-month" className={labelClass}>
+            <Label htmlFor="filter-month" className="mb-1.5">
               Bulan
-            </label>
-            <input
+            </Label>
+            <Input
               id="filter-month"
               type="month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              className={inputClass}
             />
           </div>
           <div>
-            <label htmlFor="filter-direction" className={labelClass}>
+            <Label htmlFor="filter-direction" className="mb-1.5">
               Arah
-            </label>
+            </Label>
             <select
               id="filter-direction"
               value={directionFilter}
               onChange={(e) =>
                 setDirectionFilter(e.target.value as "" | "in" | "out")
               }
-              className={inputClass}
+              className={selectClass}
             >
               <option value="">Semua</option>
               <option value="in">Masuk</option>
@@ -311,14 +311,14 @@ export default function LedgerView() {
             </select>
           </div>
           <div>
-            <label htmlFor="filter-category" className={labelClass}>
+            <Label htmlFor="filter-category" className="mb-1.5">
               Kategori
-            </label>
+            </Label>
             <select
               id="filter-category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className={inputClass}
+              className={selectClass}
             >
               <option value="">Semua</option>
               {categories.map((c) => (
@@ -360,7 +360,7 @@ export default function LedgerView() {
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <span id="arah-label" className={labelClass}>
+              <span id="arah-label" className="mb-1.5 block text-sm font-medium text-foreground">
                 Arah
               </span>
               <div
@@ -387,10 +387,10 @@ export default function LedgerView() {
               </div>
             </div>
             <div>
-              <label htmlFor="tx-amount" className={labelClass}>
+              <Label htmlFor="tx-amount" className="mb-1.5">
                 Nominal
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-amount"
                 name="amount"
                 type="number"
@@ -398,33 +398,31 @@ export default function LedgerView() {
                 step="any"
                 required
                 placeholder="50000"
-                className={inputClass}
               />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-date" className={labelClass}>
+              <Label htmlFor="tx-date" className="mb-1.5">
                 Tanggal
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-date"
                 name="transaction_date"
                 type="date"
                 defaultValue={new Date().toISOString().slice(0, 10)}
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="tx-category" className={labelClass}>
+              <Label htmlFor="tx-category" className="mb-1.5">
                 Kategori
-              </label>
+              </Label>
               <select
                 id="tx-category"
                 name="category_id"
                 required
                 key={formDirection}
-                className={inputClass}
+                className={selectClass}
               >
                 {formCategories.length === 0 && (
                   <option value="">
@@ -443,51 +441,47 @@ export default function LedgerView() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-account" className={labelClass}>
+              <Label htmlFor="tx-account" className="mb-1.5">
                 Akun (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-account"
                 name="account"
                 type="text"
                 placeholder="mis. Cash, BCA"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="tx-description" className={labelClass}>
+              <Label htmlFor="tx-description" className="mb-1.5">
                 Keterangan (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-description"
                 name="description"
                 type="text"
                 placeholder="mis. Isi angin balon"
-                className={inputClass}
               />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-period-start" className={labelClass}>
+              <Label htmlFor="tx-period-start" className="mb-1.5">
                 Periode gaji mulai (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-period-start"
                 name="period_start"
                 type="date"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="tx-period-end" className={labelClass}>
+              <Label htmlFor="tx-period-end" className="mb-1.5">
                 Periode gaji akhir (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-period-end"
                 name="period_end"
                 type="date"
-                className={inputClass}
               />
             </div>
           </div>
@@ -661,20 +655,19 @@ export default function LedgerView() {
           onSubmit={handleAddCategory}
           className="mb-3 grid gap-2 sm:grid-cols-[1fr_130px_auto]"
         >
-          <input
+          <Input
             type="text"
             required
             placeholder="Kategori baru — mis. Sewa Gudang"
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
-            className={inputClass}
           />
           <select
             value={newCategoryDirection}
             onChange={(e) =>
               setNewCategoryDirection(e.target.value as "in" | "out")
             }
-            className={inputClass}
+            className={selectClass}
             aria-label="Arah kategori"
           >
             <option value="out">Keluar</option>

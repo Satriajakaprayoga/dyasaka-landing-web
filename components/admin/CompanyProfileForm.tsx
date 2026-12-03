@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { compressImage } from "@/lib/compress-image";
 import type { CompanyProfile } from "@/lib/types";
-import {
-  btnPrimary,
-  inputClass,
-  labelClass,
-} from "./ui";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { btnPrimary } from "./ui";
 import { ImageIcon } from "./icons";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -198,7 +197,7 @@ export default function CompanyProfileForm({ profile }: Props) {
             >
               {logoUrl ? "Ganti Logo" : "Unggah Logo"}
             </button>
-            <input
+            <Input
               ref={fileInputRef}
               type="file"
               accept={ACCEPTED_TYPES.join(",")}
@@ -225,97 +224,90 @@ export default function CompanyProfileForm({ profile }: Props) {
       </p>
 
       <div className="mb-4">
-        <label htmlFor="company_name" className={labelClass}>
+        <Label htmlFor="company_name" className="mb-1.5">
           Nama Perusahaan
-        </label>
-        <input
+        </Label>
+        <Input
           id="company_name"
           type="text"
           required
           value={form.company_name}
           onChange={(e) => update("company_name", e.target.value)}
-          className={inputClass}
         />
       </div>
 
       <div className="mb-4">
-        <label htmlFor="address" className={labelClass}>
+        <Label htmlFor="address" className="mb-1.5">
           Alamat
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="address"
           rows={2}
           value={form.address}
           onChange={(e) => update("address", e.target.value)}
-          className={inputClass}
         />
       </div>
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="phone" className={labelClass}>
+          <Label htmlFor="phone" className="mb-1.5">
             Telepon
-          </label>
-          <input
+          </Label>
+          <Input
             id="phone"
             type="text"
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
-            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="email" className={labelClass}>
+          <Label htmlFor="email" className="mb-1.5">
             Email
-          </label>
-          <input
+          </Label>
+          <Input
             id="email"
             type="email"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
-            className={inputClass}
           />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="instagram_url" className={labelClass}>
+          <Label htmlFor="instagram_url" className="mb-1.5">
             Instagram
-          </label>
-          <input
+          </Label>
+          <Input
             id="instagram_url"
             type="url"
             placeholder="https://instagram.com/…"
             value={form.instagram_url}
             onChange={(e) => update("instagram_url", e.target.value)}
-            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="facebook_url" className={labelClass}>
+          <Label htmlFor="facebook_url" className="mb-1.5">
             Facebook
-          </label>
-          <input
+          </Label>
+          <Input
             id="facebook_url"
             type="url"
             placeholder="https://facebook.com/…"
             value={form.facebook_url}
             onChange={(e) => update("facebook_url", e.target.value)}
-            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="tiktok_url" className={labelClass}>
+          <Label htmlFor="tiktok_url" className="mb-1.5">
             TikTok
-          </label>
-          <input
+          </Label>
+          <Input
             id="tiktok_url"
             type="url"
             placeholder="https://tiktok.com/…"
             value={form.tiktok_url}
             onChange={(e) => update("tiktok_url", e.target.value)}
-            className={inputClass}
           />
         </div>
       </div>

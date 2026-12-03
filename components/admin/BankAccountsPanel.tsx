@@ -4,10 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { CompanyBankAccount } from "@/lib/types";
-import {
-  btnPrimary,
-  inputClass,
-} from "./ui";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { btnPrimary } from "./ui";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -236,36 +235,37 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                 </div>
 
                 <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
-                  <input
+                  <Input
                     type="text"
                     aria-label="Nama bank"
                     value={draft.bank_name}
                     onChange={(e) => updateDraft(a.id, "bank_name", e.target.value)}
-                    className={inputClass + " py-1.5"}
+                    className=" py-1.5"
                   />
-                  <input
+                  <Input
                     type="text"
                     aria-label="Pemilik rekening"
                     value={draft.account_holder}
                     onChange={(e) =>
                       updateDraft(a.id, "account_holder", e.target.value)
                     }
-                    className={inputClass + " py-1.5"}
+                    className=" py-1.5"
                   />
-                  <input
+                  <Input
                     type="text"
                     aria-label="Nomor rekening"
                     value={draft.account_number}
                     onChange={(e) =>
                       updateDraft(a.id, "account_number", e.target.value)
                     }
-                    className={inputClass + " py-1.5"}
+                    className=" py-1.5"
                   />
                 </div>
 
-                <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <Label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
+                    className="size-4 rounded-sm border-input accent-foreground"
                     checked={a.is_active}
                     disabled={busyId === a.id}
                     onChange={(e) =>
@@ -273,7 +273,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     }
                   />
                   Aktif
-                </label>
+                </Label>
 
                 <div className="flex shrink-0 gap-1">
                   <button
@@ -301,7 +301,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
       )}
 
       <form onSubmit={handleAdd} className="flex flex-wrap gap-2">
-        <input
+        <Input
           type="text"
           placeholder="Nama bank"
           required
@@ -309,9 +309,9 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, bank_name: e.target.value }))
           }
-          className={inputClass + " w-36 flex-1"}
+          className=" w-36 flex-1"
         />
-        <input
+        <Input
           type="text"
           placeholder="Pemilik rekening"
           required
@@ -319,9 +319,9 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, account_holder: e.target.value }))
           }
-          className={inputClass + " w-44 flex-1"}
+          className=" w-44 flex-1"
         />
-        <input
+        <Input
           type="text"
           placeholder="Nomor rekening"
           required
@@ -329,7 +329,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, account_number: e.target.value }))
           }
-          className={inputClass + " w-40 flex-1"}
+          className=" w-40 flex-1"
         />
         <button type="submit" disabled={adding} className={btnPrimary + " shrink-0"}>
           <PlusIcon className="h-4 w-4" />

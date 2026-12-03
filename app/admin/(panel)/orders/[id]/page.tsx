@@ -25,11 +25,12 @@ import {
   btnSecondary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/admin/ui";
 import { CheckIcon, PencilIcon, XIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type OrderRow = PurchaseOrder & {
   supplier: { id: string; name: string; phone: string | null } | null;
@@ -434,21 +435,19 @@ export default function OrderDetailPage() {
         {editing ? (
           <form onSubmit={handleSaveHeader} className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="target-datang" className={labelClass}>Target datang</label>
-              <input
+              <Label htmlFor="target-datang" className="mb-1.5">Target datang</Label>
+              <Input
                 type="date"
                 value={editExpected}
                 onChange={(e) => setEditExpected(e.target.value)}
-                className={inputClass}
                id="target-datang" />
             </div>
             <div>
-              <label htmlFor="catatan" className={labelClass}>Catatan</label>
-              <input
+              <Label htmlFor="catatan" className="mb-1.5">Catatan</Label>
+              <Input
                 type="text"
                 value={editNote}
                 onChange={(e) => setEditNote(e.target.value)}
-                className={inputClass}
                id="catatan" />
             </div>
             <div className="flex justify-end gap-2 sm:col-span-2">
@@ -709,9 +708,9 @@ export default function OrderDetailPage() {
                 </div>
                 {purchaseUnit && factor > 1 && (
                   <div className="w-32">
-                    <label htmlFor="satuan-terima" className={`${labelClass} text-xs`}>
+                    <Label htmlFor="satuan-terima" className="text-xs">
                       Satuan
-                    </label>
+                    </Label>
                     <select
                       id="satuan-terima"
                       value={receiveUnit}
@@ -725,7 +724,7 @@ export default function OrderDetailPage() {
                         setReceiveUnit(next);
                         setReceiveQty(String(converted));
                       }}
-                      className={inputClass}
+                      className={selectClass}
                     >
                       <option value="base">{baseUnit}</option>
                       <option value="purchase">{purchaseUnit}</option>
@@ -733,10 +732,10 @@ export default function OrderDetailPage() {
                   </div>
                 )}
                 <div className="w-24">
-                  <label htmlFor="jumlah" className={`${labelClass} text-xs`}>
+                  <Label htmlFor="jumlah" className="text-xs">
                     Jumlah
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     type="number"
                     min={receiveUnit === "purchase" ? 0.01 : 1}
                     step={receiveUnit === "purchase" ? "any" : 1}
@@ -748,7 +747,6 @@ export default function OrderDetailPage() {
                     required
                     value={receiveQty}
                     onChange={(e) => setReceiveQty(e.target.value)}
-                    className={inputClass}
                     id="jumlah"
                   />
                   {receiveUnit === "purchase" && Number.isFinite(typed) && (
@@ -830,8 +828,8 @@ export default function OrderDetailPage() {
             <form onSubmit={performPay} className="space-y-3 border-t border-border pt-3">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="nominal" className={labelClass}>Nominal</label>
-                  <input
+                  <Label htmlFor="nominal" className="mb-1.5">Nominal</Label>
+                  <Input
                     type="number"
                     min={1}
                     max={remaining}
@@ -839,27 +837,24 @@ export default function OrderDetailPage() {
                     value={payAmount}
                     onChange={(e) => setPayAmount(e.target.value)}
                     placeholder={String(remaining)}
-                    className={inputClass}
                    id="nominal" />
                 </div>
                 <div>
-                  <label htmlFor="tanggal" className={labelClass}>Tanggal</label>
-                  <input
+                  <Label htmlFor="tanggal" className="mb-1.5">Tanggal</Label>
+                  <Input
                     type="date"
                     required
                     value={payDate}
                     onChange={(e) => setPayDate(e.target.value)}
-                    className={inputClass}
                    id="tanggal" />
                 </div>
                 <div>
-                  <label htmlFor="akun-opsional" className={labelClass}>Akun (opsional)</label>
-                  <input
+                  <Label htmlFor="akun-opsional" className="mb-1.5">Akun (opsional)</Label>
+                  <Input
                     type="text"
                     value={payAccount}
                     onChange={(e) => setPayAccount(e.target.value)}
                     placeholder="mis. Cash, BCA"
-                    className={inputClass}
                    id="akun-opsional" />
                 </div>
               </div>

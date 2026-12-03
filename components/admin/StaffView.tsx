@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { StaffMember } from "@/lib/types";
 import type { StaffPaySummary } from "@/lib/staff-pay";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   useDebouncedValue,
   useInfiniteList,
@@ -17,8 +19,7 @@ import {
   Skeleton,
   btnPrimary,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "./ui";
 import { PencilIcon, PlusIcon, UserIcon, TrashIcon } from "./icons";
 import ConfirmModal from "./ConfirmModal";
@@ -270,10 +271,10 @@ export default function StaffView() {
       <Card className="mb-4 p-4">
         <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-[1fr_150px_auto]">
           <div>
-            <label htmlFor="staff-name" className={labelClass}>
+            <Label htmlFor="staff-name" className="mb-1.5">
               Nama
-            </label>
-            <input
+            </Label>
+            <Input
               id="staff-name"
               name="name"
               type="text"
@@ -281,21 +282,19 @@ export default function StaffView() {
               placeholder="mis. Budi"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className={inputClass}
             />
           </div>
           <div>
-            <label htmlFor="staff-phone" className={labelClass}>
+            <Label htmlFor="staff-phone" className="mb-1.5">
               Telepon
-            </label>
-            <input
+            </Label>
+            <Input
               id="staff-phone"
               name="phone"
               type="text"
               placeholder="08…"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className={inputClass}
             />
           </div>
           <div className="flex items-end">
@@ -308,16 +307,16 @@ export default function StaffView() {
               Tambah
             </button>
           </div>
-          <input
+          <Input
             name="role"
             type="text"
             placeholder="Peran (opsional) — mis. Helper, Sopir, Dekorator"
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
-            className={inputClass + " sm:col-span-3"}
+            className=" sm:col-span-3"
           />
           <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input
+            <Input
               name="base_salary"
               type="number"
               min={0}
@@ -332,7 +331,6 @@ export default function StaffView() {
                     : "",
                 })
               }
-              className={inputClass}
             />
             <select
               name="base_salary_period"
@@ -344,28 +342,26 @@ export default function StaffView() {
                   base_salary_period: e.target.value as EditState["base_salary_period"],
                 })
               }
-              className={inputClass}
+              className={selectClass}
             >
               <option value="">Tanpa gaji pokok</option>
               <option value="weekly">Mingguan</option>
               <option value="monthly">Bulanan</option>
             </select>
-            <input
+            <Input
               name="event_rate"
               type="number"
               min={0}
               placeholder="Tarif event (Rp)"
               value={form.event_rate}
               onChange={(e) => setForm({ ...form, event_rate: e.target.value })}
-              className={inputClass}
             />
-            <input
+            <Input
               name="notes"
               type="text"
               placeholder="Catatan (opsional)"
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className={inputClass}
             />
           </div>
         </form>
@@ -379,12 +375,11 @@ export default function StaffView() {
       {/* Toolbar */}
       <div className="mb-3 flex items-center gap-2">
         <div className="w-full md:w-64">
-          <input
+          <Input
             type="search"
             placeholder="Cari nama, telepon, peran…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className={inputClass}
             aria-label="Cari staff"
           />
         </div>
@@ -440,7 +435,7 @@ export default function StaffView() {
                   {editingId === s.id ? (
                     <form onSubmit={handleUpdate} className="space-y-3">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <input
+                        <Input
                           name="name"
                           type="text"
                           required
@@ -448,10 +443,9 @@ export default function StaffView() {
                           onChange={(e) =>
                             setEdit({ ...edit, name: e.target.value })
                           }
-                          className={inputClass}
                           autoFocus
                         />
-                        <input
+                        <Input
                           name="phone"
                           type="text"
                           placeholder="Telepon"
@@ -459,11 +453,10 @@ export default function StaffView() {
                           onChange={(e) =>
                             setEdit({ ...edit, phone: e.target.value })
                           }
-                          className={inputClass}
                         />
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <input
+                        <Input
                           name="role"
                           type="text"
                           placeholder="Peran"
@@ -471,9 +464,8 @@ export default function StaffView() {
                           onChange={(e) =>
                             setEdit({ ...edit, role: e.target.value })
                           }
-                          className={inputClass}
                         />
-                        <input
+                        <Input
                           name="event_rate"
                           type="number"
                           min={0}
@@ -482,11 +474,10 @@ export default function StaffView() {
                           onChange={(e) =>
                             setEdit({ ...edit, event_rate: e.target.value })
                           }
-                          className={inputClass}
                         />
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <input
+                        <Input
                           name="base_salary"
                           type="number"
                           min={0}
@@ -501,7 +492,6 @@ export default function StaffView() {
                                 : "",
                             })
                           }
-                          className={inputClass}
                         />
                         <select
                           name="base_salary_period"
@@ -514,14 +504,14 @@ export default function StaffView() {
                                 .value as EditState["base_salary_period"],
                             })
                           }
-                          className={inputClass}
+                          className={selectClass}
                         >
                           <option value="">Tanpa gaji pokok</option>
                           <option value="weekly">Mingguan</option>
                           <option value="monthly">Bulanan</option>
                         </select>
                       </div>
-                      <input
+                      <Input
                         name="notes"
                         type="text"
                         placeholder="Catatan"
@@ -529,10 +519,9 @@ export default function StaffView() {
                         onChange={(e) =>
                           setEdit({ ...edit, notes: e.target.value })
                         }
-                        className={inputClass}
                       />
                       <div className="flex items-center justify-between gap-3">
-                        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Label className="flex items-center gap-2 text-sm text-muted-foreground">
                           <input
                             name="is_active"
                             type="checkbox"
@@ -543,7 +532,7 @@ export default function StaffView() {
                             className="h-4 w-4 rounded-sm border-input text-foreground focus-visible:ring-ring"
                           />
                           Aktif
-                        </label>
+                        </Label>
                         <div className="flex gap-2">
                           <button
                             type="button"

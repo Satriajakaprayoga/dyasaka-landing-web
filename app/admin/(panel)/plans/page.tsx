@@ -15,11 +15,12 @@ import {
   btnPrimary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/admin/ui";
 import { ChevronRightIcon, ClipboardIcon, PlusIcon, TrashIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type ListRow = PurchasePlan & { booking: { customer_name: string } | null };
 
@@ -175,26 +176,25 @@ export default function PlansPage() {
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-[1fr_170px]">
             <div>
-              <label htmlFor="plan-title" className={labelClass}>
+              <Label htmlFor="plan-title" className="mb-1.5">
                 Judul
-              </label>
-              <input
+              </Label>
+              <Input
                 id="plan-title"
                 name="title"
                 type="text"
                 required
                 placeholder="mis. Beli kompor tambahan"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="plan-type" className={labelClass}>
+              <Label htmlFor="plan-type" className="mb-1.5">
                 Jenis
-              </label>
+              </Label>
               <select
                 id="plan-type"
                 name="plan_type"
-                className={inputClass}
+                className={selectClass}
                 defaultValue="buy"
               >
                 {planTypes.map((t) => (
@@ -207,35 +207,33 @@ export default function PlansPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="plan-budget" className={labelClass}>
+              <Label htmlFor="plan-budget" className="mb-1.5">
                 Estimasi anggaran
-              </label>
-              <input
+              </Label>
+              <Input
                 id="plan-budget"
                 name="budget_estimate"
                 type="number"
                 min="0"
                 step="1000"
                 placeholder="Rp"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="plan-target" className={labelClass}>
+              <Label htmlFor="plan-target" className="mb-1.5">
                 Target selesai
-              </label>
-              <input
+              </Label>
+              <Input
                 id="plan-target"
                 name="target_date"
                 type="date"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="plan-booking" className={labelClass}>
+              <Label htmlFor="plan-booking" className="mb-1.5">
                 Booking (opsional)
-              </label>
-              <select id="plan-booking" name="booking_id" className={inputClass}>
+              </Label>
+              <select id="plan-booking" name="booking_id" className={selectClass}>
                 <option value="">—</option>
                 {bookings.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -246,15 +244,14 @@ export default function PlansPage() {
             </div>
           </div>
           <div>
-            <label htmlFor="plan-reason" className={labelClass}>
+            <Label htmlFor="plan-reason" className="mb-1.5">
               Alasan
-            </label>
-            <input
+            </Label>
+            <Input
               id="plan-reason"
               name="reason"
               type="text"
               placeholder="Kenapa rencana ini dibuat (opsional)"
-              className={inputClass}
             />
           </div>
           <div className="flex justify-end">

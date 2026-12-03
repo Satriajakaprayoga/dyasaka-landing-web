@@ -32,10 +32,8 @@ import {
 import { Skeleton as ShadcnSkeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export const inputClass =
-  "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-xs outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
-
-export const labelClass = "block text-sm font-medium text-foreground mb-1.5";
+export const selectClass =
+  "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 export const btnPrimary = buttonVariants({ variant: "default" });
 

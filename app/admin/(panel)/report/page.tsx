@@ -11,10 +11,11 @@ import {
   PageHeader,
   Skeleton,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/admin/ui";
 import { ChartIcon } from "@/components/admin/icons";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type ListRow = Transaction & { category: { name: string } | null };
 
@@ -128,9 +129,9 @@ export default function ReportPage() {
       <Card className="mb-4 p-4">
         <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
           <div>
-            <label htmlFor="report-month" className={labelClass}>
+            <Label htmlFor="report-month" className="mb-1.5">
               Bulan
-            </label>
+            </Label>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -140,12 +141,12 @@ export default function ReportPage() {
               >
                 ‹
               </button>
-              <input
+              <Input
                 id="report-month"
                 type="month"
                 value={month}
                 onChange={(e) => setMonth(e.target.value || currentMonth())}
-                className={inputClass + " w-40"}
+                className=" w-40"
               />
               <button
                 type="button"
@@ -158,14 +159,14 @@ export default function ReportPage() {
             </div>
           </div>
           <div>
-            <label htmlFor="report-account" className={labelClass}>
+            <Label htmlFor="report-account" className="mb-1.5">
               Akun (opsional)
-            </label>
+            </Label>
             <select
               id="report-account"
               value={accountFilter}
               onChange={(e) => setAccountFilter(e.target.value)}
-              className={inputClass}
+              className={selectClass}
             >
               <option value="">Semua akun</option>
               {accounts.map((a) => (

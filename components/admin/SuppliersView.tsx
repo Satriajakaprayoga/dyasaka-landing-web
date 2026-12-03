@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Supplier } from "@/lib/types";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   useDebouncedValue,
   useInfiniteList,
@@ -13,8 +15,6 @@ import {
   EmptyState,
   Skeleton,
   btnPrimary,
-  inputClass,
-  labelClass,
 } from "./ui";
 import { PencilIcon, PlusIcon, TruckIcon, TrashIcon } from "./icons";
 import ConfirmModal from "./ConfirmModal";
@@ -224,10 +224,10 @@ export default function SuppliersView() {
       <Card className="mb-4 p-4">
         <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-[1fr_150px_auto]">
           <div>
-            <label htmlFor="supplier-name" className={labelClass}>
+            <Label htmlFor="supplier-name" className="mb-1.5">
               Nama
-            </label>
-            <input
+            </Label>
+            <Input
               id="supplier-name"
               name="name"
               type="text"
@@ -235,21 +235,19 @@ export default function SuppliersView() {
               placeholder="mis. Toko Balon Jaya"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className={inputClass}
             />
           </div>
           <div>
-            <label htmlFor="supplier-phone" className={labelClass}>
+            <Label htmlFor="supplier-phone" className="mb-1.5">
               Telepon
-            </label>
-            <input
+            </Label>
+            <Input
               id="supplier-phone"
               name="phone"
               type="text"
               placeholder="08…"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className={inputClass}
             />
           </div>
           <div className="flex items-end">
@@ -262,21 +260,21 @@ export default function SuppliersView() {
               Tambah
             </button>
           </div>
-          <input
+          <Input
             name="address"
             type="text"
             placeholder="Alamat (opsional)"
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
-            className={inputClass + " sm:col-span-3"}
+            className=" sm:col-span-3"
           />
-          <input
+          <Input
             name="notes"
             type="text"
             placeholder="Catatan (opsional)"
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            className={inputClass + " sm:col-span-3"}
+            className=" sm:col-span-3"
           />
         </form>
         {error && (
@@ -289,12 +287,11 @@ export default function SuppliersView() {
       {/* Toolbar */}
       <div className="mb-3 flex items-center gap-2">
         <div className="w-full md:w-64">
-          <input
+          <Input
             type="search"
             placeholder="Cari nama, telepon, alamat…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className={inputClass}
             aria-label="Cari supplier"
           />
         </div>
@@ -350,7 +347,7 @@ export default function SuppliersView() {
                   {editingId === s.id ? (
                     <form onSubmit={handleUpdate} className="space-y-3">
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <input
+                        <Input
                           name="name"
                           type="text"
                           required
@@ -358,10 +355,9 @@ export default function SuppliersView() {
                           onChange={(e) =>
                             setEdit({ ...edit, name: e.target.value })
                           }
-                          className={inputClass}
                           autoFocus
                         />
-                        <input
+                        <Input
                           name="phone"
                           type="text"
                           placeholder="Telepon"
@@ -369,10 +365,9 @@ export default function SuppliersView() {
                           onChange={(e) =>
                             setEdit({ ...edit, phone: e.target.value })
                           }
-                          className={inputClass}
                         />
                       </div>
-                      <input
+                      <Input
                         name="address"
                         type="text"
                         placeholder="Alamat"
@@ -380,9 +375,8 @@ export default function SuppliersView() {
                         onChange={(e) =>
                           setEdit({ ...edit, address: e.target.value })
                         }
-                        className={inputClass}
                       />
-                      <input
+                      <Input
                         name="notes"
                         type="text"
                         placeholder="Catatan"
@@ -390,7 +384,6 @@ export default function SuppliersView() {
                         onChange={(e) =>
                           setEdit({ ...edit, notes: e.target.value })
                         }
-                        className={inputClass}
                       />
                       <div className="flex justify-end gap-2">
                         <button
