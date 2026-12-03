@@ -10,16 +10,7 @@ import type {
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { formatStockWithUnit } from "@/lib/units";
-import {
-  Badge,
-  Card,
-  btnPrimary,
-  btnSecondary,
-  formatDateTime,
-  formatRupiah,
-  inputClass,
-  labelClass,
-} from "./ui";
+import { Card, formatDateTime, formatRupiah } from "./ui";
 import ConfirmModal, {
   ImpactBookingList,
   ImpactProductList,
@@ -27,6 +18,17 @@ import ConfirmModal, {
   type ImpactProductRef,
 } from "./ConfirmModal";
 import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Impact = {
   blocked: boolean;
@@ -121,98 +123,104 @@ function VariantForm({
       }}
       className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
-          <label htmlFor="warna" className={labelClass}>Warna</label>
-          <input
+      <FieldGroup className="grid gap-4 sm:grid-cols-3">
+        <Field>
+          <FieldLabel htmlFor="warna">Warna</FieldLabel>
+          <Input
             type="text"
             placeholder="mis. Merah"
             value={form.color}
             onChange={(e) => update("color", e.target.value)}
-            className={inputClass}
-           id="warna" />
-        </div>
-        <div>
-          <label htmlFor="ukuran" className={labelClass}>Ukuran</label>
-          <input
+            id="warna"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="ukuran">Ukuran</FieldLabel>
+          <Input
             type="text"
             placeholder="mis. 12 inci"
             value={form.size}
             onChange={(e) => update("size", e.target.value)}
-            className={inputClass}
-           id="ukuran" />
-        </div>
-        <div>
-          <label htmlFor="sku-opsional" className={labelClass}>SKU (opsional)</label>
-          <input
+            id="ukuran"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="sku-opsional">SKU (opsional)</FieldLabel>
+          <Input
             type="text"
             value={form.sku}
             onChange={(e) => update("sku", e.target.value)}
-            className={inputClass}
-           id="sku-opsional" />
-        </div>
-      </div>
+            id="sku-opsional"
+          />
+        </Field>
+      </FieldGroup>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div>
-          <label htmlFor="harga-saat-ini-rp" className={labelClass}>Harga Saat Ini (Rp / {baseUnit})</label>
-          <input
+      <FieldGroup className="grid gap-4 sm:grid-cols-3">
+        <Field>
+          <FieldLabel htmlFor="harga-saat-ini-rp">
+            Harga Saat Ini (Rp / {baseUnit})
+          </FieldLabel>
+          <Input
             type="number"
             required
             min={0}
             value={form.current_price}
             onChange={(e) => update("current_price", e.target.value)}
-            className={inputClass}
-           id="harga-saat-ini-rp" />
+            id="harga-saat-ini-rp"
+          />
           {isEdit && (
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Perubahan harga dicatat ke riwayat harga.
             </p>
           )}
-        </div>
-        <div>
-          <label htmlFor="harga-pokok-rp" className={labelClass}>Harga Pokok (Rp / {baseUnit}, opsional)</label>
-          <input
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="harga-pokok-rp">
+            Harga Pokok (Rp / {baseUnit}, opsional)
+          </FieldLabel>
+          <Input
             type="number"
             min={0}
             value={form.cost_price}
             onChange={(e) => update("cost_price", e.target.value)}
-            className={inputClass}
-           id="harga-pokok-rp" />
-          <p className="mt-1 text-xs text-gray-400">
+            id="harga-pokok-rp"
+          />
+          <p className="text-xs text-muted-foreground">
             Biaya beli per {baseUnit}, dipakai menghitung margin bahan. Tidak
             tampil ke pelanggan.
           </p>
-        </div>
-        <div>
-          <label htmlFor="reorder-point-opsional" className={labelClass}>Reorder Point ({baseUnit}, opsional)</label>
-          <input
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="reorder-point-opsional">
+            Reorder Point ({baseUnit}, opsional)
+          </FieldLabel>
+          <Input
             type="number"
             min={0}
             value={form.reorder_point}
             onChange={(e) => update("reorder_point", e.target.value)}
-            className={inputClass}
-           id="reorder-point-opsional" />
-          <p className="mt-1 text-xs text-gray-400">
+            id="reorder-point-opsional"
+          />
+          <p className="text-xs text-muted-foreground">
             Peringatan stok rendah saat stok ≤ nilai ini.
           </p>
-        </div>
+        </Field>
         {!isEdit && (
-          <div>
-            <label htmlFor="stok-awal" className={labelClass}>Stok Awal ({baseUnit})</label>
-            <input
+          <Field>
+            <FieldLabel htmlFor="stok-awal">Stok Awal ({baseUnit})</FieldLabel>
+            <Input
               type="number"
               min={0}
               value={form.stock_quantity}
               onChange={(e) => update("stock_quantity", e.target.value)}
-              className={inputClass}
-             id="stok-awal" />
-            <p className="mt-1 text-xs text-gray-400">
+              id="stok-awal"
+            />
+            <p className="text-xs text-muted-foreground">
               Tercatat sebagai movement &quot;Stok awal&quot;.
             </p>
-          </div>
+          </Field>
         )}
-      </div>
+      </FieldGroup>
 
       {error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
@@ -221,12 +229,12 @@ function VariantForm({
       )}
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={btnSecondary}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Batal
-        </button>
-        <button type="submit" disabled={busy} className={btnPrimary}>
+        </Button>
+        <Button type="submit" disabled={busy}>
           {busy ? "Menyimpan…" : isEdit ? "Simpan Varian" : "Tambah Varian"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -263,55 +271,60 @@ function MovementForm({
       }}
       className="mt-3 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4"
     >
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <label htmlFor="jenis" className={labelClass}>Jenis</label>
-          <select
+      <FieldGroup className="grid gap-3 sm:grid-cols-3">
+        <Field>
+          <FieldLabel htmlFor="jenis">Jenis</FieldLabel>
+          <Select
             value={type}
-            onChange={(e) => setType(e.target.value as StockMovementType)}
-            className={inputClass}
-           id="jenis">
-            {movementTypeOrder.map((t) => (
-              <option key={t} value={t}>
-                {movementTypeLabels[t]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="jumlah" className={labelClass}>Jumlah ({baseUnit})</label>
-          <input
+            onValueChange={(value) => setType(value as StockMovementType)}
+          >
+            <SelectTrigger id="jenis">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {movementTypeOrder.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {movementTypeLabels[t]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="jumlah">Jumlah ({baseUnit})</FieldLabel>
+          <Input
             type="number"
             required
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className={inputClass}
             placeholder={quantityHint(type)}
-           id="jumlah" />
-        </div>
-        <div>
-          <label htmlFor="catatan-opsional" className={labelClass}>Catatan (opsional)</label>
-          <input
+            id="jumlah"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="catatan-opsional">Catatan (opsional)</FieldLabel>
+          <Input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className={inputClass}
             placeholder="mis. dari supplier"
-           id="catatan-opsional" />
-        </div>
-      </div>
+            id="catatan-opsional"
+          />
+        </Field>
+      </FieldGroup>
+
       {error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={btnSecondary}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Batal
-        </button>
-        <button type="submit" disabled={busy} className={btnPrimary}>
+        </Button>
+        <Button type="submit" disabled={busy}>
           {busy ? "Menyimpan…" : "Catat Movement"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -533,17 +546,16 @@ export default function VariantsPanel({
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900">Varian</h2>
         {!creating && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               setCreating(true);
               setEditingId(null);
             }}
-            className={btnPrimary}
           >
             <PlusIcon className="h-4 w-4" />
             Tambah Varian
-          </button>
+          </Button>
         )}
       </div>
 
@@ -602,7 +614,7 @@ export default function VariantsPanel({
                             {variantTitle(v)}
                           </p>
                           {isLowStock(v) && (
-                            <Badge tone="red">Stok rendah</Badge>
+                            <Badge variant="destructive">Stok rendah</Badge>
                           )}
                         </div>
                         <p className="mt-0.5 text-xs text-gray-400">

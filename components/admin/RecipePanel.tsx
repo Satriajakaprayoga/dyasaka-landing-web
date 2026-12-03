@@ -3,16 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Item, ProductCostSource } from "@/lib/types";
-import {
-  Card,
-  btnPrimary,
-  btnSecondary,
-  formatRupiah,
-  inputClass,
-  labelClass,
-} from "./ui";
+import { Card, formatRupiah } from "./ui";
 import ConfirmModal from "./ConfirmModal";
 import { PlusIcon, TrashIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 export type RecipeVariant = {
   color: string | null;
@@ -108,14 +104,15 @@ function AddRecipeForm({
       }}
       className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
     >
-      <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-        <div>
-          <label htmlFor="varian" className={labelClass}>Varian</label>
+      <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_120px]">
+        <Field>
+          <FieldLabel htmlFor="varian">Varian</FieldLabel>
           <select
             value={variantId}
             onChange={(e) => setVariantId(e.target.value)}
-            className={inputClass}
-           id="varian">
+            className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            id="varian"
+          >
             <option value="">Pilih varian…</option>
             {[...groups.entries()].map(([category, variants]) => (
               <optgroup key={category} label={category}>
@@ -127,48 +124,46 @@ function AddRecipeForm({
               </optgroup>
             ))}
           </select>
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-muted-foreground">
             Varian yang sama ditambahkan dua kali akan memperbarui jumlah.
           </p>
-        </div>
-        <div>
-          <label htmlFor="jumlah" className={labelClass}>
-            Jumlah ({selectedBaseUnit})
-          </label>
-          <input
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="jumlah">Jumlah ({selectedBaseUnit})</FieldLabel>
+          <Input
             type="number"
             required
             min={1}
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className={inputClass}
-           id="jumlah" />
-        </div>
-      </div>
+            id="jumlah"
+          />
+        </Field>
+      </FieldGroup>
 
-      <div className="flex flex-wrap gap-6">
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+      <FieldGroup className="flex flex-wrap gap-6">
+        <label className="flex items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
             checked={isIncluded}
             onChange={(e) => setIsIncluded(e.target.checked)}
-            className="h-4 w-4 rounded-sm border-gray-300"
+            className="size-4 rounded-sm border-input"
           />
           Termasuk dalam paket
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-muted-foreground">
             (harga booking otomatis Rp 0)
           </span>
         </label>
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
             checked={isShowPublic}
             onChange={(e) => setIsShowPublic(e.target.checked)}
-            className="h-4 w-4 rounded-sm border-gray-300"
+            className="size-4 rounded-sm border-input"
           />
           Tampil di halaman produk
         </label>
-      </div>
+      </FieldGroup>
 
       {error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
@@ -177,12 +172,12 @@ function AddRecipeForm({
       )}
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={btnSecondary}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Batal
-        </button>
-        <button type="submit" disabled={busy || !variantId} className={btnPrimary}>
+        </Button>
+        <Button type="submit" disabled={busy || !variantId}>
           {busy ? "Menyimpan…" : "Tambah ke Paket"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -351,14 +346,10 @@ export default function RecipePanel({
           </p>
         </div>
         {!creating && (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className={btnPrimary}
-          >
+          <Button type="button" onClick={() => setCreating(true)}>
             <PlusIcon className="h-4 w-4" />
             Tambah Item
-          </button>
+          </Button>
         )}
       </div>
 
