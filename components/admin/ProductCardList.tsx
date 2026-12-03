@@ -148,7 +148,7 @@ export default function ProductCardList({
             className="flex flex-col p-4 transition hover:shadow-md"
           >
             <div className="flex justify-between gap-3">
-              <div className="flex items-start gap-3 ">
+              <div className="flex min-w-0 items-start gap-3">
                 {cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -161,7 +161,7 @@ export default function ProductCardList({
                     <PackageIcon className="h-4 w-4" />
                   </span>
                 )}
-                <div>
+                <div className="min-w-0">
                   {/* title */}
                   <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
                     {p.name}
