@@ -410,7 +410,7 @@ export default function StaffPayActions({
                         {a.booking ? (
                           <Link
                             href={`/admin/bookings/${a.booking.id}`}
-                            className="underline decoration-gray-300 hover:decoration-gray-900"
+                            className="underline decoration-border hover:decoration-foreground"
                           >
                             {a.booking.customer_name}
                           </Link>

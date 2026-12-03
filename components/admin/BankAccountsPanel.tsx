@@ -280,7 +280,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     type="button"
                     disabled={!dirty || busyId === a.id}
                     onClick={() => patch(a.id, draft)}
-                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {busyId === a.id ? "…" : "Simpan"}
                   </button>

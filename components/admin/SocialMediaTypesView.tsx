@@ -298,7 +298,7 @@ export default function SocialMediaTypesView() {
                           <button
                             type="submit"
                             disabled={busyId === c.id}
-                            className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+                            className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
                           >
                             {busyId === c.id ? "…" : "Simpan"}
                           </button>

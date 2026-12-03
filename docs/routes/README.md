@@ -36,7 +36,7 @@ Keep claims verifiable against the code: file paths include the `(public)` / `(p
 
 ## Admin panel (`app/admin/(panel)` — session required)
 
-Desktop uses the dark sidebar (`AdminSidebar`); phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — the Lainnya button slides the sidebar in as a drawer (backdrop + close button + scroll lock) exposing the remaining sidebar items (Vendor, Supplier, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Lihat Situs, Keluar).
+Desktop uses the shadcn sidebar (`AdminSidebar`, `collapsible="icon"`): the header's `SidebarTrigger` collapses it to an icon rail, and hovering a rail icon shows the label. Phones/tablets open the same sidebar as a `Sheet` from the header trigger, listing Dashboard, Produk, Inventori, Booking and the remaining items (Vendor, Supplier, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Lihat Situs, Keluar).
 
 The sidebar/mobile header mark comes from `company_profile.logo_url` (read by the panel layout) and the loading screens use the same logo; both fall back to the balloon mark when no logo is set. The “Dyasaka” text is unchanged.
 

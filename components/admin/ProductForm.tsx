@@ -135,7 +135,7 @@ function FilePreview({
         type="button"
         onClick={onRemove}
         aria-label={`Hapus ${file.name}`}
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-white transition hover:bg-gray-700"
+        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground transition hover:bg-primary/90"
       >
         &times;
       </button>
@@ -173,7 +173,7 @@ function ExistingImage({
         type="button"
         onClick={onRemove}
         aria-label="Hapus foto"
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-white transition hover:bg-gray-700"
+        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground transition hover:bg-primary/90"
       >
         &times;
       </button>
@@ -896,7 +896,7 @@ export default function ProductForm({
 
                                  <Field>
            <FieldLabel>Foto Produk</FieldLabel>
-           <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-input px-4 py-6 text-center transition hover:border-gray-400 hover:bg-muted/40">
+           <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-input px-4 py-6 text-center transition hover:border-ring hover:bg-muted/40">
              <ImageIcon className="h-6 w-6 text-muted-foreground" />
              <span className="text-sm text-muted-foreground">Klik untuk pilih foto</span>
              <span className="text-xs text-muted-foreground">

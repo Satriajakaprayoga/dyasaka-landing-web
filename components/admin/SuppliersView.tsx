@@ -403,7 +403,7 @@ export default function SuppliersView() {
                         <button
                           type="submit"
                           disabled={busyId === s.id}
-                          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+                          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
                         >
                           {busyId === s.id ? "…" : "Simpan"}
                         </button>

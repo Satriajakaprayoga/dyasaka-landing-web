@@ -891,7 +891,7 @@ export default function PlanDetailPage() {
                         <button
                           type="submit"
                           disabled={busy}
-                          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+                          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
                         >
                           {busy ? "…" : "Simpan"}
                         </button>
@@ -1003,7 +1003,7 @@ export default function PlanDetailPage() {
                               className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset transition ${
                                 l.outcome === o
                                   ? "bg-primary text-white ring-ring"
-                                  : "bg-background text-muted-foreground ring-gray-300 hover:bg-muted/40"
+                                  : "bg-background text-muted-foreground ring-border hover:bg-muted/40"
                               }`}
                             >
                               {outcomeLabels[o]}

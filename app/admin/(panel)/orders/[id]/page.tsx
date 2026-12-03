@@ -489,7 +489,7 @@ export default function OrderDetailPage() {
                   {order.booking ? (
                     <Link
                       href={`/admin/bookings/${order.booking.id}`}
-                      className="text-foreground underline decoration-gray-300 hover:decoration-gray-900"
+                      className="text-foreground underline decoration-border hover:decoration-foreground"
                     >
                       {order.booking.customer_name}
                     </Link>
