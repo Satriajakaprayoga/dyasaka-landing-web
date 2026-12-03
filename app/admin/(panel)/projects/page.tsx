@@ -162,20 +162,20 @@ export default async function ProjectsPage(props: {
       >
         <Link
           href="/admin/bookings"
-          className="inline-flex items-center gap-1 text-sm font-medium text-gray-600 transition hover:text-gray-900"
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           Booking
           <ChevronRightIcon className="h-4 w-4" />
         </Link>
       </PageHeader>
 
-      <p className="mb-3 text-sm text-gray-500">
-        <span className="font-semibold text-gray-900">{projects.length}</span>{" "}
+      <p className="mb-3 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">{projects.length}</span>{" "}
         project ·{" "}
-        <span className="font-semibold text-gray-900">{notReady}</span> belum
+        <span className="font-semibold text-foreground">{notReady}</span> belum
         siap
         {capped && (
-          <span className="text-gray-400"> · menampilkan 200 teratas</span>
+          <span className="text-muted-foreground"> · menampilkan 200 teratas</span>
         )}
       </p>
 
@@ -187,8 +187,8 @@ export default async function ProjectsPage(props: {
             className={
               "rounded-full border px-3 py-1.5 text-xs font-medium transition " +
               (horizon === h.value
-                ? "border-gray-900 bg-gray-900 text-white"
-                : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900")
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-white text-muted-foreground hover:border-input hover:text-foreground")
             }
           >
             {h.label}
@@ -201,13 +201,13 @@ export default async function ProjectsPage(props: {
             "ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition " +
             (showReady
               ? "border-emerald-600 bg-emerald-600 text-white"
-              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900")
+              : "border-border bg-white text-muted-foreground hover:border-input hover:text-foreground")
           }
         >
           <span
             className={
               "flex h-3.5 w-3.5 items-center justify-center rounded-sm border " +
-              (showReady ? "border-white bg-white/20" : "border-gray-300")
+              (showReady ? "border-white bg-white/20" : "border-input")
             }
             aria-hidden="true"
           >
@@ -226,8 +226,8 @@ export default async function ProjectsPage(props: {
       ) : visible.length === 0 ? (
         <Card className="p-6">
           {projects.length === 0 ? (
-            <div className="space-y-1 text-center text-sm text-gray-500">
-              <p className="font-medium text-gray-900">
+            <div className="space-y-1 text-center text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">
                 Tidak ada project pada rentang ini
               </p>
               <p>
@@ -236,14 +236,14 @@ export default async function ProjectsPage(props: {
               </p>
             </div>
           ) : (
-            <div className="space-y-2 text-center text-sm text-gray-500">
-              <p className="font-medium text-gray-900">
+            <div className="space-y-2 text-center text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">
                 Semua project sudah siap
               </p>
               <p>Tidak ada yang perlu dikerjakan pada rentang ini.</p>
               <Link
                 href={hrefFor(horizon, true)}
-                className="inline-block text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="inline-block text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Tampilkan yang sudah siap
               </Link>
@@ -254,31 +254,31 @@ export default async function ProjectsPage(props: {
         <div className="space-y-5">
           {grouped.map(({ group, rows: groupRows }) => (
             <section key={group}>
-              <h2 className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-gray-400">
+              <h2 className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {GROUP_LABEL[group]}
-                <span className="text-gray-300">{groupRows.length}</span>
+                <span className="text-muted-foreground">{groupRows.length}</span>
               </h2>
-              <Card className="overflow-hidden divide-y divide-gray-100">
+              <Card className="overflow-hidden divide-y divide-border">
                 {groupRows.map((p) => (
                   <Link
                     key={p.id}
                     href={`/admin/projects/${p.id}`}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-gray-50"
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-muted/40"
                   >
-                    <span className="w-20 shrink-0 text-xs text-gray-500">
+                    <span className="w-20 shrink-0 text-xs text-muted-foreground">
                       {formatDate(p.event_date)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-gray-900">
+                      <p className="truncate text-sm font-medium text-foreground">
                         {p.customer_name}
                         {p.celebrant_name && (
-                          <span className="font-normal text-gray-500">
+                          <span className="font-normal text-muted-foreground">
                             {" "}
                             · {p.celebrant_name}
                           </span>
                         )}
                       </p>
-                      <p className="truncate text-xs text-gray-400">
+                      <p className="truncate text-xs text-muted-foreground">
                         {p.products?.name ?? "Booking custom"}
                       </p>
                     </div>
