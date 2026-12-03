@@ -20,18 +20,38 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    setLoading(false);
-    if (error) {
-      setError(error.message);
-      return;
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      // The proxy reads the session from cookies; if the browser client
+      // could not persist it, say so instead of bouncing back silently.
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        setError(
+          "Login berhasil tetapi sesi tidak tersimpan. Aktifkan cookie lalu coba lagi.",
+        );
+        return;
+      }
+
+      router.push("/admin");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Gagal menghubungi server login: ${err.message}`
+          : "Gagal menghubungi server login. Periksa koneksi lalu coba lagi.",
+      );
+    } finally {
+      setLoading(false);
     }
-    router.push("/admin");
-    router.refresh();
   }
 
   return (
