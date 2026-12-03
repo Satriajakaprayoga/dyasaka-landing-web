@@ -323,10 +323,20 @@ export default function ProductsView() {
             className="hidden md:flex"
             aria-label="Mode tampilan"
           >
-            <ToggleGroupItem value="table" aria-label="Tampilan tabel" title="Tampilan tabel">
+            <ToggleGroupItem
+              value="table"
+              aria-label="Tampilan tabel"
+              title="Tampilan tabel"
+              className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            >
               <TableIcon className="h-4 w-4" />
             </ToggleGroupItem>
-            <ToggleGroupItem value="card" aria-label="Tampilan kartu" title="Tampilan kartu">
+            <ToggleGroupItem
+              value="card"
+              aria-label="Tampilan kartu"
+              title="Tampilan kartu"
+              className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            >
               <GridViewIcon className="h-4 w-4" />
             </ToggleGroupItem>
           </ToggleGroup>

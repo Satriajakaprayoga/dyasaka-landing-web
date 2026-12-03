@@ -341,7 +341,11 @@ export default function ItemForm({ itemCategories, item }: Props) {
             className="grid grid-cols-2"
           >
             {typeOptions.map((t) => (
-              <ToggleGroupItem key={t.value} value={t.value}>
+              <ToggleGroupItem
+                key={t.value}
+                value={t.value}
+                className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+              >
                 {t.label}
               </ToggleGroupItem>
             ))}
