@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import ItemsView from "@/components/admin/ItemsView";
-import { Breadcrumbs, PageHeader, btnPrimary } from "@/components/admin/ui";
+import { Breadcrumbs, PageHeader } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
 import { PlusIcon } from "@/components/admin/icons";
 import { ProductTableRowsSkeleton } from "@/components/admin/skeletons";
 
@@ -20,10 +21,12 @@ export default function ItemsListPage() {
         title="Inventori"
         subtitle="Item & varian penyusun paket dekorasi"
       >
-        <Link href="/admin/items/new" className={btnPrimary}>
-          <PlusIcon className="h-4 w-4" />
-          Tambah Item
-        </Link>
+        <Button asChild>
+          <Link href="/admin/items/new">
+            <PlusIcon className="h-4 w-4" />
+            Tambah Item
+          </Link>
+        </Button>
       </PageHeader>
 
       <Suspense fallback={<ProductTableRowsSkeleton rows={8} />}>

@@ -18,9 +18,24 @@ import ConfirmModal, {
   type ImpactBookingRef,
   type ImpactProductRef,
 } from "./ConfirmModal";
-import { Card, EmptyState, btnSecondary, inputClass } from "./ui";
+import { Card, EmptyState } from "./ui";
 import { ProductCardsSkeleton, ProductTableRowsSkeleton } from "./skeletons";
 import { GridViewIcon, TableIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SearchIcon } from "lucide-react";
 
 type Impact = {
   blocked: boolean;
@@ -222,82 +237,79 @@ export default function ItemsView() {
   return (
     <div className="space-y-3">
       {deleteError && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {deleteError}
         </p>
       )}
 
       {/* Toolbar (shared by both views) */}
-      <div className="space-y-2 md:space-y-0 md:flex md:flex-wrap md:items-center md:gap-2">
-        <div className="w-full md:w-64">
-          <input
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+        <InputGroup className="md:w-64">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
             placeholder="Cari nama, kategori, varian…"
             value={filters.q}
             onChange={(e) => setFilter({ q: e.target.value })}
-            className={inputClass}
             aria-label="Cari item"
           />
-        </div>
-        <div className="grid grid-cols-2 gap-2 md:contents">
-          <div className="md:w-40">
-            <select
-              value={filters.type}
-              onChange={(e) => setFilter({ type: e.target.value })}
-              className={inputClass}
-              aria-label="Filter tipe item"
-            >
-              <option value="all">Semua Tipe</option>
-              <option value="consumable">Habis Pakai</option>
-              <option value="rentable">Sewa</option>
-            </select>
-          </div>
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+        </InputGroup>
+        <div className="grid grid-cols-2 items-center gap-2 md:contents">
+          <Select
+            value={filters.type}
+            onValueChange={(value) => setFilter({ type: value })}
+          >
+            <SelectTrigger className="w-full md:w-40" aria-label="Filter tipe item">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Tipe</SelectItem>
+              <SelectItem value="consumable">Habis Pakai</SelectItem>
+              <SelectItem value="rentable">Sewa</SelectItem>
+            </SelectContent>
+          </Select>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
               checked={low}
               onChange={(e) => setFilter({ low: e.target.checked })}
-              className="h-4 w-4 rounded-sm border-gray-300 text-gray-900 focus:ring-gray-900"
+              className="size-4 rounded-sm border-input"
             />
             Hanya stok rendah
           </label>
         </div>
         <div className="flex items-center gap-2 md:ml-auto">
-          <span className="text-xs text-gray-400">{counter}</span>
-          <div
-            className="hidden items-center gap-0.5 rounded-lg border border-gray-200 bg-white p-0.5 md:flex"
-            role="group"
+          <span className="text-xs text-muted-foreground">{counter}</span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            value={viewMode}
+            onValueChange={(value) => {
+              if (value === "table" || value === "card") switchView(value);
+            }}
+            className="hidden md:flex"
             aria-label="Mode tampilan"
           >
-            <button
-              type="button"
-              onClick={() => switchView("table")}
-              aria-pressed={viewMode === "table"}
+            <ToggleGroupItem
+              value="table"
               aria-label="Tampilan tabel"
               title="Tampilan tabel"
-              className={`rounded-md p-1.5 transition ${
-                viewMode === "table"
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-400 hover:text-gray-900"
-              }`}
+              className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
               <TableIcon className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => switchView("card")}
-              aria-pressed={viewMode === "card"}
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="card"
               aria-label="Tampilan kartu"
               title="Tampilan kartu"
-              className={`rounded-md p-1.5 transition ${
-                viewMode === "card"
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-400 hover:text-gray-900"
-              }`}
+              className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
               <GridViewIcon className="h-4 w-4" />
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -313,9 +325,9 @@ export default function ItemsView() {
             title="Gagal memuat"
             subtitle="Periksa koneksi internet Anda lalu coba lagi."
           >
-            <button type="button" onClick={list.retry} className={btnSecondary}>
+            <Button type="button" variant="outline" onClick={list.retry}>
               Coba Lagi
-            </button>
+            </Button>
           </EmptyState>
         </Card>
       ) : list.items.length === 0 ? (
@@ -328,7 +340,7 @@ export default function ItemsView() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Reset Filter
               </button>
@@ -340,7 +352,7 @@ export default function ItemsView() {
             >
               <Link
                 href="/admin/items/new"
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Tambah Item
               </Link>
@@ -368,19 +380,15 @@ export default function ItemsView() {
 
       {!list.loading && list.error && list.items.length > 0 && (
         <div className="flex items-center justify-center gap-3 py-2">
-          <p className="text-sm text-red-600">Gagal memuat. Coba lagi</p>
-          <button
-            type="button"
-            onClick={list.retry}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
-          >
+          <p className="text-sm text-destructive">Gagal memuat. Coba lagi</p>
+          <Button type="button" variant="outline" size="sm" onClick={list.retry}>
             Coba Lagi
-          </button>
+          </Button>
         </div>
       )}
 
       {!list.loading && !list.error && !list.hasMore && list.items.length > 0 && (
-        <p className="pt-1 text-center text-xs text-gray-400">
+        <p className="pt-1 text-center text-xs text-muted-foreground">
           Semua item sudah ditampilkan
         </p>
       )}
@@ -395,7 +403,7 @@ export default function ItemsView() {
         onClose={closeConfirm}
       >
         {!impact ? (
-          <p className="text-gray-500">Memeriksa relasi data…</p>
+          <p className="text-muted-foreground">Memeriksa relasi data…</p>
         ) : (
           <>
             {impact.lines.map((line, i) => (
@@ -403,8 +411,8 @@ export default function ItemsView() {
                 key={i}
                 className={
                   line.danger
-                    ? "font-medium text-red-600"
-                    : "text-gray-600"
+                    ? "font-medium text-destructive"
+                    : "text-muted-foreground"
                 }
               >
                 {line.text}
@@ -412,7 +420,7 @@ export default function ItemsView() {
             ))}
             {impact.bookingRefs.length > 0 && (
               <>
-                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
+                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Dipakai di booking — klik untuk memeriksa
                 </p>
                 <ImpactBookingList bookings={impact.bookingRefs} />
@@ -420,7 +428,7 @@ export default function ItemsView() {
             )}
             {impact.productRefs.length > 0 && (
               <>
-                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
+                <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Dipakai di resep produk — klik untuk memeriksa
                 </p>
                 <ImpactProductList products={impact.productRefs} />
