@@ -14,21 +14,20 @@ import {
   Badge,
   Card,
   RentalStatusBadge,
-  btnPrimary,
-  btnSecondary,
   formatDateTime,
-  inputClass,
 } from "./ui";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, XIcon } from "./icons";
 import ConfirmModal from "./ConfirmModal";
 import type { BookingItemRow } from "./BookingItemsPanel";
 
 const btnPrimarySm =
-  "rounded-lg bg-gray-900 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-gray-800 disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-xs transition hover:bg-primary/90 disabled:opacity-50";
 const btnSecondarySm =
-  "rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-xs transition hover:bg-muted disabled:opacity-50";
 const btnGhostSm =
-  "rounded-lg px-2.5 py-1 text-xs font-medium text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50";
+  "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50";
+const inputClass =
+  "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 type PhaseMeta = {
   title: string;
@@ -123,8 +122,8 @@ function DamageForm({
   onSave: () => void;
 }) {
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-red-200 bg-red-50/60 p-3">
-      <p className="text-xs font-medium text-red-700">Catat kerusakan</p>
+    <div className="mt-2 space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+      <p className="text-xs font-medium text-destructive">Catat kerusakan</p>
       <textarea
         rows={2}
         value={reason}
@@ -133,12 +132,12 @@ function DamageForm({
         maxLength={500}
         className={inputClass}
       />
-      <label className="flex items-center gap-2 text-xs text-gray-700">
+      <label className="flex items-center gap-2 text-xs text-foreground">
         <input
           type="checkbox"
           checked={charge}
           onChange={(e) => onChangeCharge(e.target.checked)}
-          className="h-3.5 w-3.5 rounded-sm border-gray-300"
+          className="size-3.5 rounded-sm border-input"
         />
         Dibebankan ke customer
       </label>
@@ -285,7 +284,7 @@ function RowActions({
           type="button"
           onClick={() => onDamage(row)}
           disabled={busy}
-          className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-destructive/30 bg-background px-2.5 py-1 text-xs font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
         >
           Ada kerusakan
         </button>
@@ -478,15 +477,15 @@ export default function ChecklistPanel({
               className={
                 "text-sm " +
                 (row.status === "done"
-                  ? "text-gray-400 line-through"
-                  : "font-medium text-gray-900")
+                  ? "text-muted-foreground line-through"
+                  : "font-medium text-foreground")
               }
             >
               {row.label}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {row.status !== "done" && (
-                <span className="text-[11px] uppercase tracking-wide text-gray-400">
+                <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
                   {labelFor(row.phase, row.status)}
                 </span>
               )}
@@ -515,7 +514,7 @@ export default function ChecklistPanel({
                 onClick={() => setConfirmRow(row)}
                 disabled={busy}
                 title="Hapus baris"
-                className="rounded-lg px-1.5 py-1 text-gray-300 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                className="rounded-md px-1.5 py-1 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
               >
                 <XIcon className="h-3.5 w-3.5" />
               </button>
@@ -524,7 +523,7 @@ export default function ChecklistPanel({
         </div>
 
         {!readOnly ? (
-          <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <input
               type="text"
               placeholder="Catatan…"
@@ -533,7 +532,7 @@ export default function ChecklistPanel({
                 setNoteDrafts((d) => ({ ...d, [row.id]: e.target.value }))
               }
               onBlur={() => handleNoteBlur(row)}
-              className="flex-1 rounded-lg border border-transparent bg-gray-50 px-2 py-1 text-xs text-gray-600 transition hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-gray-900"
+              className="h-8 flex-1 rounded-md border border-transparent bg-muted/50 px-2 text-xs text-foreground transition hover:border-border focus:border-ring focus:bg-background focus:outline-hidden focus:ring-[3px] focus:ring-ring/50"
             />
             {row.completed_at && (
               <span className="shrink-0">
@@ -543,12 +542,12 @@ export default function ChecklistPanel({
           </div>
         ) : (
           row.note && (
-            <p className="text-xs text-gray-500">{row.note}</p>
+            <p className="text-xs text-muted-foreground">{row.note}</p>
           )
         )}
 
         {row.completed_at && readOnly && (
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[11px] text-muted-foreground">
             Selesai {formatDateTime(row.completed_at)}
           </p>
         )}
@@ -571,7 +570,7 @@ export default function ChecklistPanel({
   if (items.length === 0 && !dpReceivedAt) {
     return (
       <Card className="p-6">
-        <div className="text-center text-sm text-gray-500">
+        <div className="text-center text-sm text-muted-foreground">
           Checklist dibuat otomatis saat DP ditandai diterima.
         </div>
       </Card>
@@ -589,13 +588,13 @@ export default function ChecklistPanel({
       <Card className="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h3 className="font-semibold text-gray-900">Checklist Persiapan</h3>
-            <p className="text-xs text-gray-400">
+            <h3 className="font-semibold text-foreground">Checklist Persiapan</h3>
+            <p className="text-xs text-muted-foreground">
               Satu fase aktif; fase berikutnya terbuka setelah fase ini selesai.
             </p>
           </div>
-          <span className="text-sm text-gray-500">
-            <span className="font-semibold text-gray-900">{sumDone}</span> dari{" "}
+          <span className="text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">{sumDone}</span> dari{" "}
             {sumTotal} selesai
           </span>
         </div>
@@ -611,8 +610,8 @@ export default function ChecklistPanel({
               (isComplete
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                 : isCurrent
-                  ? "border-gray-900 bg-white text-gray-900 ring-1 ring-gray-900"
-                  : "border-gray-200 bg-gray-50 text-gray-400");
+                  ? "border-primary bg-background text-foreground ring-1 ring-primary"
+                  : "border-border bg-muted/50 text-muted-foreground");
 
             const content = (
               <>
@@ -622,8 +621,8 @@ export default function ChecklistPanel({
                     (isComplete
                       ? "bg-emerald-600 text-white"
                       : isCurrent
-                        ? "bg-gray-900 text-white"
-                        : "bg-gray-200 text-gray-500")
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground")
                   }
                 >
                   {isComplete ? <CheckIcon className="h-3 w-3" /> : index + 1}
@@ -631,7 +630,7 @@ export default function ChecklistPanel({
                 {meta.short}
                 <span
                   className={
-                    isLocked ? "text-gray-400" : "text-gray-500"
+                    isLocked ? "text-muted-foreground" : "text-muted-foreground"
                   }
                 >
                   {isLocked ? "Terkunci" : `${phase.done}/${phase.total}`}
@@ -670,7 +669,7 @@ export default function ChecklistPanel({
           </p>
         )}
 
-        <div className="mt-4 divide-y divide-gray-100 border-t border-gray-100">
+        <div className="mt-4 divide-y divide-border border-t border-border">
           {visiblePhases.map((phase, index) => {
             const meta = phaseMeta[phase.key];
             const rows = rowsByPhase(phase.key);
@@ -685,14 +684,14 @@ export default function ChecklistPanel({
                   key={phase.key}
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
-                  <div className="flex items-center gap-2 text-sm text-gray-400">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <span>🔒</span>
-                    <span className="font-medium text-gray-500">
+                    <span className="font-medium text-muted-foreground">
                       {meta.title}
                     </span>
                     <span>· {phase.total - phase.done} item menunggu</span>
                   </div>
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-muted-foreground">
                     Selesaikan {previous ? phaseMeta[previous.key].title : "fase sebelumnya"} dulu
                   </span>
                 </div>
@@ -714,26 +713,26 @@ export default function ChecklistPanel({
                   >
                     <span className="flex items-center gap-2 text-sm">
                       <CheckIcon className="h-3.5 w-3.5 text-emerald-600" />
-                      <span className="font-medium text-gray-700">
+                      <span className="font-medium text-foreground">
                         {meta.title}
                       </span>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-muted-foreground">
                         {phase.done}/{phase.total} selesai
                       </span>
                     </span>
                     {isOpen ? (
-                      <ChevronUpIcon className="h-4 w-4 text-gray-400" />
+                      <ChevronUpIcon className="h-4 w-4 text-muted-foreground" />
                     ) : (
-                      <ChevronDownIcon className="h-4 w-4 text-gray-400" />
+                      <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
                     )}
                   </button>
 
                   {isOpen && (
                     <div className="pb-3">
-                      <ul className="divide-y divide-gray-100">
+                      <ul className="divide-y divide-border">
                         {rows.map((row) => renderRow(row, true))}
                       </ul>
-                      <p className="mt-2 text-[11px] text-gray-400">
+                      <p className="mt-2 text-[11px] text-muted-foreground">
                         Membatalkan hanya mengubah checklist; status sewa yang
                         sudah tercatat tidak berubah.
                       </p>
@@ -748,16 +747,16 @@ export default function ChecklistPanel({
               <div key={phase.key} className="py-4">
                 <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Fase {index + 1}
                     </p>
-                    <h4 className="text-sm font-semibold text-gray-900">
+                    <h4 className="text-sm font-semibold text-foreground">
                       {meta.title}
                     </h4>
-                    <p className="text-xs text-gray-500">{meta.description}</p>
+                    <p className="text-xs text-muted-foreground">{meta.description}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-muted-foreground">
                       {phase.done}/{phase.total}
                     </span>
                     {!adding && (
@@ -775,12 +774,12 @@ export default function ChecklistPanel({
                   </div>
                 </div>
 
-                <p className="mb-3 text-[11px] text-gray-400">{meta.hint}</p>
+                <p className="mb-3 text-[11px] text-muted-foreground">{meta.hint}</p>
 
                 {adding && (
                   <form
                     onSubmit={handleAddRow}
-                    className="mb-3 flex gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3"
+                    className="mb-3 flex gap-2 rounded-lg border border-border bg-muted/40 p-3"
                   >
                     <input
                       type="text"
@@ -794,7 +793,7 @@ export default function ChecklistPanel({
                     <button
                       type="submit"
                       disabled={busy}
-                      className={btnPrimary + " shrink-0"}
+                      className={btnPrimarySm + " shrink-0"}
                     >
                       Tambah
                     </button>
@@ -804,32 +803,32 @@ export default function ChecklistPanel({
                         setAdding(false);
                         setNewLabel("");
                       }}
-                      className={btnSecondary + " shrink-0"}
+                      className={btnSecondarySm + " shrink-0"}
                     >
                       <XIcon className="h-4 w-4" />
                     </button>
                   </form>
                 )}
 
-                <ul className="divide-y divide-gray-100">
+                <ul className="divide-y divide-border">
                   {rows.map((row) => renderRow(row, false))}
                 </ul>
 
                 {phase.key === "return" && (
-                  <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                  <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                       Pelunasan
                     </p>
                     {finalInvoice ? (
                       <Link
                         href={`/admin/bookings/${bookingId}/invoice/${finalInvoice.id}`}
-                        className="mt-1 inline-flex text-sm font-medium text-gray-900 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-900"
+                        className="mt-1 inline-flex text-sm font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
                       >
                         Buka invoice pelunasan
                         {finalInvoice.status === "paid" ? " · sudah lunas" : ""}
                       </Link>
                     ) : (
-                      <p className="mt-1 text-sm text-gray-500">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         Belum ada invoice pelunasan. Buat lewat tombol Invoice
                         Pelunasan di atas halaman.
                       </p>
@@ -842,8 +841,8 @@ export default function ChecklistPanel({
         </div>
 
         {items.length === 0 && (
-          <div className="border-t border-gray-100 pt-4">
-            <p className="mb-2 text-sm text-gray-500">
+          <div className="border-t border-border pt-4">
+            <p className="mb-2 text-sm text-muted-foreground">
               Belum ada baris checklist. Tambahkan baris untuk memulai.
             </p>
             <form onSubmit={handleAddRow} className="flex gap-2">
@@ -859,7 +858,7 @@ export default function ChecklistPanel({
               <button
                 type="submit"
                 disabled={busy}
-                className={btnPrimary + " shrink-0"}
+                className={btnPrimarySm + " shrink-0"}
               >
                 Tambah
               </button>

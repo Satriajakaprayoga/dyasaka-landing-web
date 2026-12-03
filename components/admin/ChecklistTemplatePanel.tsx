@@ -4,9 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChecklistPhase, ProductChecklistTemplate } from "@/lib/types";
 import { phaseOrder, phaseTitles } from "@/lib/checklist-phases";
-import { Card, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
+import { Card } from "./ui";
 import ConfirmModal from "./ConfirmModal";
 import { PlusIcon, TrashIcon, XIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
+
+const selectClass =
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 type Props = {
   productId: string;
@@ -90,29 +96,25 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold text-foreground">
             Template Checklist
           </h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Baris yang otomatis masuk checklist booking saat DP diterima —
             misalnya tulisan, nama, dan foto untuk paket aqiqah. Booking yang
             sudah berjalan tidak berubah.
           </p>
         </div>
         {!creating && (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className={btnPrimary}
-          >
+          <Button type="button" onClick={() => setCreating(true)}>
             <PlusIcon className="h-4 w-4" />
             Tambah Baris
-          </button>
+          </Button>
         )}
       </div>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -121,15 +123,13 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
         <Card className="p-4">
           <form onSubmit={handleAdd} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-              <div>
-                <label htmlFor="template-phase" className={labelClass}>
-                  Fase
-                </label>
+              <Field>
+                <FieldLabel htmlFor="template-phase">Fase</FieldLabel>
                 <select
                   id="template-phase"
                   value={phase}
                   onChange={(e) => setPhase(e.target.value as ChecklistPhase)}
-                  className={inputClass}
+                  className={selectClass}
                 >
                   {phaseOrder.map((key) => (
                     <option key={key} value={key}>
@@ -137,12 +137,10 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label htmlFor="template-label" className={labelClass}>
-                  Baris checklist
-                </label>
-                <input
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="template-label">Baris checklist</FieldLabel>
+                <Input
                   id="template-label"
                   type="text"
                   required
@@ -150,29 +148,26 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
                   placeholder="mis. Cetak foto anak"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  className={inputClass}
                 />
-              </div>
+              </Field>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Item produksi sebaiknya di fase <strong>Persiapan</strong> supaya
               status Disiapkan → Sudah dicetak → Selesai bisa dipakai.
             </p>
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Tutup form"
                 onClick={() => setCreating(false)}
-                className={btnSecondary}
               >
                 <XIcon className="h-4 w-4" />
-              </button>
-              <button
-                type="submit"
-                disabled={busy || !label.trim()}
-                className={btnPrimary}
-              >
+              </Button>
+              <Button type="submit" disabled={busy || !label.trim()}>
                 {busy ? "Menyimpan…" : "Tambah"}
-              </button>
+              </Button>
             </div>
           </form>
         </Card>
@@ -180,7 +175,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
 
       {grouped.length === 0 && !creating ? (
         <Card>
-          <div className="py-10 text-center text-sm text-gray-500">
+          <div className="py-10 text-center text-sm text-muted-foreground">
             Belum ada template. Tambahkan item produksi seperti tulisan, nama,
             atau foto.
           </div>
@@ -188,29 +183,32 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
       ) : (
         grouped.map((group) => (
           <Card key={group.phase} className="overflow-hidden">
-            <div className="border-b border-gray-100 bg-gray-50 px-4 py-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+            <div className="border-b border-border bg-muted/40 px-4 py-2">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {phaseTitles[group.phase]}
               </p>
             </div>
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-border">
               {group.rows.map((row) => (
                 <li
                   key={row.id}
                   className="flex items-center justify-between gap-3 px-4 py-2.5"
                 >
-                  <span className="min-w-0 truncate text-sm text-gray-900">
+                  <span className="min-w-0 truncate text-sm text-foreground">
                     {row.label}
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={() => setConfirmRow(row)}
                     disabled={busy}
                     title="Hapus template"
-                    className="shrink-0 rounded-lg px-1.5 py-1 text-gray-300 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                    aria-label="Hapus template"
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
                   >
                     <TrashIcon className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

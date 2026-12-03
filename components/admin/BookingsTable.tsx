@@ -10,6 +10,15 @@ import {
   formatDate,
 } from "./ui";
 import { EyeIcon, PencilIcon, TrashIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export type BookingRow = Booking & { products: Pick<Product, "name"> | null };
 
@@ -44,129 +53,128 @@ export default function BookingsTable({
 }: Props) {
   return (
     <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
-            <tr>
-              <th className="sticky top-0 z-10 bg-gray-50 px-4 py-3 font-medium">
-                Tanggal
-              </th>
-              <th className="sticky top-0 z-10 bg-gray-50 px-4 py-3 font-medium">
-                Produk
-              </th>
-              <th className="sticky top-0 z-10 bg-gray-50 px-4 py-3 font-medium">
-                Tema
-              </th>
-              <th className="sticky top-0 z-10 bg-gray-50 px-4 py-3 font-medium">
-                Customer
-              </th>
-              <th className="sticky top-0 z-10 bg-gray-50 px-4 py-3 font-medium">
-                Status
-              </th>
-              {/* Fixed min-width so Detail/Ubah/Hapus never clip. */}
-              <th className="sticky top-0 z-10 min-w-52 bg-gray-50 px-4 py-3 text-right font-medium">
-                Aksi
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {items.map((b) => (
-              <tr key={b.id} className="transition hover:bg-gray-50">
-                <td className="whitespace-nowrap px-4 py-3 font-medium text-gray-900">
-                  <Link
-                    href={`/admin/bookings/${b.id}`}
-                    className="hover:underline underline-offset-2"
-                  >
-                    {formatDate(b.event_date)}
-                  </Link>
-                </td>
-                <td className="px-4 py-3 text-gray-600">
-                  {b.products?.name ?? "Custom"}
-                </td>
-                <td className="px-4 py-3 text-gray-600">{b.theme ?? "—"}</td>
-                <td className="px-4 py-3">
-                  <Link
-                    href={`/admin/bookings/${b.id}`}
-                    className="font-medium text-gray-900 hover:underline underline-offset-2"
-                  >
-                    {b.customer_name}
-                  </Link>
-                  <div className="text-xs text-gray-400">{b.phone}</div>
-                  {b.celebrant_name && (
-                    <div className="text-xs text-gray-500">
-                      Untuk {b.celebrant_name}
-                    </div>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <select
-                    value={b.status}
-                    disabled={statusBusyId === b.id}
-                    onChange={(e) =>
-                      onStatusChange(b, e.target.value as BookingStatus)
-                    }
-                    title="Ubah status"
-                    aria-label={`Ubah status booking ${b.customer_name}`}
-                    className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 focus:outline-hidden focus:ring-2 focus:ring-gray-900 disabled:opacity-50"
-                  >
-                    {bookingStatusOptions.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="mt-1.5 flex flex-col items-start gap-1">
-                    <BookingStatusBadge status={b.status} />
-                    <ProjectStatusBadge status={b.project_status} />
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+              Tanggal
+            </TableHead>
+            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+              Produk
+            </TableHead>
+            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+              Tema
+            </TableHead>
+            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+              Customer
+            </TableHead>
+            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+              Status
+            </TableHead>
+            <TableHead className="sticky top-0 z-10 h-10 min-w-56 bg-muted/95 px-4 text-right text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+              Aksi
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((b) => (
+            <TableRow key={b.id}>
+              <TableCell className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
+                <Link
+                  href={`/admin/bookings/${b.id}`}
+                  className="hover:underline underline-offset-2"
+                >
+                  {formatDate(b.event_date)}
+                </Link>
+              </TableCell>
+              <TableCell className="px-4 py-3 text-muted-foreground">
+                {b.products?.name ?? "Custom"}
+              </TableCell>
+              <TableCell className="px-4 py-3 text-muted-foreground">
+                {b.theme ?? "—"}
+              </TableCell>
+              <TableCell className="px-4 py-3">
+                <Link
+                  href={`/admin/bookings/${b.id}`}
+                  className="font-medium text-foreground hover:underline underline-offset-2"
+                >
+                  {b.customer_name}
+                </Link>
+                <div className="text-xs text-muted-foreground">{b.phone}</div>
+                {b.celebrant_name && (
+                  <div className="text-xs text-muted-foreground">
+                    Untuk {b.celebrant_name}
                   </div>
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right">
-                  <div className="flex justify-end gap-1">
-                    <Link
-                      href={`/admin/bookings/${b.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
-                    >
+                )}
+              </TableCell>
+              <TableCell className="px-4 py-3">
+                <select
+                  value={b.status}
+                  disabled={statusBusyId === b.id}
+                  onChange={(e) =>
+                    onStatusChange(b, e.target.value as BookingStatus)
+                  }
+                  title="Ubah status"
+                  aria-label={`Ubah status booking ${b.customer_name}`}
+                  className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                >
+                  {bookingStatusOptions.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="mt-1.5 flex flex-col items-start gap-1">
+                  <BookingStatusBadge status={b.status} />
+                  <ProjectStatusBadge status={b.project_status} />
+                </div>
+              </TableCell>
+              <TableCell className="whitespace-nowrap px-4 py-3 text-right">
+                <div className="flex justify-end gap-1">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href={`/admin/bookings/${b.id}`}>
                       <EyeIcon className="h-3.5 w-3.5" />
                       Detail
                     </Link>
-                    <Link
-                      href={`/admin/bookings/${b.id}/edit`}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
-                    >
+                  </Button>
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href={`/admin/bookings/${b.id}/edit`}>
                       <PencilIcon className="h-3.5 w-3.5" />
                       Ubah
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(b)}
-                      disabled={deletingId === b.id}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <TrashIcon className="h-3.5 w-3.5" />
-                      {deletingId === b.id ? "…" : "Hapus"}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {loadingMore &&
-              Array.from({ length: 3 }).map((_, i) => (
-                <tr key={`loading-${i}`} aria-hidden="true">
-                  <td colSpan={6} className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <Skeleton className="h-4 w-1/3" />
-                        <Skeleton className="h-3 w-1/2" />
-                      </div>
-                      <Skeleton className="hidden h-4 w-24 sm:block" />
-                      <Skeleton className="hidden h-5 w-20 rounded-full md:block" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDelete(b)}
+                    disabled={deletingId === b.id}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <TrashIcon className="h-3.5 w-3.5" />
+                    {deletingId === b.id ? "…" : "Hapus"}
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+          {loadingMore &&
+            Array.from({ length: 3 }).map((_, i) => (
+              <TableRow key={`loading-${i}`} aria-hidden="true">
+                <TableCell colSpan={6} className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Skeleton className="h-4 w-1/3" />
+                      <Skeleton className="h-3 w-1/2" />
                     </div>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+                    <Skeleton className="hidden h-4 w-24 sm:block" />
+                    <Skeleton className="hidden h-5 w-20 rounded-full md:block" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+        </TableBody>
+      </Table>
     </Card>
   );
 }

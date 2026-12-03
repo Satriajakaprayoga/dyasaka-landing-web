@@ -6,15 +6,18 @@ import type { BookingItem, Item } from "@/lib/types";
 import {
   Card,
   RentalStatusBadge,
-  btnPrimary,
-  btnSecondary,
   formatDateTime,
   formatRupiah,
-  inputClass,
 } from "./ui";
 import { supabase } from "@/lib/supabase";
 import ConfirmModal from "./ConfirmModal";
 import { PlusIcon, TrashIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+
+const selectClass =
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 type Impact = { blocked: boolean; lines: { text: string; danger: boolean }[] };
 
@@ -138,18 +141,17 @@ function AddBookingItemForm({
           ...(price !== "" ? { unit_price: Number(price) } : {}),
         });
       }}
-      className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4"
+      className="space-y-4 rounded-lg border border-border bg-muted/40 p-4"
     >
-      <div className="grid gap-4 sm:grid-cols-[1fr_100px_140px]">
-        <div>
-          <label htmlFor="varian" className="block text-sm font-medium text-gray-700 mb-1.5">
-            Varian
-          </label>
+      <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_100px_140px]">
+        <Field>
+          <FieldLabel htmlFor="varian">Varian</FieldLabel>
           <select
             value={variantId}
             onChange={(e) => selectVariant(e.target.value)}
-            className={inputClass}
-           id="varian">
+            className={selectClass}
+            id="varian"
+          >
             <option value="">Pilih varian…</option>
             {[...groups.entries()].map(([category, variants]) => (
               <optgroup key={category} label={category}>
@@ -161,56 +163,48 @@ function AddBookingItemForm({
               </optgroup>
             ))}
           </select>
-        </div>
-        <div>
-          <label htmlFor="jumlah" className="block text-sm font-medium text-gray-700 mb-1.5">
-            Jumlah ({baseUnit})
-          </label>
-          <input
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="jumlah">Jumlah ({baseUnit})</FieldLabel>
+          <Input
             type="number"
             required
             min={1}
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className={inputClass}
-           id="jumlah" />
-        </div>
-        <div>
-          <label htmlFor="harga-satuan-rp" className="block text-sm font-medium text-gray-700 mb-1.5">
-            Harga Satuan (Rp)
-          </label>
-          <input
+            id="jumlah"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="harga-satuan-rp">Harga Satuan (Rp)</FieldLabel>
+          <Input
             type="number"
             min={0}
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            className={inputClass}
-           id="harga-satuan-rp" />
+            id="harga-satuan-rp"
+          />
           {includedVariantIds.has(variantId) && (
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Termasuk paket — default gratis, bisa diubah.
             </p>
           )}
-        </div>
-      </div>
+        </Field>
+      </FieldGroup>
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className={btnSecondary}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Batal
-        </button>
-        <button
-          type="submit"
-          disabled={busy || !variantId}
-          className={btnPrimary}
-        >
+        </Button>
+        <Button type="submit" disabled={busy || !variantId}>
           {busy ? "Menyimpan…" : "Tambah Item"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -378,16 +372,12 @@ export default function BookingItemsPanel({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">Item Booking</h2>
+        <h2 className="text-lg font-semibold text-foreground">Item Booking</h2>
         {!creating && (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className={btnPrimary}
-          >
+          <Button type="button" onClick={() => setCreating(true)}>
             <PlusIcon className="h-4 w-4" />
             Tambah Item
-          </button>
+          </Button>
         )}
       </div>
 
@@ -406,20 +396,20 @@ export default function BookingItemsPanel({
       )}
 
       {rowError && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {rowError}
         </p>
       )}
 
       {items.length === 0 && !creating ? (
         <Card>
-          <div className="py-10 text-center text-sm text-gray-500">
+          <div className="py-10 text-center text-sm text-muted-foreground">
             Belum ada item. Tambahkan item manual untuk booking custom.
           </div>
         </Card>
       ) : (
         items.length > 0 && (
-          <Card className="divide-y divide-gray-100">
+          <Card className="divide-y divide-border">
             {items.map((row) => {
               const v = row.item_variants;
               const isRentable = v?.items?.type === "rentable";
@@ -435,7 +425,7 @@ export default function BookingItemsPanel({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-gray-900">
+                        <p className="font-medium text-foreground">
                           {variantTitle(v?.items?.name, v?.color, v?.size)}
                         </p>
                         {isRentable && row.rental_status && (
@@ -443,7 +433,7 @@ export default function BookingItemsPanel({
                         )}
                       </div>
                       {isRentable && (
-                        <p className="mt-0.5 text-xs text-gray-400">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           {row.checked_out_at &&
                             `Keluar: ${formatDateTime(row.checked_out_at)} · `}
                           {row.returned_at &&
@@ -453,23 +443,26 @@ export default function BookingItemsPanel({
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right text-sm tabular-nums">
-                        <p className="font-semibold text-gray-900">
+                        <p className="font-semibold text-foreground">
                           {formatRupiah(row.quantity * row.unit_price)}
                         </p>
-                        <p className="text-xs text-gray-400">subtotal</p>
+                        <p className="text-xs text-muted-foreground">subtotal</p>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Hapus item"
                         onClick={() => handleDeleteClick(row)}
                         disabled={busy}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                        className="text-destructive hover:text-destructive"
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
+                  <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                     <label className="flex items-center gap-2">
                       Jumlah ({v?.items?.base_unit ?? "unit"})
                       <input
@@ -480,7 +473,7 @@ export default function BookingItemsPanel({
                           setDraft(row.id, "quantity", e.target.value)
                         }
                         onBlur={() => handleBlurCommit(row, "quantity")}
-                        className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-gray-900"
+                        className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       />
                     </label>
                     <label className="flex items-center gap-2">
@@ -493,13 +486,13 @@ export default function BookingItemsPanel({
                           setDraft(row.id, "unit_price", e.target.value)
                         }
                         onBlur={() => handleBlurCommit(row, "unit_price")}
-                        className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm tabular-nums text-gray-900 focus:outline-hidden focus:ring-2 focus:ring-gray-900"
+                        className="h-8 w-28 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                       />
                     </label>
                   </div>
 
                   {overDemanded && (
-                    <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                    <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
                       Melebihi ketersediaan: butuh {row.quantity}, tersedia{" "}
                       {available} di tanggal ini ({owned} dimiliki,{" "}
                       {otherDemand} dipakai booking lain). Tidak diblokir —
@@ -533,13 +526,13 @@ export default function BookingItemsPanel({
         }}
       >
         {!impact ? (
-          <p className="text-gray-500">Memeriksa relasi data…</p>
+          <p className="text-muted-foreground">Memeriksa relasi data…</p>
         ) : (
           impact.lines.map((line, i) => (
             <p
               key={i}
               className={
-                line.danger ? "font-medium text-red-600" : "text-gray-600"
+                line.danger ? "font-medium text-destructive" : "text-muted-foreground"
               }
             >
               {line.text}

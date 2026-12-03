@@ -3,8 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { InvoiceStatus, InvoiceType, ProjectStatus } from "@/lib/types";
-import { btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
 import ConfirmModal from "./ConfirmModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
   { value: "not_started", label: "Belum Mulai" },
@@ -144,55 +154,55 @@ export default function BookingDetailActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
-      <label className="flex items-center gap-2 text-sm text-gray-500">
-        Status Proyek
-        <select
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-muted-foreground">Status Proyek</span>
+        <Select
           value={projectStatus}
           disabled={busy}
-          onChange={(e) =>
-            patch({ project_status: e.target.value as ProjectStatus })
+          onValueChange={(value) =>
+            patch({ project_status: value as ProjectStatus })
           }
-          className={`${inputClass} w-auto`}
         >
-          {projectStatusOptions.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger className="w-44" aria-label="Status proyek">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {projectStatusOptions.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       {dpReceivedAt ? (
-        <span className={btnSecondary + " cursor-default"}>DP Diterima</span>
+        <Badge variant="secondary" className="h-9 px-3">
+          DP Diterima
+        </Badge>
       ) : (
-        <button
-          type="button"
-          onClick={markDpReceived}
-          disabled={busy}
-          className={btnPrimary}
-        >
+        <Button type="button" onClick={markDpReceived} disabled={busy}>
           Tandai DP Diterima
-        </button>
+        </Button>
       )}
 
       {liveByType.dp ? (
-        <a
-          href={`/admin/bookings/${bookingId}/invoice/${liveByType.dp.id}`}
-          className={btnSecondary}
-        >
-          Invoice DP
-        </a>
+        <Button asChild variant="outline">
+          <a href={`/admin/bookings/${bookingId}/invoice/${liveByType.dp.id}`}>
+            Invoice DP
+          </a>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={openDpInvoice}
           disabled={busy}
-          className={btnSecondary}
           title={
             dpReceivedAt
               ? undefined
@@ -200,25 +210,23 @@ export default function BookingDetailActions({
           }
         >
           + Invoice DP
-        </button>
+        </Button>
       )}
 
       {liveByType.final ? (
-        <a
-          href={`/admin/bookings/${bookingId}/invoice/${liveByType.final.id}`}
-          className={btnPrimary}
-        >
-          Invoice Final
-        </a>
+        <Button asChild>
+          <a href={`/admin/bookings/${bookingId}/invoice/${liveByType.final.id}`}>
+            Invoice Final
+          </a>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={() => createInvoice("final")}
           disabled={busy}
-          className={btnPrimary}
         >
           {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
-        </button>
+        </Button>
       )}
 
       <ConfirmModal
@@ -239,15 +247,13 @@ export default function BookingDetailActions({
       >
         <div className="space-y-3">
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
-          <div>
-            <label htmlFor="dp-amount" className={labelClass}>
-              Nominal DP (Rp)
-            </label>
-            <input
+          <Field>
+            <FieldLabel htmlFor="dp-amount">Nominal DP (Rp)</FieldLabel>
+            <Input
               id="dp-amount"
               type="number"
               min={1}
@@ -255,23 +261,19 @@ export default function BookingDetailActions({
               value={dpAmount}
               onChange={(e) => setDpAmount(e.target.value)}
               placeholder="mis. 500000"
-              className={inputClass}
             />
-          </div>
-          <div>
-            <label htmlFor="dp-note" className={labelClass}>
-              Keterangan (opsional)
-            </label>
-            <input
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="dp-note">Keterangan (opsional)</FieldLabel>
+            <Input
               id="dp-note"
               type="text"
               maxLength={200}
               value={dpNote}
               onChange={(e) => setDpNote(e.target.value)}
               placeholder="Deposit (DP)"
-              className={inputClass}
             />
-          </div>
+          </Field>
         </div>
       </ConfirmModal>
     </div>
