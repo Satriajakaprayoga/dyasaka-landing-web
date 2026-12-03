@@ -27,12 +27,12 @@ import {
   Breadcrumbs,
   Card,
   ProjectStatusBadge,
-  btnPrimary,
   formatDate,
   formatDateTime,
   formatRupiah,
 } from "@/components/admin/ui";
 import { ArrowLeftIcon } from "@/components/admin/icons";
+import { Button } from "@/components/ui/button";
 
 type BookingWithProduct = Booking & {
   products: Pick<Product, "name"> | null;
@@ -199,7 +199,7 @@ export default async function ProjectDetailPage(props: {
         />
         <Link
           href="/admin/projects"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-gray-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeftIcon className="h-4 w-4" />
           Project
@@ -209,7 +209,7 @@ export default async function ProjectDetailPage(props: {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-semibold text-foreground">
               {booking.customer_name}
             </h1>
             <BookingStatusBadge status={booking.status} />
@@ -222,7 +222,7 @@ export default async function ProjectDetailPage(props: {
               <Badge tone="amber">DP Belum</Badge>
             )}
           </div>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             {booking.products?.name ?? "Booking custom"}
             {booking.celebrant_name
               ? ` · Untuk ${booking.celebrant_name}`
@@ -230,15 +230,15 @@ export default async function ProjectDetailPage(props: {
             · {formatDate(booking.event_date)}
           </p>
         </div>
-        <Link href={`/admin/bookings/${booking.id}`} className={btnPrimary}>
-          Buka Booking
-        </Link>
+        <Button asChild>
+          <Link href={`/admin/bookings/${booking.id}`}>Buka Booking</Link>
+        </Button>
       </div>
 
       <Card className="mb-6 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Kesiapan
             </p>
             {readiness.ready ? (
@@ -281,7 +281,7 @@ export default async function ProjectDetailPage(props: {
               </div>
             )}
           </div>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-muted-foreground">
             Instalasi & bongkar tidak menghalangi keberangkatan.
           </p>
         </div>
@@ -291,15 +291,15 @@ export default async function ProjectDetailPage(props: {
         {/* Checklist progress */}
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-semibold text-gray-900">Checklist</h2>
-            <span className="text-xs text-gray-400">
+            <h2 className="font-semibold text-foreground">Checklist</h2>
+            <span className="text-xs text-muted-foreground">
               {flow.phases.reduce((n, p) => n + p.done, 0)}/
               {flow.phases.reduce((n, p) => n + p.total, 0)} selesai
             </span>
           </div>
 
           {phaseRows.length === 0 ? (
-            <p className="py-4 text-center text-sm text-gray-500">
+            <p className="py-4 text-center text-sm text-muted-foreground">
               Checklist belum dibuat. Checklist otomatis dibuat saat DP
               ditandai diterima.
             </p>
@@ -314,25 +314,25 @@ export default async function ProjectDetailPage(props: {
                   return (
                     <div key={phase.key}>
                       <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-gray-700">
+                        <span className="font-medium text-foreground">
                           {phaseTitles[phase.key]}
                           {phase.state === "current" && (
-                            <span className="ml-1.5 text-gray-400">
+                            <span className="ml-1.5 text-muted-foreground">
                               · sedang dikerjakan
                             </span>
                           )}
                         </span>
-                        <span className="tabular-nums text-gray-500">
+                        <span className="tabular-nums text-muted-foreground">
                           {phase.done}/{phase.total}
                         </span>
                       </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                         <div
                           className={
                             "h-full rounded-full " +
                             (phase.state === "complete"
                               ? "bg-emerald-500"
-                              : "bg-gray-900")
+                              : "bg-primary")
                           }
                           style={{ width: `${percent}%` }}
                         />
@@ -342,7 +342,7 @@ export default async function ProjectDetailPage(props: {
                 })}
               </div>
 
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {openRows.length} baris terbuka
               </p>
               {openRows.length === 0 ? (
@@ -350,17 +350,17 @@ export default async function ProjectDetailPage(props: {
                   Semua baris checklist selesai.
                 </p>
               ) : (
-                <ul className="divide-y divide-gray-100">
+                <ul className="divide-y divide-border">
                   {openRows.slice(0, 8).map((row) => (
                     <li
                       key={row.id}
                       className="flex flex-wrap items-center justify-between gap-2 py-1.5"
                     >
-                      <span className="min-w-0 flex-1 truncate text-sm text-gray-800">
+                      <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                         {row.label}
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="text-[11px] uppercase tracking-wide text-gray-400">
+                        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
                           {phaseTitles[row.phase]}
                         </span>
                         <Badge
@@ -377,13 +377,13 @@ export default async function ProjectDetailPage(props: {
                 </ul>
               )}
               {openRows.length > 8 && (
-                <p className="pt-1 text-xs text-gray-400">
+                <p className="pt-1 text-xs text-muted-foreground">
                   +{openRows.length - 8} baris lain
                 </p>
               )}
               <Link
                 href={`/admin/bookings/${booking.id}`}
-                className="mt-3 inline-block text-xs font-medium text-gray-900 underline underline-offset-4"
+                className="mt-3 inline-block text-xs font-medium text-foreground underline underline-offset-4"
               >
                 Kerjakan checklist di booking →
               </Link>
@@ -395,17 +395,17 @@ export default async function ProjectDetailPage(props: {
           {/* Staff */}
           <Card className="p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="font-semibold text-gray-900">Staff</h2>
+              <h2 className="font-semibold text-foreground">Staff</h2>
               {staffPlanned > 0 && (
                 <Badge tone="red">{staffPlanned} belum konfirmasi</Badge>
               )}
             </div>
             {staff.length === 0 ? (
-              <p className="py-2 text-sm text-gray-500">
+              <p className="py-2 text-sm text-muted-foreground">
                 Belum ada staff yang ditugaskan.
               </p>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-border">
                 {staff.map((row) => {
                   const status = staffStatusLabel[row.status];
                   return (
@@ -414,10 +414,10 @@ export default async function ProjectDetailPage(props: {
                       className="flex flex-wrap items-center justify-between gap-2 py-2"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-gray-900">
+                        <p className="truncate text-sm font-medium text-foreground">
                           {row.staff?.name ?? "Staff"}
                         </p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-muted-foreground">
                           {row.role ?? "Tanpa peran"} ·{" "}
                           {formatRupiah(Number(row.planned_pay))}
                         </p>
@@ -432,27 +432,27 @@ export default async function ProjectDetailPage(props: {
 
           {/* Payment */}
           <Card className="p-4">
-            <h2 className="mb-3 font-semibold text-gray-900">Pembayaran</h2>
+            <h2 className="mb-3 font-semibold text-foreground">Pembayaran</h2>
 
             <dl className="mb-3 grid grid-cols-3 gap-2 text-xs">
               <div>
-                <dt className="text-gray-400">Tagihan</dt>
-                <dd className="mt-0.5 font-semibold tabular-nums text-gray-900">
+                <dt className="text-muted-foreground">Tagihan</dt>
+                <dd className="mt-0.5 font-semibold tabular-nums text-foreground">
                   {formatRupiah(totalBilled)}
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-400">Dibayar</dt>
+                <dt className="text-muted-foreground">Dibayar</dt>
                 <dd className="mt-0.5 font-semibold tabular-nums text-emerald-700">
                   {formatRupiah(bookingPaid)}
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-400">Sisa</dt>
+                <dt className="text-muted-foreground">Sisa</dt>
                 <dd
                   className={
                     "mt-0.5 font-semibold tabular-nums " +
-                    (outstanding > 0 ? "text-red-600" : "text-gray-900")
+                    (outstanding > 0 ? "text-destructive" : "text-foreground")
                   }
                 >
                   {formatRupiah(outstanding)}
@@ -461,34 +461,34 @@ export default async function ProjectDetailPage(props: {
             </dl>
 
             {!finalInvoice && totalBilled > 0 && (
-              <p className="mb-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+              <p className="mb-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700">
                 Belum ada invoice pelunasan — angka di atas baru tagihan yang
                 sudah diterbitkan, bukan total acara.
               </p>
             )}
 
             {invoiceLines.length === 0 ? (
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Belum ada invoice. Buat invoice DP dari halaman booking.
               </p>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-border">
                 {invoiceLines.map((inv) => {
                   const status = invoiceStatusLabel[inv.status];
                   return (
                     <li key={inv.id} className="py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-sm font-medium text-gray-900">
+                        <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                           {invoiceTypeLabel[inv.invoice_type]}
                           {inv.invoice_number && (
-                            <span className="text-xs font-normal text-gray-400">
+                            <span className="text-xs font-normal text-muted-foreground">
                               {inv.invoice_number}
                             </span>
                           )}
                         </span>
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>
                           {formatRupiah(inv.total)} · dibayar{" "}
                           {formatRupiah(inv.paid)}
@@ -498,7 +498,7 @@ export default async function ProjectDetailPage(props: {
                         </span>
                         <Link
                           href={`/admin/bookings/${booking.id}/invoice/${inv.id}`}
-                          className="font-medium text-gray-900 underline underline-offset-4"
+                          className="font-medium text-foreground underline underline-offset-4"
                         >
                           Buka
                         </Link>
@@ -513,38 +513,38 @@ export default async function ProjectDetailPage(props: {
 
         {/* Event info */}
         <Card className="p-4 lg:col-span-2">
-          <h2 className="mb-3 font-semibold text-gray-900">Acara</h2>
+          <h2 className="mb-3 font-semibold text-foreground">Acara</h2>
           <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <dt className="text-xs text-gray-400">Tanggal acara</dt>
-              <dd className="mt-0.5 text-gray-900">
+              <dt className="text-xs text-muted-foreground">Tanggal acara</dt>
+              <dd className="mt-0.5 text-foreground">
                 {formatDate(booking.event_date)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-gray-400">Instalasi</dt>
-              <dd className="mt-0.5 text-gray-900">
+              <dt className="text-xs text-muted-foreground">Instalasi</dt>
+              <dd className="mt-0.5 text-foreground">
                 {formatDate(booking.installation_date)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-gray-400">Telepon</dt>
-              <dd className="mt-0.5 text-gray-900">{booking.phone}</dd>
+              <dt className="text-xs text-muted-foreground">Telepon</dt>
+              <dd className="mt-0.5 text-foreground">{booking.phone}</dd>
             </div>
             <div>
-              <dt className="text-xs text-gray-400">Tema</dt>
-              <dd className="mt-0.5 text-gray-900">
+              <dt className="text-xs text-muted-foreground">Tema</dt>
+              <dd className="mt-0.5 text-foreground">
                 {booking.theme || "—"}
               </dd>
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-xs text-gray-400">Lokasi</dt>
-              <dd className="mt-0.5 text-gray-900">{booking.event_address}</dd>
+              <dt className="text-xs text-muted-foreground">Lokasi</dt>
+              <dd className="mt-0.5 text-foreground">{booking.event_address}</dd>
             </div>
             {booking.message && (
               <div className="sm:col-span-2 lg:col-span-4">
-                <dt className="text-xs text-gray-400">Pesan / catatan</dt>
-                <dd className="mt-0.5 whitespace-pre-line text-gray-900">
+                <dt className="text-xs text-muted-foreground">Pesan / catatan</dt>
+                <dd className="mt-0.5 whitespace-pre-line text-foreground">
                   {booking.message}
                 </dd>
               </div>

@@ -73,16 +73,16 @@ export default async function EditProductPage(props: {
           />
           <BackLink href="/admin/products" />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">
           Ubah Produk
         </h1>
-        <p className="mt-1 text-sm text-gray-500">{product.name}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{product.name}</p>
       </div>
 
       {justCreated && (
         <p className="mb-6 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-          Produk berhasil dibuat. Tambahkan isi paket di bawah, lalu simpan
-          perubahan lain jika perlu.
+          Produk berhasil dibuat. Isi paket dan template checklist yang sudah
+          diisi saat pembuatan tersimpan di bawah; lengkapi bila perlu.
         </p>
       )}
 

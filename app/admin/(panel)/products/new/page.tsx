@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Category, Vendor } from "@/lib/types";
+import type { RecipeCatalogItem } from "@/components/admin/RecipePanel";
 import ProductForm from "@/components/admin/ProductForm";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
 export default function NewProductPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [catalog, setCatalog] = useState<RecipeCatalogItem[]>([]);
 
   useEffect(() => {
     supabase
@@ -20,6 +22,15 @@ export default function NewProductPage() {
       .select("*")
       .order("name")
       .then(({ data }) => setVendors((data ?? []) as Vendor[]));
+    supabase
+      .from("items")
+      .select(
+        "id, name, item_category, type, quantity_owned, base_unit, item_variants(id, color, size, current_price)",
+      )
+      .order("name")
+      .then(({ data }) =>
+        setCatalog((data ?? []) as unknown as RecipeCatalogItem[]),
+      );
   }, []);
 
   return (
@@ -35,15 +46,19 @@ export default function NewProductPage() {
           />
           <BackLink href="/admin/products" />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">
           Tambah Produk
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Tambahkan dekorasi baru ke katalog
         </p>
       </div>
 
-      <ProductForm categories={categories} vendors={vendors} />
+      <ProductForm
+        categories={categories}
+        vendors={vendors}
+        catalog={catalog}
+      />
     </div>
   );
 }

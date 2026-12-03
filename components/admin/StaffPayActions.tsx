@@ -11,6 +11,8 @@ import type {
 } from "@/lib/types";
 import type { StaffPayrollStatus } from "@/lib/staff-pay";
 import { todayKey } from "@/lib/date";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Badge,
   Card,
@@ -18,8 +20,7 @@ import {
   btnSecondary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "./ui";
 
 export type StaffAssignmentPayRow = {
@@ -259,7 +260,7 @@ export default function StaffPayActions({
   return (
     <div className="space-y-4">
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -268,17 +269,17 @@ export default function StaffPayActions({
         <Card className="p-4">
           <form onSubmit={handlePay} className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-gray-900">
+              <p className="text-sm font-semibold text-foreground">
                 Catat pembayaran
               </p>
-              <p className="text-xs text-gray-400">{payTarget.label}</p>
+              <p className="text-xs text-muted-foreground">{payTarget.label}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="bayar-nominal" className={labelClass}>
+                <Label htmlFor="bayar-nominal" className="mb-1.5">
                   Nominal
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-nominal"
                   type="number"
                   min={1}
@@ -286,35 +287,33 @@ export default function StaffPayActions({
                   required
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className={inputClass}
                 />
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Sisa {formatRupiah(payTarget.remaining)}
                 </p>
               </div>
               <div>
-                <label htmlFor="bayar-tanggal" className={labelClass}>
+                <Label htmlFor="bayar-tanggal" className="mb-1.5">
                   Tanggal
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-tanggal"
                   type="date"
                   required
                   value={payDate}
                   onChange={(e) => setPayDate(e.target.value)}
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="bayar-kategori" className={labelClass}>
+                <Label htmlFor="bayar-kategori" className="mb-1.5">
                   Kategori
-                </label>
+                </Label>
                 <select
                   id="bayar-kategori"
                   required
                   value={payCategory}
                   onChange={(e) => setPayCategory(e.target.value)}
-                  className={inputClass}
+                  className={selectClass}
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -326,28 +325,26 @@ export default function StaffPayActions({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="bayar-akun" className={labelClass}>
+                <Label htmlFor="bayar-akun" className="mb-1.5">
                   Akun (opsional)
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-akun"
                   type="text"
                   value={payAccount}
                   onChange={(e) => setPayAccount(e.target.value)}
                   placeholder="mis. Cash, BCA"
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="bayar-deskripsi" className={labelClass}>
+                <Label htmlFor="bayar-deskripsi" className="mb-1.5">
                   Deskripsi
-                </label>
-                <input
+                </Label>
+                <Input
                   id="bayar-deskripsi"
                   type="text"
                   value={payDescription}
                   onChange={(e) => setPayDescription(e.target.value)}
-                  className={inputClass}
                 />
               </div>
             </div>
@@ -368,21 +365,21 @@ export default function StaffPayActions({
       )}
 
       <Card>
-        <div className="border-b border-gray-100 px-4 py-3">
-          <p className="text-sm font-semibold text-gray-900">Riwayat event</p>
-          <p className="text-xs text-gray-400">
+        <div className="border-b border-border px-4 py-3">
+          <p className="text-sm font-semibold text-foreground">Riwayat event</p>
+          <p className="text-xs text-muted-foreground">
             Bayar event mengurangi margin booking; gaji pokok tidak.
           </p>
         </div>
         {assignments.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-gray-500">
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
             Belum ada penugasan event.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 text-left text-xs uppercase tracking-wide text-gray-400">
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Tanggal</th>
                   <th className="px-4 py-2 font-medium">Booking</th>
                   <th className="px-4 py-2 font-medium">Peran</th>
@@ -393,7 +390,7 @@ export default function StaffPayActions({
                   <th className="px-4 py-2" aria-label="aksi" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-border">
                 {assignments.map((a) => {
                   const badge = assignmentBadge(a);
                   const canPay =
@@ -403,14 +400,14 @@ export default function StaffPayActions({
                     a.due;
                   return (
                     <tr key={a.id}>
-                      <td className="px-4 py-2.5 text-gray-700">
+                      <td className="px-4 py-2.5 text-foreground">
                         {a.booking ? formatDate(a.booking.event_date) : "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-gray-700">
+                      <td className="px-4 py-2.5 text-foreground">
                         {a.booking ? (
                           <Link
                             href={`/admin/bookings/${a.booking.id}`}
-                            className="underline decoration-gray-300 hover:decoration-gray-900"
+                            className="underline decoration-border hover:decoration-foreground"
                           >
                             {a.booking.customer_name}
                           </Link>
@@ -418,16 +415,16 @@ export default function StaffPayActions({
                           "—"
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-gray-600">
+                      <td className="px-4 py-2.5 text-muted-foreground">
                         {a.role ?? "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatRupiah(a.planned_pay)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatRupiah(a.paid)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatRupiah(a.remaining)}
                       </td>
                       <td className="px-4 py-2.5">
@@ -448,7 +445,7 @@ export default function StaffPayActions({
                                 remaining: a.remaining,
                               })
                             }
-                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                           >
                             Bayar
                           </button>
@@ -464,10 +461,10 @@ export default function StaffPayActions({
       </Card>
 
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
-            <p className="text-sm font-semibold text-gray-900">Tagihan gaji</p>
-            <p className="text-xs text-gray-400">
+            <p className="text-sm font-semibold text-foreground">Tagihan gaji</p>
+            <p className="text-xs text-muted-foreground">
               Gaji pokok adalah biaya operasional; tidak masuk margin booking.
             </p>
           </div>
@@ -485,75 +482,71 @@ export default function StaffPayActions({
         {creatingPayroll && staff.base_salary != null && (
           <form
             onSubmit={handleCreatePayroll}
-            className="space-y-3 border-b border-gray-100 bg-gray-50 px-4 py-3"
+            className="space-y-3 border-b border-border bg-muted/40 px-4 py-3"
           >
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label htmlFor="payroll-periode" className={labelClass}>
+                <Label htmlFor="payroll-periode" className="mb-1.5">
                   Periode
-                </label>
+                </Label>
                 <select
                   id="payroll-periode"
                   value={periodType}
                   onChange={(e) =>
                     changePeriod(e.target.value as BaseSalaryPeriod)
                   }
-                  className={inputClass}
+                  className={selectClass}
                 >
                   <option value="weekly">Mingguan</option>
                   <option value="monthly">Bulanan</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="payroll-mulai" className={labelClass}>
+                <Label htmlFor="payroll-mulai" className="mb-1.5">
                   Mulai
-                </label>
-                <input
+                </Label>
+                <Input
                   id="payroll-mulai"
                   type="date"
                   required
                   value={periodStart}
                   onChange={(e) => setPeriodStart(e.target.value)}
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="payroll-akhir" className={labelClass}>
+                <Label htmlFor="payroll-akhir" className="mb-1.5">
                   Akhir
-                </label>
-                <input
+                </Label>
+                <Input
                   id="payroll-akhir"
                   type="date"
                   required
                   value={periodEnd}
                   onChange={(e) => setPeriodEnd(e.target.value)}
-                  className={inputClass}
                 />
               </div>
               <div>
-                <label htmlFor="payroll-adjust" className={labelClass}>
+                <Label htmlFor="payroll-adjust" className="mb-1.5">
                   Penyesuaian (Rp)
-                </label>
-                <input
+                </Label>
+                <Input
                   id="payroll-adjust"
                   type="number"
                   value={adjustment}
                   onChange={(e) => setAdjustment(e.target.value)}
-                  className={inputClass}
                 />
               </div>
             </div>
-            <input
+            <Input
               type="text"
               value={payrollNote}
               onChange={(e) => setPayrollNote(e.target.value)}
               placeholder="Catatan (opsional) — mis. potongan absen"
-              className={inputClass}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Nominal:{" "}
-                <span className="font-medium text-gray-900">
+                <span className="font-medium text-foreground">
                   {formatRupiah(previewAmount)}
                 </span>
               </p>
@@ -583,23 +576,23 @@ export default function StaffPayActions({
         )}
 
         {payrolls.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-gray-500">
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
             {staff.base_salary == null
               ? "Staff ini tidak punya gaji pokok."
               : "Belum ada tagihan gaji."}
           </p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-border">
             {payrolls.map((p) => {
               const badge = payrollBadge[p.status];
               return (
                 <li key={p.id} className="px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900">
+                      <p className="text-sm font-medium text-foreground">
                         {formatDate(p.period_start)} – {formatDate(p.period_end)}
                       </p>
-                      <p className="mt-0.5 text-xs text-gray-400">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         Nominal {formatRupiah(p.amount)} · Dibayar{" "}
                         {formatRupiah(p.paid)} · Sisa {formatRupiah(p.remaining)}
                         {p.adjustment !== 0
@@ -624,7 +617,7 @@ export default function StaffPayActions({
                               remaining: p.remaining,
                             })
                           }
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                         >
                           Bayar
                         </button>
@@ -634,7 +627,7 @@ export default function StaffPayActions({
                           type="button"
                           disabled={busy}
                           onClick={() => handleDeletePayroll(p.id)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
                         >
                           Hapus
                         </button>

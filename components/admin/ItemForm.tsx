@@ -4,14 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Item, ItemType } from "@/lib/types";
 import { parseItemUnits } from "@/lib/units";
-import {
-  Card,
-  btnPrimary,
-  btnSecondary,
-  inputClass,
-  labelClass,
-} from "./ui";
+import { Card } from "./ui";
 import { ChevronDownIcon, PlusIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type CategorySuggestion = {
   name: string;
@@ -42,7 +40,7 @@ function highlightMatch(name: string, query: string) {
   return (
     <>
       {name.slice(0, idx)}
-      <span className="font-semibold text-gray-900">
+      <span className="font-semibold text-foreground">
         {name.slice(idx, idx + query.length)}
       </span>
       {name.slice(idx + query.length)}
@@ -139,14 +137,14 @@ function CategoryCombobox({
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        className={inputClass + " pr-9"}
+        className="h-9 w-full rounded-md border border-input bg-transparent px-3 pr-9 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
       <button
         type="button"
         tabIndex={-1}
         aria-label="Buka saran kategori"
         onClick={() => setOpen((o) => !o)}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 transition hover:text-gray-600"
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition hover:text-muted-foreground"
       >
         <ChevronDownIcon
           className={"h-4 w-4 transition-transform " + (open ? "rotate-180" : "")}
@@ -154,9 +152,9 @@ function CategoryCombobox({
       </button>
 
       {open && (
-        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+        <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-border bg-background shadow-lg">
           {rowCount === 0 ? (
-            <p className="px-3 py-2.5 text-sm text-gray-400">
+            <p className="px-3 py-2.5 text-sm text-muted-foreground">
               Belum ada kategori — ketik untuk membuat baru.
             </p>
           ) : (
@@ -177,21 +175,21 @@ function CategoryCombobox({
                     className={
                       "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm " +
                       (activeIndex === i
-                        ? "bg-gray-100 text-gray-900"
-                        : "text-gray-700")
+                        ? "bg-muted text-foreground"
+                        : "text-foreground")
                     }
                   >
                     <span className="truncate">
                       {highlightMatch(s.name, query)}
                     </span>
-                    <span className="shrink-0 text-xs text-gray-400">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {s.count} item
                     </span>
                   </button>
                 </li>
               ))}
               {showCreate && (
-                <li className="border-t border-gray-100">
+                <li className="border-t border-border">
                   <button
                     type="button"
                     role="option"
@@ -199,9 +197,9 @@ function CategoryCombobox({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => select(query)}
                     onMouseEnter={() => setActiveIndex(matches.length)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-muted"
                   >
-                    <PlusIcon className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                    <PlusIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="truncate">
                       Buat baru: &quot;{query}&quot;
                     </span>
@@ -305,82 +303,72 @@ export default function ItemForm({ itemCategories, item }: Props) {
   return (
     <Card className="p-6">
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="nama-item" className={labelClass}>Nama Item</label>
-          <input
+        <Field>
+          <FieldLabel htmlFor="nama-item">Nama Item</FieldLabel>
+          <Input
             type="text"
             required
             placeholder="mis. Balon Latex, Arch Stand"
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
-            className={inputClass}
-           id="nama-item" />
-        </div>
+            id="nama-item"
+          />
+        </Field>
 
-        <div>
-          <label htmlFor="kategori-item" className={labelClass}>
-            Kategori Item
-          </label>
+        <Field>
+          <FieldLabel htmlFor="kategori-item">Kategori Item</FieldLabel>
           <CategoryCombobox
             suggestions={itemCategories}
             value={form.item_category}
             onChange={(value) => update("item_category", value)}
           />
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="text-xs text-muted-foreground">
             Kategori item terpisah dari kategori produk — pilih yang sudah ada
             atau ketik baru.
           </p>
-        </div>
+        </Field>
 
-        <div>
-          <span id="tipe-label" className={labelClass}>
-            Tipe
-          </span>
-          <div
-            role="group"
+        <Field>
+          <FieldLabel id="tipe-label">Tipe</FieldLabel>
+          <ToggleGroup
+            type="single"
+            variant="outline"
             aria-labelledby="tipe-label"
-            className="grid grid-cols-2 gap-2"
+            value={form.type}
+            onValueChange={(value) => {
+              if (value) update("type", value as ItemType);
+            }}
+            className="grid grid-cols-2"
           >
             {typeOptions.map((t) => (
-              <button
+              <ToggleGroupItem
                 key={t.value}
-                type="button"
-                onClick={() => update("type", t.value)}
-                className={
-                  "rounded-lg border px-3 py-2 text-sm font-medium transition " +
-                  (form.type === t.value
-                    ? "border-gray-900 bg-gray-900 text-white"
-                    : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50")
-                }
+                value={t.value}
+                className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
               >
                 {t.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
-          <p className="mt-1.5 text-xs text-gray-400">{activeHint}</p>
-        </div>
+          </ToggleGroup>
+          <p className="text-xs text-muted-foreground">{activeHint}</p>
+        </Field>
 
-        <div className="grid gap-5 sm:grid-cols-3">
-          <div>
-            <label htmlFor="satuan-stok" className={labelClass}>
-              Satuan stok
-            </label>
-            <input
+        <FieldGroup className="grid gap-5 sm:grid-cols-3">
+          <Field>
+            <FieldLabel htmlFor="satuan-stok">Satuan stok</FieldLabel>
+            <Input
               type="text"
               required
               maxLength={12}
               value={form.base_unit}
               onChange={(e) => update("base_unit", e.target.value)}
-              className={inputClass}
               placeholder="pcs"
               id="satuan-stok"
             />
-          </div>
-          <div>
-            <label htmlFor="satuan-beli" className={labelClass}>
-              Satuan beli (opsional)
-            </label>
-            <input
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="satuan-beli">Satuan beli (opsional)</FieldLabel>
+            <Input
               type="text"
               maxLength={12}
               value={form.purchase_unit}
@@ -392,16 +380,13 @@ export default function ItemForm({ itemCategories, item }: Props) {
                   units_per_purchase: value.trim() ? f.units_per_purchase : "1",
                 }));
               }}
-              className={inputClass}
               placeholder="bungkus"
               id="satuan-beli"
             />
-          </div>
-          <div>
-            <label htmlFor="isi-satuan-beli" className={labelClass}>
-              Isi per satuan beli
-            </label>
-            <input
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="isi-satuan-beli">Isi per satuan beli</FieldLabel>
+            <Input
               type="number"
               min={1}
               step={1}
@@ -409,55 +394,54 @@ export default function ItemForm({ itemCategories, item }: Props) {
               disabled={!form.purchase_unit.trim()}
               value={form.units_per_purchase}
               onChange={(e) => update("units_per_purchase", e.target.value)}
-              className={inputClass + (form.purchase_unit.trim() ? "" : " bg-gray-50 text-gray-400")}
+              className={form.purchase_unit.trim() ? "" : "bg-muted text-muted-foreground"}
               placeholder="mis. 50"
               id="isi-satuan-beli"
             />
-          </div>
-        </div>
-        <p className="text-xs text-gray-400">
+          </Field>
+        </FieldGroup>
+        <p className="text-xs text-muted-foreground">
           Stok, resep, dan pemakaian dicatat dalam satuan stok. Satuan beli
           hanya dipakai saat membuat pesanan pembelian.
         </p>
 
         {form.type === "rentable" && (
-          <div>
-            <label htmlFor="quantity-owned" className={labelClass}>
+          <Field>
+            <FieldLabel htmlFor="quantity-owned">
               Quantity Owned ({form.base_unit.trim() || "unit"})
-            </label>
-            <input
+            </FieldLabel>
+            <Input
               type="number"
               required
               min={0}
               value={form.quantity_owned}
               onChange={(e) => update("quantity_owned", e.target.value)}
-              className={inputClass}
               id="quantity-owned"
             />
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Jumlah unit sewa utuh yang dimiliki, dalam satuan stok.
             </p>
-          </div>
+          </Field>
         )}
 
         {error && (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-gray-100 pt-5">
-          <button
+        <div className="flex justify-end gap-2 border-t border-border pt-5">
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => router.push("/admin/items")}
-            className={btnSecondary}
           >
             Batal
-          </button>
-          <button type="submit" disabled={submitting} className={btnPrimary}>
+          </Button>
+          <Button type="submit" disabled={submitting}>
             <PlusIcon className="h-4 w-4" />
             {submitting ? "Menyimpan…" : isEdit ? "Simpan Perubahan" : "Simpan Item"}
-          </button>
+          </Button>
         </div>
       </form>
     </Card>

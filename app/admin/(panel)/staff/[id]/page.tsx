@@ -136,7 +136,7 @@ export default async function StaffDetailPage(props: {
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold text-gray-900">{staff.name}</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{staff.name}</h1>
         {staff.role && <Badge tone="blue">{staff.role}</Badge>}
         <Badge tone={staff.is_active ? "green" : "gray"}>
           {staff.is_active ? "Aktif" : "Nonaktif"}
@@ -146,8 +146,8 @@ export default async function StaffDetailPage(props: {
       <Card className="mb-4 p-4">
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <dt className="text-xs text-gray-400">Gaji pokok</dt>
-            <dd className="text-gray-900">
+            <dt className="text-xs text-muted-foreground">Gaji pokok</dt>
+            <dd className="text-foreground">
               {staff.base_salary != null && staff.base_salary_period
                 ? `${formatRupiah(Number(staff.base_salary))} / ${
                     staff.base_salary_period === "monthly" ? "bulan" : "minggu"
@@ -156,30 +156,30 @@ export default async function StaffDetailPage(props: {
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-400">Tarif event</dt>
-            <dd className="text-gray-900">
+            <dt className="text-xs text-muted-foreground">Tarif event</dt>
+            <dd className="text-foreground">
               {staff.event_rate != null
                 ? `${formatRupiah(Number(staff.event_rate))} / event`
                 : "—"}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-400">Terkumpul</dt>
-            <dd className="text-gray-900">{formatRupiah(summary.earned)}</dd>
+            <dt className="text-xs text-muted-foreground">Terkumpul</dt>
+            <dd className="text-foreground">{formatRupiah(summary.earned)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-400">Sudah dibayar</dt>
-            <dd className="text-gray-900">{formatRupiah(summary.paid)}</dd>
+            <dt className="text-xs text-muted-foreground">Sudah dibayar</dt>
+            <dd className="text-foreground">{formatRupiah(summary.paid)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-400">Sisa</dt>
-            <dd className="font-medium text-gray-900">
+            <dt className="text-xs text-muted-foreground">Sisa</dt>
+            <dd className="font-medium text-foreground">
               {formatRupiah(summary.remaining)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-400">Akan datang</dt>
-            <dd className="text-gray-900">{formatRupiah(summary.upcoming)}</dd>
+            <dt className="text-xs text-muted-foreground">Akan datang</dt>
+            <dd className="text-foreground">{formatRupiah(summary.upcoming)}</dd>
           </div>
         </dl>
       </Card>

@@ -37,10 +37,10 @@ export default async function EditBookingPage(props: {
           />
           <BackLink href="/admin/bookings" />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">
           Ubah Booking
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           {booking.customer_name} · {booking.event_date}
         </p>
       </div>

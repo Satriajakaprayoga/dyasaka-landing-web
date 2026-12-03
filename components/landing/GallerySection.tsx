@@ -9,7 +9,7 @@ export type GalleryImage = {
 };
 
 // Fixed aspect cycle — masonry variety without randomness (hydration-safe).
-const ASPECTS = ["aspect-[4/3]", "aspect-square", "aspect-[3/4]"] as const;
+const ASPECTS = ["aspect-4/3", "aspect-square", "aspect-3/4"] as const;
 
 export function GallerySection({ images }: { images: GalleryImage[] }) {
   return (
@@ -19,7 +19,7 @@ export function GallerySection({ images }: { images: GalleryImage[] }) {
         title="Hasil Karya Kami"
         description="Lihat beberapa dekorasi yang pernah kami pasang — ketuk foto untuk melihat detail paketnya."
       />
-      <div className="mt-10 columns-2 gap-4 sm:columns-3 [&>*]:mb-4">
+      <div className="mt-10 columns-2 gap-4 sm:columns-3 *:mb-4">
         {images.map((image, index) => (
           <Link
             key={`${image.productId}-${image.url}`}

@@ -15,8 +15,7 @@ import {
   btnSecondary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/admin/ui";
 import {
   CartIcon,
@@ -26,6 +25,8 @@ import {
   XIcon,
 } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   toBaseQuantity,
   toBaseUnitCost,
@@ -144,16 +145,16 @@ function LinesEditor({
         return (
         <div
           key={line.key}
-          className="grid gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:grid-cols-[1fr_90px_130px_1fr_auto]"
+          className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-[1fr_90px_130px_1fr_auto]"
         >
           <div>
-            <label htmlFor="baris" className={`${labelClass} text-xs`}>
+            <Label htmlFor="baris" className="text-xs">
               Baris {i + 1}
-            </label>
+            </Label>
             <select
               value={line.item_variant_id}
               onChange={(e) => selectVariant(line.key, e.target.value)}
-              className={inputClass}
+              className={selectClass}
              id="baris">
               <option value="">Pilih varian…</option>
               {groups.map(([category, variants]) => (
@@ -167,7 +168,7 @@ function LinesEditor({
               ))}
             </select>
             {variant?.items && (
-              <p className="mt-1 text-[11px] text-gray-400">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 Satuan: {baseUnit}
                 {variant.items.purchase_unit
                   ? ` · Beli: ${variant.items.purchase_unit} (${factor} ${baseUnit})`
@@ -176,51 +177,49 @@ function LinesEditor({
             )}
           </div>
           <div>
-            <label htmlFor="jumlah" className={`${labelClass} text-xs`}>
+            <Label htmlFor="jumlah" className="text-xs">
               Jumlah ({qtyUnit})
-            </label>
-            <input
+            </Label>
+            <Input
               type="number"
               min={variant?.items?.purchase_unit ? 0.01 : 1}
               step={variant?.items?.purchase_unit ? "any" : 1}
               value={line.quantity}
               onChange={(e) => patchLine(line.key, { quantity: e.target.value })}
-              className={inputClass}
              id="jumlah" />
             {variant?.items?.purchase_unit && Number.isFinite(qtyNum) && (
-              <p className="mt-1 text-[11px] text-gray-400">
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 = {toBaseQuantity(qtyNum, factor)} {baseUnit}
               </p>
             )}
           </div>
           <div>
-            <label htmlFor="harga-pokok" className={`${labelClass} text-xs`}>
+            <Label htmlFor="harga-pokok" className="text-xs">
               Harga Pokok (/{qtyUnit})
-            </label>
-            <input
+            </Label>
+            <Input
               type="number"
               min={0}
               step="any"
               value={line.unit_cost}
               onChange={(e) => patchLine(line.key, { unit_cost: e.target.value })}
-              className={inputClass}
              id="harga-pokok" />
             {variant?.items?.purchase_unit &&
               costNum != null &&
               Number.isFinite(costNum) && (
-                <p className="mt-1 text-[11px] text-gray-400">
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   = {formatRupiah(toBaseUnitCost(costNum, factor))}/{baseUnit}
                 </p>
               )}
           </div>
           <div>
-            <label htmlFor="dari-rencana-opsional" className={`${labelClass} text-xs`}>
+            <Label htmlFor="dari-rencana-opsional" className="text-xs">
               Dari rencana (opsional)
-            </label>
+            </Label>
             <select
               value={line.plan_line_id}
               onChange={(e) => patchLine(line.key, { plan_line_id: e.target.value })}
-              className={inputClass}
+              className={selectClass}
              id="dari-rencana-opsional">
               <option value="">—</option>
               {planOptions.map((p) => (
@@ -235,7 +234,7 @@ function LinesEditor({
               type="button"
               onClick={() => setLines(lines.filter((l) => l.key !== line.key))}
               disabled={lines.length === 1}
-              className="rounded-lg px-2 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-40"
+              className="rounded-lg px-2 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
               aria-label="Hapus baris"
             >
               <TrashIcon className="h-4 w-4" />
@@ -543,10 +542,10 @@ function OrdersInner() {
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-semibold text-foreground">
               Pesanan Pembelian
             </h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               Belanja ke supplier — terima barang menambah stok, bayar
               masuk buku kas
             </p>
@@ -569,15 +568,15 @@ function OrdersInner() {
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="po-supplier" className={labelClass}>
+                <Label htmlFor="po-supplier" className="mb-1.5">
                   Supplier
-                </label>
+                </Label>
                 <select
                   id="po-supplier"
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
                   required
-                  className={inputClass}
+                  className={selectClass}
                 >
                   <option value="">Pilih supplier…</option>
                   {suppliers.map((s) => (
@@ -588,14 +587,14 @@ function OrdersInner() {
                 </select>
               </div>
               <div>
-                <label htmlFor="po-booking" className={labelClass}>
+                <Label htmlFor="po-booking" className="mb-1.5">
                   Booking (opsional)
-                </label>
+                </Label>
                 <select
                   id="po-booking"
                   value={bookingId}
                   onChange={(e) => setBookingId(e.target.value)}
-                  className={inputClass}
+                  className={selectClass}
                 >
                   <option value="">—</option>
                   {bookings.map((b) => (
@@ -606,30 +605,28 @@ function OrdersInner() {
                 </select>
               </div>
               <div>
-                <label htmlFor="po-expected" className={labelClass}>
+                <Label htmlFor="po-expected" className="mb-1.5">
                   Target datang
-                </label>
-                <input
+                </Label>
+                <Input
                   id="po-expected"
                   type="date"
                   value={expectedDate}
                   onChange={(e) => setExpectedDate(e.target.value)}
-                  className={inputClass}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="po-note" className={labelClass}>
+              <Label htmlFor="po-note" className="mb-1.5">
                 Catatan (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="po-note"
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="mis. Ban gudang, tahan lama"
-                className={inputClass}
               />
             </div>
 
@@ -658,7 +655,7 @@ function OrdersInner() {
       )}
 
       {error && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -677,7 +674,7 @@ function OrdersInner() {
             ))}
           </div>
         ) : orders.length > 0 ? (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-border">
             {orders.map((o) => {
               const total = o.purchase_order_items.reduce(
                 (s, it) => s + it.quantity_ordered * Number(it.unit_cost),
@@ -690,17 +687,17 @@ function OrdersInner() {
                       href={`/admin/orders/${o.id}`}
                       className="flex min-w-0 flex-1 items-center gap-3"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                         <CartIcon className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-medium text-gray-900">
+                          <p className="truncate text-sm font-medium text-foreground">
                             {o.supplier?.name ?? "Supplier"}
                           </p>
                           <OrderStatusBadge status={o.status} />
                         </div>
-                        <p className="truncate text-xs text-gray-400">
+                        <p className="truncate text-xs text-muted-foreground">
                           {[
                             o.booking?.customer_name
                               ? `Untuk ${o.booking.customer_name}`
@@ -720,12 +717,12 @@ function OrdersInner() {
                         <button
                           type="button"
                           onClick={() => setConfirmRow(o)}
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition hover:bg-destructive/10"
                         >
                           <TrashIcon className="h-3.5 w-3.5" />
                         </button>
                       )}
-                      <ChevronRightIcon className="h-4 w-4 text-gray-300" />
+                      <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
                 </li>
@@ -748,7 +745,7 @@ function OrdersInner() {
         onConfirm={performDelete}
         onClose={() => setConfirmRow(null)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Semua baris di dalamnya ikut terhapus. Rencana yang tertaut akan
           kembali terbuka. Tindakan ini tidak dapat dibatalkan.
         </p>

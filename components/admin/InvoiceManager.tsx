@@ -14,18 +14,42 @@ import type {
   Product,
   Vendor,
 } from "@/lib/types";
-import {
-  Card,
-  formatDate,
-  formatRupiah,
-  inputClass,
-  labelClass,
-  btnPrimary,
-  btnSecondary,
-} from "./ui";
+import { Card, formatRupiah } from "./ui";
 import { PlusIcon, TrashIcon } from "./icons";
 import ConfirmModal from "./ConfirmModal";
+import InvoicePreview, { type PreviewLine } from "./InvoicePreview";
 import type { BookingCatalogItem } from "./BookingItemsPanel";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type BookingRef = Pick<Booking, "id" | "customer_name" | "phone" | "event_date">;
 
@@ -130,6 +154,7 @@ export default function InvoiceManager({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmVoid, setConfirmVoid] = useState(false);
+  const [confirmIssue, setConfirmIssue] = useState(false);
 
   const isDraft = invoice.status === "draft";
   const isIssued = invoice.status === "issued";
@@ -149,6 +174,16 @@ export default function InvoiceManager({
       })),
     [lines],
   );
+
+  const draftPreviewLines: PreviewLine[] = parsedLines.map((line) => ({
+    description: line.description,
+    quantity: line.quantity || 0,
+    unit_price: line.unit_price || 0,
+    line_total: (line.quantity || 0) * (line.unit_price || 0),
+  }));
+
+  const selectedBank =
+    bankAccounts.find((account) => account.id === bankId) ?? null;
 
   const hasLineIssues = parsedLines.some(
     (l) =>
@@ -330,12 +365,7 @@ export default function InvoiceManager({
   }
 
   async function issue() {
-    if (
-      !confirm(
-        "Terbitkan invoice? Nomor akan ditetapkan dan SEMUA baris serta total menjadi permanen (tidak bisa diedit). Untuk koreksi setelah terbit, invoice harus dibatalkan dan diterbitkan ulang.",
-      )
-    )
-      return;
+    setConfirmIssue(false);
     // Persist the current edits first — issuing locks what's stored,
     // not what's still sitting in the form.
     const saved = await patchAction("save-lines", {
@@ -397,469 +427,526 @@ export default function InvoiceManager({
     invoice.invoice_type === "final"
       ? Math.max(Number(invoice.total) - bookingPaid, 0)
       : null;
-
   return (
     <div className="space-y-6">
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div
+          role="alert"
+          className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
           {error}
-        </p>
-      )}
-
-      {/* Document header — mirrors what the customer sees */}
-      <Card className="p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt={companyName ?? "Logo"}
-                className="h-10 w-10 rounded-lg border border-gray-200 object-contain"
-              />
-            ) : null}
-            <div>
-              <p className="text-sm font-semibold text-gray-900">
-                {invoice.company_name_snapshot ?? companyName ?? "—"}
-              </p>
-              <p className="text-xs text-gray-500">
-                {invoice.invoice_type === "dp" ? "Invoice DP" : "Invoice Final"}{" "}
-                · Untuk: {invoice.customer_name_snapshot ?? booking.customer_name}{" "}
-                · Acara{" "}
-                {formatDate(invoice.event_date_snapshot ?? booking.event_date)}
-              </p>
-            </div>
-          </div>
-          <div className="text-right text-xs text-gray-500">
-            {invoice.invoice_number && (
-              <p className="font-medium text-gray-900">
-                {invoice.invoice_number}
-              </p>
-            )}
-            {invoice.issue_date && <p>Terbit {formatDate(invoice.issue_date)}</p>}
-            {invoice.due_date && <p>Jatuh tempo {formatDate(invoice.due_date)}</p>}
-          </div>
         </div>
-      </Card>
-
-      {isDraft && (
-        <Card className="p-5">
-          <h2 className="mb-4 text-base font-semibold text-gray-900">
-            Baris Invoice
-          </h2>
-
-          <div className="mb-1 hidden flex-wrap items-center gap-2 px-1 text-xs text-gray-500 sm:flex">
-            <span className="min-w-40 flex-1">Deskripsi</span>
-            <span className="w-20">Jml</span>
-            <span className="w-36">Harga jual</span>
-            <span className="w-32">Harga pokok</span>
-            <span className="w-32 text-right">Subtotal</span>
-          </div>
-
-          <div className="space-y-2">
-            {lines.map((line, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Deskripsi"
-                  value={line.description}
-                  onChange={(e) => updateLine(i, "description", e.target.value)}
-                  className={inputClass + " min-w-40 flex-1"}
-                />
-                <input
-                  type="number"
-                  min={1}
-                  step={1}
-                  aria-label="Jumlah"
-                  value={line.quantity}
-                  onChange={(e) => updateLine(i, "quantity", e.target.value)}
-                  className={inputClass + " w-20"}
-                />
-                <input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  aria-label="Harga satuan"
-                  value={line.unit_price}
-                  onChange={(e) => updateLine(i, "unit_price", e.target.value)}
-                  className={inputClass + " w-36"}
-                />
-                <input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  aria-label={`Harga pokok baris ${i + 1} (internal)`}
-                  title="Biaya internal per unit — hanya untuk margin, tidak tercetak di invoice"
-                  placeholder="Internal"
-                  value={line.cost_snapshot}
-                  onChange={(e) => updateLine(i, "cost_snapshot", e.target.value)}
-                  className={inputClass + " w-32"}
-                />
-                <span className="w-32 text-right text-sm tabular-nums text-gray-700">
-                  {formatRupiah(
-                    (Number(line.quantity) || 0) * (Number(line.unit_price) || 0),
-                  )}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Hapus baris ${i + 1}`}
-                  onClick={() => removeLine(i)}
-                  disabled={busy}
-                  className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <TrashIcon className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-            {lines.length === 0 && (
-              <p className="py-4 text-center text-sm text-gray-400">
-                Belum ada baris — tambahkan minimal satu baris.
-              </p>
-            )}
-          </div>
-
-          <p className="mt-2 text-xs text-gray-500">
-            Harga pokok terisi otomatis dari katalog (biaya bahan / harga
-            vendor). Untuk baris yang diketik manual, isi biayanya agar margin
-            acara akurat — nilainya tidak pernah tampil di invoice pelanggan.
-          </p>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={addLine}
-              disabled={busy}
-              className={btnSecondary}
-            >
-              <PlusIcon className="h-4 w-4" />
-              Tambah Baris
-            </button>
-            <select
-              aria-label="Tambah dari katalog"
-              value={pickerId}
-              onChange={(e) => addFromPicker(e.target.value)}
-              disabled={busy}
-              className={inputClass + " w-72"}
-            >
-              <option value="">Tambah dari Katalog…</option>
-              {pickerGroups.map(([category, variants]) => (
-                <optgroup key={category} label={category}>
-                  {variants.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-              {pickerVendorGroups.map(([vendorName, products]) => (
-                <optgroup key={vendorName} label={vendorName}>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-
-          <div className="mt-5 grid gap-4 border-t border-gray-100 pt-5 sm:grid-cols-3">
-            <div>
-              <label htmlFor="due_date" className={labelClass}>
-                Jatuh Tempo
-              </label>
-              <input
-                id="due_date"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label htmlFor="bank_account" className={labelClass}>
-                Rekening Bank
-              </label>
-              <select
-                id="bank_account"
-                value={bankId}
-                onChange={(e) => setBankId(e.target.value)}
-                className={inputClass}
-              >
-                <option value="">— Pilih rekening —</option>
-                {bankAccounts.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.bank_name} • {b.account_number}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="notes" className={labelClass}>
-                Catatan
-              </label>
-              <textarea
-                id="notes"
-                rows={1}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-5">
-            <div className="text-sm text-gray-600">
-              Total:{" "}
-              <span className="text-base font-semibold text-gray-900">
-                {formatRupiah(subtotal)}
-              </span>
-              {remainingAfterThis != null && (
-                <span className="mt-0.5 block text-xs">
-                  Sudah diterima dari pelanggan (termasuk DP):{" "}
-                  {formatRupiah(bookingPaid)} · Sisa setelah invoice ini{" "}
-                  <span className="font-semibold text-gray-900">
-                    {formatRupiah(remainingAfterThis)}
-                  </span>
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                disabled={busy}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Hapus Draft
-              </button>
-              <button
-                type="button"
-                onClick={saveLines}
-                disabled={busy || hasLineIssues}
-                className={btnSecondary}
-              >
-                {busy ? "…" : "Simpan Draft"}
-              </button>
-              <button
-                type="button"
-                onClick={issue}
-                disabled={
-                  busy || hasLineIssues || lines.length === 0 || !bankId
-                }
-                title={
-                  lines.length === 0
-                    ? "Tambahkan minimal satu baris"
-                    : !bankId
-                      ? "Pilih rekening bank"
-                      : undefined
-                }
-                className={btnPrimary}
-              >
-                Terbitkan
-              </button>
-            </div>
-          </div>
-        </Card>
       )}
 
-      {!isDraft && (
-        <>
-          <Card className="overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
-                  <th className="px-4 py-2.5 font-medium">Deskripsi</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Qty</th>
-                  <th className="px-4 py-2.5 text-right font-medium">
-                    Harga
-                  </th>
-                  <th className="px-4 py-2.5 text-right font-medium">
-                    Jumlah
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-4 py-2.5 text-gray-900">
-                      {item.description}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-600">
-                      {item.quantity}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-600">
-                      {formatRupiah(Number(item.unit_price))}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-900">
-                      {formatRupiah(Number(item.line_total))}
-                    </td>
-                  </tr>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.75fr)]">
+        <div className="min-w-0 space-y-6">
+          {isDraft && (
+            <Card className="space-y-5 p-5">
+              <div>
+                <h2 className="text-base font-semibold tracking-tight text-foreground">
+                  Baris Invoice
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Harga pokok hanya untuk margin dan tidak pernah tampil di
+                  invoice pelanggan.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="hidden grid-cols-[minmax(0,1fr)_4.5rem_8rem_7rem_7rem_2rem] gap-2 px-1 text-xs text-muted-foreground sm:grid">
+                  <span>Deskripsi</span>
+                  <span>Jml</span>
+                  <span>Harga jual</span>
+                  <span>Harga pokok</span>
+                  <span className="text-right">Subtotal</span>
+                  <span />
+                </div>
+
+                {lines.map((line, i) => (
+                  <div
+                    key={i}
+                    className="space-y-2 rounded-lg border border-border p-3 sm:grid sm:grid-cols-[minmax(0,1fr)_4.5rem_8rem_7rem_7rem_2rem] sm:items-center sm:space-y-0 sm:rounded-none sm:border-0 sm:p-0"
+                  >
+                    <Field className="gap-1 sm:contents">
+                      <FieldLabel
+                        htmlFor={`line-description-${i}`}
+                        className="text-xs text-muted-foreground sm:hidden"
+                      >
+                        Deskripsi
+                      </FieldLabel>
+                      <Input
+                        id={`line-description-${i}`}
+                        type="text"
+                        placeholder="Deskripsi"
+                        value={line.description}
+                        onChange={(e) =>
+                          updateLine(i, "description", e.target.value)
+                        }
+                        className="min-w-0"
+                      />
+                    </Field>
+                    <Field className="gap-1 sm:contents">
+                      <FieldLabel
+                        htmlFor={`line-quantity-${i}`}
+                        className="text-xs text-muted-foreground sm:hidden"
+                      >
+                        Jumlah
+                      </FieldLabel>
+                      <Input
+                        id={`line-quantity-${i}`}
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={line.quantity}
+                        onChange={(e) =>
+                          updateLine(i, "quantity", e.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field className="gap-1 sm:contents">
+                      <FieldLabel
+                        htmlFor={`line-price-${i}`}
+                        className="text-xs text-muted-foreground sm:hidden"
+                      >
+                        Harga jual
+                      </FieldLabel>
+                      <Input
+                        id={`line-price-${i}`}
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={line.unit_price}
+                        onChange={(e) =>
+                          updateLine(i, "unit_price", e.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field className="gap-1 sm:contents">
+                      <FieldLabel
+                        htmlFor={`line-cost-${i}`}
+                        className="text-xs text-muted-foreground sm:hidden"
+                      >
+                        Harga pokok (internal)
+                      </FieldLabel>
+                      <Input
+                        id={`line-cost-${i}`}
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        title="Biaya internal per unit — hanya untuk margin, tidak tercetak di invoice"
+                        placeholder="Internal"
+                        value={line.cost_snapshot}
+                        onChange={(e) =>
+                          updateLine(i, "cost_snapshot", e.target.value)
+                        }
+                      />
+                    </Field>
+                    <div className="flex items-center justify-between gap-2 sm:contents">
+                      <span className="text-xs text-muted-foreground sm:hidden">
+                        Subtotal
+                      </span>
+                      <span className="text-right text-sm tabular-nums text-muted-foreground sm:text-foreground">
+                        {formatRupiah(
+                          (Number(line.quantity) || 0) *
+                            (Number(line.unit_price) || 0),
+                        )}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Hapus baris ${i + 1}`}
+                        onClick={() => removeLine(i)}
+                        disabled={busy}
+                        className="justify-self-end text-destructive hover:text-destructive"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-            <div className="space-y-1.5 border-t border-gray-200 bg-gray-50 px-4 py-3 text-sm">
-              <div className="flex justify-between text-gray-600">
-                <span>Subtotal</span>
-                <span className="tabular-nums">
-                  {formatRupiah(Number(invoice.subtotal))}
-                </span>
+                {lines.length === 0 && (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    Belum ada baris — tambahkan minimal satu baris.
+                  </p>
+                )}
               </div>
-              <div className="flex justify-between font-medium text-gray-900">
-                <span>Total</span>
-                <span className="tabular-nums">
-                  {formatRupiah(Number(invoice.total))}
-                </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addLine}
+                  disabled={busy}
+                >
+                  <PlusIcon className="h-4 w-4" />
+                  Tambah Baris
+                </Button>
+                <Select
+                  value={pickerId}
+                  onValueChange={addFromPicker}
+                  disabled={busy}
+                >
+                  <SelectTrigger
+                    className="w-full sm:w-72"
+                    aria-label="Tambah dari katalog"
+                  >
+                    <SelectValue placeholder="Tambah dari Katalog…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {pickerGroups.map(([category, variants]) => (
+                      <SelectGroup key={category}>
+                        <SelectLabel>{category}</SelectLabel>
+                        {variants.map((variant) => (
+                          <SelectItem key={variant.id} value={variant.id}>
+                            {variant.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                    {pickerVendorGroups.map(([vendorName, products]) => (
+                      <SelectGroup key={vendorName}>
+                        <SelectLabel>{vendorName}</SelectLabel>
+                        {products.map((product) => (
+                          <SelectItem key={product.id} value={product.id}>
+                            {product.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="flex justify-between text-gray-600">
-                <span>
-                  Dibayar
-                  {invoice.invoice_type === "final" && (
-                    <span className="block text-xs text-gray-400">
-                      termasuk DP yang sudah masuk
+
+              <FieldGroup className="grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
+                <Field>
+                  <FieldLabel htmlFor="due_date">Jatuh Tempo</FieldLabel>
+                  <Input
+                    id="due_date"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="bank_account">Rekening Bank</FieldLabel>
+                  <Select
+                    value={bankId || "none"}
+                    onValueChange={(value) =>
+                      setBankId(value === "none" ? "" : value)
+                    }
+                  >
+                    <SelectTrigger id="bank_account" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">— Pilih rekening —</SelectItem>
+                      {bankAccounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.bank_name} • {account.account_number}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="notes">Catatan</FieldLabel>
+                  <Textarea
+                    id="notes"
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </Field>
+              </FieldGroup>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+                <div className="text-sm text-muted-foreground">
+                  Total:{" "}
+                  <span className="text-base font-semibold text-foreground">
+                    {formatRupiah(subtotal)}
+                  </span>
+                  {remainingAfterThis != null && (
+                    <span className="mt-0.5 block text-xs">
+                      Sudah diterima dari pelanggan (termasuk DP):{" "}
+                      {formatRupiah(bookingPaid)} · Sisa setelah invoice ini{" "}
+                      <span className="font-semibold text-foreground">
+                        {formatRupiah(remainingAfterThis)}
+                      </span>
                     </span>
                   )}
-                </span>
-                <span className="tabular-nums">{formatRupiah(paid)}</span>
-              </div>
-              <div className="flex justify-between text-base font-semibold text-gray-900">
-                <span>Sisa Tagihan</span>
-                <span className="tabular-nums">{formatRupiah(balance)}</span>
-              </div>
-            </div>
-            {isIssued && (
-              <p className="border-t border-gray-200 px-4 py-3 text-xs text-gray-400">
-                Invoice terbit bersifat permanen — baris dan total tidak bisa
-                diedit. Koreksi: batalkan (void), lalu terbitkan ulang dari
-                halaman booking.
-              </p>
-            )}
-          </Card>
-
-          {isIssued && (
-            <Card className="p-5">
-              <h2 className="mb-4 text-base font-semibold text-gray-900">
-                Pembayaran &amp; Pengiriman
-              </h2>
-
-              {balance > 0 ? (
-                <div className="mb-4 flex flex-wrap items-end gap-2">
-                  <div>
-                    <label htmlFor="payment" className={labelClass}>
-                      Nominal Pembayaran
-                    </label>
-                    <input
-                      id="payment"
-                      type="number"
-                      min={0.01}
-                      max={balance}
-                      step={0.01}
-                      value={paymentAmount}
-                      onChange={(e) => setPaymentAmount(e.target.value)}
-                      className={inputClass + " w-48"}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="payment_date" className={labelClass}>
-                      Tanggal
-                    </label>
-                    <input
-                      id="payment_date"
-                      type="date"
-                      value={paymentDate}
-                      onChange={(e) => setPaymentDate(e.target.value)}
-                      className={inputClass + " w-40"}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={recordPayment}
-                    disabled={
-                      busy ||
-                      !(Number(paymentAmount) > 0) ||
-                      Number(paymentAmount) > balance
-                    }
-                    className={btnPrimary}
-                  >
-                    Catat Pembayaran
-                  </button>
                 </div>
-              ) : (
-                <p className="mb-4 text-sm text-green-600">
-                  Invoice sudah lunas.
-                </p>
-              )}
-              <p className="mb-4 -mt-2 text-xs text-gray-400">
-                Pembayaran tercatat sebagai transaksi masuk di Buku Kas —
-                dibayar dan sisa dihitung dari sana.
-              </p>
-
-              <div className="mb-1 flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={publicLink}
-                  onFocus={(e) => e.target.select()}
-                  className={inputClass + " min-w-60 flex-1 bg-gray-50"}
-                />
-                <button type="button" onClick={copyLink} className={btnSecondary}>
-                  {copied ? "Tersalin" : "Copy"}
-                </button>
-                <a
-                  href={buildWhatsAppLink(
-                    normalizePhoneToWa(booking.phone),
-                    `Halo ${booking.customer_name}, berikut invoice acara Anda: ${publicLink}`,
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={btnPrimary}
-                >
-                  Kirim via WhatsApp
-                </a>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setConfirmDelete(true)}
+                    disabled={busy}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    Hapus Draft
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={saveLines}
+                    disabled={busy || hasLineIssues}
+                  >
+                    {busy ? "…" : "Simpan Draft"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setConfirmIssue(true)}
+                    disabled={
+                      busy || hasLineIssues || lines.length === 0 || !bankId
+                    }
+                    title={
+                      lines.length === 0
+                        ? "Tambahkan minimal satu baris"
+                        : !bankId
+                          ? "Pilih rekening bank"
+                          : undefined
+                    }
+                  >
+                    Terbitkan
+                  </Button>
+                </div>
               </div>
+            </Card>
+          )}
 
-              <button
-                type="button"
-                onClick={() => setConfirmVoid(true)}
-                disabled={busy || paid > 0}
-                title={
-                  paid > 0
-                    ? "Balikkan pembayaran di Buku Kas terlebih dahulu — invoice yang sudah menerima uang tidak bisa dibatalkan"
-                    : undefined
-                }
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <TrashIcon className="h-3.5 w-3.5" />
-                Batalkan Invoice
-              </button>
-              {paid > 0 && (
-                <p className="mt-1 text-xs text-gray-400">
-                  Invoice sudah menerima pembayaran. Balikkan pembayarannya di
-                  Buku Kas dulu bila perlu dibatalkan.
-                </p>
+          {!isDraft && (
+            <>
+              <Card className="overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="h-10 px-3 text-xs uppercase tracking-wide text-muted-foreground sm:px-4">
+                        Deskripsi
+                      </TableHead>
+                      <TableHead className="h-10 px-3 text-right text-xs uppercase tracking-wide text-muted-foreground sm:px-4">
+                        Qty
+                      </TableHead>
+                      <TableHead className="hidden h-10 px-3 text-right text-xs uppercase tracking-wide text-muted-foreground sm:table-cell sm:px-4">
+                        Harga
+                      </TableHead>
+                      <TableHead className="h-10 px-3 text-right text-xs uppercase tracking-wide text-muted-foreground sm:px-4">
+                        Jumlah
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="px-3 py-2.5 whitespace-normal text-foreground sm:px-4">
+                          {item.description}
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:px-4">
+                          {item.quantity}
+                        </TableCell>
+                        <TableCell className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell sm:px-4">
+                          {formatRupiah(Number(item.unit_price))}
+                        </TableCell>
+                        <TableCell className="px-3 py-2.5 text-right tabular-nums text-foreground sm:px-4">
+                          {formatRupiah(Number(item.line_total))}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <div className="space-y-1.5 border-t border-border bg-muted/40 px-4 py-3 text-sm">
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span className="tabular-nums">
+                      {formatRupiah(Number(invoice.subtotal))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between font-medium text-foreground">
+                    <span>Total</span>
+                    <span className="tabular-nums">
+                      {formatRupiah(Number(invoice.total))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>
+                      Dibayar
+                      {invoice.invoice_type === "final" && (
+                        <span className="block text-xs">
+                          termasuk DP yang sudah masuk
+                        </span>
+                      )}
+                    </span>
+                    <span className="tabular-nums">{formatRupiah(paid)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-semibold text-foreground">
+                    <span>Sisa Tagihan</span>
+                    <span className="tabular-nums">
+                      {formatRupiah(balance)}
+                    </span>
+                  </div>
+                </div>
+                {isIssued && (
+                  <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                    Invoice terbit bersifat permanen — baris dan total tidak
+                    bisa diedit. Koreksi: batalkan (void), lalu terbitkan ulang
+                    dari halaman booking.
+                  </p>
+                )}
+              </Card>
+
+              {isIssued && (
+                <Card className="space-y-5 p-5">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground">
+                    Pembayaran &amp; Pengiriman
+                  </h2>
+
+                  {balance > 0 ? (
+                    <FieldGroup className="grid gap-4 sm:grid-cols-[12rem_10rem_auto] sm:items-end">
+                      <Field>
+                        <div className="flex items-end justify-between gap-2">
+                          <FieldLabel htmlFor="payment">
+                            Nominal Pembayaran
+                          </FieldLabel>
+                          <button
+                            type="button"
+                            onClick={() => setPaymentAmount(String(balance))}
+                            className="text-xs font-medium text-foreground underline underline-offset-2 hover:no-underline"
+                          >
+                            Bayar lunas
+                          </button>
+                        </div>
+                        <Input
+                          id="payment"
+                          type="number"
+                          min={0.01}
+                          max={balance}
+                          step={0.01}
+                          value={paymentAmount}
+                          onChange={(e) => setPaymentAmount(e.target.value)}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="payment_date">Tanggal</FieldLabel>
+                        <Input
+                          id="payment_date"
+                          type="date"
+                          value={paymentDate}
+                          onChange={(e) => setPaymentDate(e.target.value)}
+                        />
+                      </Field>
+                      <Button
+                        type="button"
+                        onClick={recordPayment}
+                        disabled={
+                          busy ||
+                          !(Number(paymentAmount) > 0) ||
+                          Number(paymentAmount) > balance
+                        }
+                      >
+                        Catat Pembayaran
+                      </Button>
+                    </FieldGroup>
+                  ) : (
+                    <p className="text-sm text-success">
+                      Invoice sudah lunas.
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Pembayaran tercatat sebagai transaksi masuk di Buku Kas —
+                    dibayar dan sisa dihitung dari sana.
+                  </p>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input
+                      type="text"
+                      readOnly
+                      value={publicLink}
+                      onFocus={(e) => e.target.select()}
+                      aria-label="Tautan invoice publik"
+                      className="flex-1 bg-muted/50"
+                    />
+                    <Button type="button" variant="outline" onClick={copyLink}>
+                      {copied ? "Tersalin" : "Copy"}
+                    </Button>
+                    <Button asChild>
+                      <a
+                        href={buildWhatsAppLink(
+                          normalizePhoneToWa(booking.phone),
+                          `Halo ${booking.customer_name}, berikut invoice acara Anda: ${publicLink}`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Kirim via WhatsApp
+                      </a>
+                    </Button>
+                  </div>
+
+                  <div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setConfirmVoid(true)}
+                      disabled={busy || paid > 0}
+                      title={
+                        paid > 0
+                          ? "Balikkan pembayaran di Buku Kas terlebih dahulu — invoice yang sudah menerima uang tidak bisa dibatalkan"
+                          : undefined
+                      }
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <TrashIcon className="h-3.5 w-3.5" />
+                      Batalkan Invoice
+                    </Button>
+                    {paid > 0 && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Invoice sudah menerima pembayaran. Balikkan
+                        pembayarannya di Buku Kas dulu bila perlu dibatalkan.
+                      </p>
+                    )}
+                  </div>
+                </Card>
               )}
-            </Card>
-          )}
 
-          {isVoid && (
-            <Card className="p-5">
-              <p className="text-sm text-gray-600">
-                Invoice ini dibatalkan. Tautan lama pelanggan menampilkan
-                pemberitahuan pengganti. Terbitkan invoice pengganti dari
-                halaman booking — pembayaran yang salah bisa dibalikkan di
-                Buku Kas.
-              </p>
-              <button
-                type="button"
-                onClick={() => router.push(`/admin/bookings/${booking.id}`)}
-                className={btnSecondary + " mt-3"}
-              >
-                Ke Halaman Booking
-              </button>
-            </Card>
+              {isVoid && (
+                <Card className="p-5">
+                  <p className="text-sm text-muted-foreground">
+                    Invoice ini dibatalkan. Tautan lama pelanggan menampilkan
+                    pemberitahuan pengganti. Terbitkan invoice pengganti dari
+                    halaman booking — pembayaran yang salah bisa dibalikkan di
+                    Buku Kas.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      router.push(`/admin/bookings/${booking.id}`)
+                    }
+                    className="mt-3"
+                  >
+                    Ke Halaman Booking
+                  </Button>
+                </Card>
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+
+        <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
+          <InvoicePreview
+            invoice={invoice}
+            booking={booking}
+            items={items}
+            draftLines={isDraft ? draftPreviewLines : undefined}
+            dueDate={dueDate || null}
+            bankAccount={selectedBank}
+            notes={notes || null}
+            paid={paid}
+            companyName={companyName}
+            logoUrl={logoUrl}
+          />
+        </div>
+      </div>
 
       <ConfirmModal
         open={confirmDelete}
@@ -879,11 +966,28 @@ export default function InvoiceManager({
         onConfirm={voidInvoice}
         onClose={() => setConfirmVoid(false)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Invoice pengganti diterbitkan dari halaman booking setelah ini. Nomor
           invoice tidak dipakai ulang.
         </p>
       </ConfirmModal>
+
+      <AlertDialog open={confirmIssue} onOpenChange={setConfirmIssue}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Terbitkan invoice?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Nomor akan ditetapkan dan SEMUA baris serta total menjadi permanen
+              (tidak bisa diedit). Untuk koreksi setelah terbit, invoice harus
+              dibatalkan dan diterbitkan ulang.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={issue}>Terbitkan</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

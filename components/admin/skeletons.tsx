@@ -31,8 +31,9 @@ export function StatsGridSkeleton() {
       {Array.from({ length: 4 }).map((_, i) => (
         <Card key={i} className="p-5">
           <Skeleton className="h-9 w-9 rounded-lg" />
-          <Skeleton className="mt-4 h-7 w-12" />
+          <Skeleton className="mt-4 h-8 w-14" />
           <Skeleton className="mt-2 h-4 w-24" />
+          <Skeleton className="mt-1 h-3 w-20" />
         </Card>
       ))}
     </div>
@@ -42,14 +43,15 @@ export function StatsGridSkeleton() {
 export function UpcomingBookingsSkeleton() {
   return (
     <Card>
-      <div aria-busy="true" className="space-y-4 p-4">
+      <div aria-busy="true">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4">
+          <div key={i} className="flex items-center gap-4 border-b border-border p-4 last:border-0">
             <Skeleton className="h-11 w-11 shrink-0 rounded-lg" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-4 w-3/5" />
               <Skeleton className="h-3 w-2/5" />
             </div>
+            <Skeleton className="hidden h-5 w-16 rounded-full sm:block" />
           </div>
         ))}
       </div>
@@ -68,7 +70,7 @@ export function VariantsPanelSkeleton() {
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="space-y-3 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+              className="space-y-3 border-b border-border pb-4 last:border-0 last:pb-0"
             >
               <div className="flex items-center gap-2">
                 <Skeleton className="h-5 w-32" />
@@ -91,9 +93,12 @@ export function VariantsPanelSkeleton() {
 export function DashboardSectionSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <Card aria-busy="true">
-      <div className="space-y-4 p-4">
+      <div>
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3">
+          <div
+            key={i}
+            className="flex items-center gap-3 border-b border-border p-4 last:border-0"
+          >
             <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-4 w-1/2" />
@@ -134,9 +139,12 @@ export function BookingPanelsSkeleton() {
 export function ProductTableRowsSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <Card aria-busy="true" className="overflow-hidden">
-      <div className="space-y-4 p-4">
+      <div>
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3">
+          <div
+            key={i}
+            className="flex items-center gap-3 border-b border-border p-4 last:border-0"
+          >
             <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1 space-y-1.5">
               <Skeleton className="h-4 w-1/3" />
@@ -161,7 +169,7 @@ export function ProductCardsSkeleton({ count = 6 }: { count?: number }) {
         <div
           key={i}
           aria-hidden="true"
-          className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+          className="flex flex-col rounded-xl border border-border bg-background p-4 shadow-xs"
         >
           <div className="flex items-center gap-3">
             <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
@@ -171,7 +179,7 @@ export function ProductCardsSkeleton({ count = 6 }: { count?: number }) {
           <Skeleton className="mt-2 h-3 w-4/5" />
           <Skeleton className="mt-2 h-5 w-20 rounded-full" />
           <Skeleton className="mt-3 h-5 w-28" />
-          <div className="mt-3 flex gap-2 border-t border-gray-100 pt-3 md:justify-end">
+          <div className="mt-3 flex gap-2 border-t border-border pt-3 md:justify-end">
             <Skeleton className="h-11 flex-1 rounded-lg md:h-9 md:w-24" />
             <Skeleton className="h-11 flex-1 rounded-lg md:h-9 md:w-24" />
           </div>

@@ -41,8 +41,8 @@ export default async function EditItemPage(props: {
           />
           <BackLink href={`/admin/items/${item.id}`} />
         </div>
-        <h1 className="mt-4 text-2xl font-semibold text-gray-900">Ubah Item</h1>
-        <p className="mt-1 text-sm text-gray-500">{item.name}</p>
+        <h1 className="mt-4 text-2xl font-semibold text-foreground">Ubah Item</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{item.name}</p>
       </div>
 
       <ItemForm item={item} itemCategories={itemCategories} />

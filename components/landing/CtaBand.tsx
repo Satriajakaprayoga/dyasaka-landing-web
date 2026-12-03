@@ -5,7 +5,7 @@ export function CtaBand() {
   const waLink = buildGeneralWhatsAppLink();
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
-      <div className="rounded-[2rem] bg-gradient-to-r from-pink-600 to-rose-500 px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+      <div className="rounded-4xl bg-linear-to-r from-pink-600 to-rose-500 px-6 py-12 text-center text-white sm:px-12 sm:py-16">
         <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           Siap dekorasi momen spesial Anda?
         </h2>

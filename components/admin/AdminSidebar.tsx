@@ -1,45 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useMediaQuery } from "@/components/useMediaQuery";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import BottomNav from "./BottomNav";
 import {
-  CalendarIcon,
-  CartIcon,
-  ChartIcon,
-  ClipboardIcon,
-  DashboardIcon,
-  ExternalLinkIcon,
-  LayersIcon,
-  LogOutIcon,
-  PackageIcon,
-  SettingsIcon,
-  TruckIcon,
-  UserIcon,
-  UsersIcon,
-  WalletIcon,
-  XIcon,
-} from "./icons";
-
-const navItems = [
-  { href: "/admin", label: "Dashboard", icon: DashboardIcon },
-  { href: "/admin/products", label: "Produk", icon: PackageIcon },
-  { href: "/admin/items", label: "Inventori", icon: LayersIcon },
-  { href: "/admin/vendors", label: "Vendor", icon: UsersIcon },
-  { href: "/admin/suppliers", label: "Supplier", icon: TruckIcon },
-  { href: "/admin/bookings", label: "Booking", icon: CalendarIcon },
-  { href: "/admin/projects", label: "Project", icon: ClipboardIcon },
-  { href: "/admin/ledger", label: "Kas", icon: WalletIcon },
-  { href: "/admin/report", label: "Laporan", icon: ChartIcon },
-  { href: "/admin/plans", label: "Rencana", icon: ClipboardIcon },
-  { href: "/admin/orders", label: "Pembelian", icon: CartIcon },
-  { href: "/admin/staff", label: "Staff", icon: UserIcon },
-  { href: "/admin/social-media-types", label: "Tipe Sosial Media", icon: ExternalLinkIcon },
-  { href: "/admin/settings", label: "Pengaturan", icon: SettingsIcon },
-];
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { adminNavGroups } from "./admin-nav";
+import { ExternalLinkIcon, LogOutIcon } from "./icons";
 
 type Props = { logoUrl: string | null };
 
@@ -68,148 +47,103 @@ function BrandMark({
 export default function AdminSidebar({ logoUrl }: Props) {
   const pathname = usePathname();
   const router = useRouter();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  // The drawer is only hidden from assistive tech on small screens. On
-  // desktop the same <aside> is the persistent sidebar, so marking it
-  // aria-hidden (the old behaviour) removed the whole admin nav from the
-  // accessibility tree even while it was visible.
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const drawerHidden = !isDesktop && !drawerOpen;
+  const { isMobile, setOpenMobile } = useSidebar();
 
   function isActive(href: string) {
     return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
   }
 
-  // Close the drawer whenever the route changes.
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
-
-  // Lock body scroll while the drawer is open (mobile only).
-  useEffect(() => {
-    if (drawerOpen) {
-      document.body.style.overflow = "hidden";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [drawerOpen]);
+  function closeMobile() {
+    if (isMobile) setOpenMobile(false);
+  }
 
   async function handleLogout() {
+    closeMobile();
     await supabase.auth.signOut();
     router.push("/admin/login");
     router.refresh();
   }
 
   return (
-    <>
-      {/* Sidebar — static on desktop, slide-in drawer on mobile/tablet */}
-      <aside
-        aria-hidden={drawerHidden || undefined}
-        inert={drawerHidden || undefined}
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-gray-900 transition-transform duration-200 lg:translate-x-0 ${
-          drawerOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center gap-3 border-b border-white/10 px-6 py-5">
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="border-b border-sidebar-border p-2">
+        <Link
+          href="/admin"
+          onClick={closeMobile}
+          className="flex items-center gap-2 rounded-md p-1.5 transition hover:bg-sidebar-accent"
+        >
           <BrandMark
             logoUrl={logoUrl}
-            imgClass="h-9 w-9 rounded-lg bg-white object-contain p-1"
-            fallbackClass="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-lg"
+            imgClass="h-8 w-8 shrink-0 rounded-lg bg-background object-contain p-1"
+            fallbackClass="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-base"
           />
-          <div className="flex-1">
-            <p className="text-sm font-semibold leading-tight text-white">
+          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+            <p className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">
               Dyasaka
             </p>
-            <p className="text-xs text-gray-400">Panel Admin</p>
+            <p className="truncate text-xs text-muted-foreground">
+              Panel Admin
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Tutup menu"
-            className="rounded-lg p-1 text-gray-400 transition hover:bg-white/10 hover:text-white lg:hidden"
-          >
-            <XIcon className="h-5 w-5" />
-          </button>
-        </div>
+        </Link>
+      </SidebarHeader>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setDrawerOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                isActive(item.href)
-                  ? "bg-gray-800 text-white"
-                  : "text-gray-400 hover:bg-gray-800/60 hover:text-white"
-              }`}
+      <SidebarContent className="gap-0 py-1">
+        {adminNavGroups.map((group) => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={item.label}
+                        onClick={closeMobile}
+                      >
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          <item.icon className="h-4 w-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-sidebar-border">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Lihat Situs">
+              <Link href="/" onClick={closeMobile}>
+                <ExternalLinkIcon className="h-4 w-4 shrink-0" />
+                <span>Lihat Situs</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              type="button"
+              tooltip="Keluar"
+              onClick={handleLogout}
             >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="space-y-1 border-t border-white/10 px-3 py-4">
-          <Link
-            href="/"
-            onClick={() => setDrawerOpen(false)}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-400 transition hover:bg-gray-800/60 hover:text-white"
-          >
-            <ExternalLinkIcon className="h-4 w-4 shrink-0" />
-            Lihat Situs
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-400 transition hover:bg-gray-800/60 hover:text-white"
-          >
-            <LogOutIcon className="h-4 w-4 shrink-0" />
-            Keluar
-          </button>
-        </div>
-      </aside>
-
-      {/* Mobile top bar (brand + logout; navigation lives in BottomNav) */}
-      <header className="sticky top-0 z-40 bg-gray-900 lg:hidden">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <BrandMark
-              logoUrl={logoUrl}
-              imgClass="h-7 w-7 rounded bg-white object-contain p-0.5"
-              fallbackClass="text-lg"
-            />
-            <span className="text-sm font-semibold text-white">
-              Dyasaka Admin
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Keluar"
-            className="p-1 text-gray-400 transition hover:text-white"
-          >
-            <LogOutIcon className="h-5 w-5" />
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile/tablet bottom navigation */}
-      <BottomNav
-        onOpenOther={() => setDrawerOpen(true)}
-        otherActive={drawerOpen}
-      />
-
-      {/* Drawer backdrop */}
-      {drawerOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => setDrawerOpen(false)}
-          className="fixed inset-0 z-40 bg-gray-900/50 backdrop-blur-[2px] lg:hidden"
-        />
-      )}
-    </>
+              <LogOutIcon className="h-4 w-4 shrink-0" />
+              <span>Keluar</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
   );
 }

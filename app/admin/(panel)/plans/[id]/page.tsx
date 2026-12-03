@@ -25,11 +25,12 @@ import {
   btnSecondary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/admin/ui";
 import { PlusIcon, TrashIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type LineRow = PurchasePlanLine & {
   supplier: { name: string } | null;
@@ -445,29 +446,28 @@ export default function PlanDetailPage() {
           <Card className="p-4">
             <form onSubmit={handleEditPlan} className="space-y-3">
               <div>
-                <label htmlFor="edit-title" className={labelClass}>
+                <Label htmlFor="edit-title" className="mb-1.5">
                   Judul
-                </label>
-                <input
+                </Label>
+                <Input
                   id="edit-title"
                   name="title"
                   type="text"
                   required
                   defaultValue={plan.title}
-                  className={inputClass}
                   autoFocus
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="edit-type" className={labelClass}>
+                  <Label htmlFor="edit-type" className="mb-1.5">
                     Jenis
-                  </label>
+                  </Label>
                   <select
                     id="edit-type"
                     name="plan_type"
                     defaultValue={plan.plan_type}
-                    className={inputClass}
+                    className={selectClass}
                   >
                     {planTypes.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -477,49 +477,46 @@ export default function PlanDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="edit-budget" className={labelClass}>
+                  <Label htmlFor="edit-budget" className="mb-1.5">
                     Anggaran
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="edit-budget"
                     name="budget_estimate"
                     type="number"
                     min="0"
                     step="1000"
                     defaultValue={plan.budget_estimate ?? ""}
-                    className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="edit-target" className={labelClass}>
+                  <Label htmlFor="edit-target" className="mb-1.5">
                     Target
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="edit-target"
                     name="target_date"
                     type="date"
                     defaultValue={plan.target_date ?? ""}
-                    className={inputClass}
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="edit-reason" className={labelClass}>
+                <Label htmlFor="edit-reason" className="mb-1.5">
                   Alasan
-                </label>
-                <input
+                </Label>
+                <Input
                   id="edit-reason"
                   name="reason"
                   type="text"
                   defaultValue={plan.reason ?? ""}
-                  className={inputClass}
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingPlan(false)}
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted"
                 >
                   Batal
                 </button>
@@ -533,13 +530,13 @@ export default function PlanDetailPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-semibold text-gray-900">
+                <h1 className="text-2xl font-semibold text-foreground">
                   {plan.title}
                 </h1>
                 <PlanTypeBadge type={plan.plan_type} />
                 <PlanStatusBadge status={plan.status} />
               </div>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {[
                   plan.booking
                     ? `Booking ${plan.booking.customer_name} · ${formatDate(plan.booking.event_date)}`
@@ -585,7 +582,7 @@ export default function PlanDetailPage() {
 
       {error && (
         <Card className="mb-4 p-4">
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         </Card>
@@ -593,26 +590,26 @@ export default function PlanDetailPage() {
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Estimasi
           </p>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
+          <p className="mt-1 text-lg font-semibold text-foreground">
             {formatRupiah(estimatedTotal)}
           </p>
           {plan.budget_estimate != null && (
-            <p className="mt-0.5 text-xs text-gray-400">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Anggaran {formatRupiah(Number(plan.budget_estimate))}
             </p>
           )}
         </Card>
         <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Realisasi
           </p>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
+          <p className="mt-1 text-lg font-semibold text-foreground">
             {formatRupiah(actualTotal)}
           </p>
-          <p className="mt-0.5 text-xs text-gray-400">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {[
               `${ledger.filter((t) => t.direction === "out").length} pengeluaran kas`,
               poCostTotal > 0
@@ -624,42 +621,41 @@ export default function PlanDetailPage() {
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Selisih
           </p>
           <p
             className={`mt-1 text-lg font-semibold ${
-              estimatedTotal - actualTotal >= 0 ? "text-green-600" : "text-red-600"
+              estimatedTotal - actualTotal >= 0 ? "text-emerald-600" : "text-destructive"
             }`}
           >
             {formatRupiah(estimatedTotal - actualTotal)}
           </p>
-          <p className="mt-0.5 text-xs text-gray-400">Estimasi − realisasi</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Estimasi − realisasi</p>
         </Card>
       </div>
 
       <Card className="mb-4 p-4">
         <form onSubmit={handleAddLine} className="space-y-3">
-          <p className="text-sm font-semibold text-gray-900">Tambah Baris</p>
+          <p className="text-sm font-semibold text-foreground">Tambah Baris</p>
           <div className="grid gap-3 sm:grid-cols-[1fr_90px_140px]">
             <div>
-              <label htmlFor="line-desc" className={labelClass}>
+              <Label htmlFor="line-desc" className="mb-1.5">
                 Deskripsi
-              </label>
-              <input
+              </Label>
+              <Input
                 id="line-desc"
                 name="description"
                 type="text"
                 required
                 placeholder="mis. Kain satin 3 meter"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="line-qty" className={labelClass}>
+              <Label htmlFor="line-qty" className="mb-1.5">
                 Jumlah
-              </label>
-              <input
+              </Label>
+              <Input
                 id="line-qty"
                 name="quantity"
                 type="number"
@@ -667,21 +663,19 @@ export default function PlanDetailPage() {
                 step="1"
                 defaultValue={1}
                 required
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="line-cost" className={labelClass}>
+              <Label htmlFor="line-cost" className="mb-1.5">
                 Est. biaya / unit
-              </label>
-              <input
+              </Label>
+              <Input
                 id="line-cost"
                 name="estimated_unit_cost"
                 type="number"
                 min="0"
                 step="1000"
                 placeholder="Rp"
-                className={inputClass}
               />
             </div>
           </div>
@@ -693,13 +687,13 @@ export default function PlanDetailPage() {
             }`}
           >
             <div>
-              <label htmlFor="line-supplier" className={labelClass}>
+              <Label htmlFor="line-supplier" className="mb-1.5">
                 Supplier
-              </label>
+              </Label>
               <select
                 id="line-supplier"
                 name="supplier_id"
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="">—</option>
                 {suppliers.map((s) => (
@@ -710,13 +704,13 @@ export default function PlanDetailPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="line-variant" className={labelClass}>
+              <Label htmlFor="line-variant" className="mb-1.5">
                 Item katalog (opsional)
-              </label>
+              </Label>
               <select
                 id="line-variant"
                 name="item_variant_id"
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="">—</option>
                 {variants.map((v) => (
@@ -728,13 +722,13 @@ export default function PlanDetailPage() {
             </div>
             {plan.plan_type === "upgrade" && (
               <div>
-                <label htmlFor="line-replaces" className={labelClass}>
+                <Label htmlFor="line-replaces" className="mb-1.5">
                   Menggantikan
-                </label>
+                </Label>
                 <select
                   id="line-replaces"
                   name="replaces_item_variant_id"
-                  className={inputClass}
+                  className={selectClass}
                 >
                   <option value="">—</option>
                   {variants.map((v) => (
@@ -747,17 +741,16 @@ export default function PlanDetailPage() {
             )}
             {plan.plan_type === "upgrade" && (
               <div>
-                <label htmlFor="line-replaces-qty" className={labelClass}>
+                <Label htmlFor="line-replaces-qty" className="mb-1.5">
                   Jumlah lama
-                </label>
-                <input
+                </Label>
+                <Input
                   id="line-replaces-qty"
                   name="replaces_quantity"
                   type="number"
                   min="1"
                   step="1"
                   placeholder="= jumlah"
-                  className={inputClass}
                 />
               </div>
             )}
@@ -778,7 +771,7 @@ export default function PlanDetailPage() {
             subtitle="Tambahkan barang atau pekerjaan yang direncanakan."
           />
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-border">
             {lines.map((l) => {
               const actual = ledgerByLine.get(l.id);
               return (
@@ -786,30 +779,27 @@ export default function PlanDetailPage() {
                   {editingLineId === l.id ? (
                     <form onSubmit={handleUpdateLine} className="space-y-3">
                       <div className="grid gap-3 sm:grid-cols-[1fr_90px_140px]">
-                        <input
+                        <Input
                           name="description"
                           type="text"
                           required
                           defaultValue={l.description}
-                          className={inputClass}
                           autoFocus
                         />
-                        <input
+                        <Input
                           name="quantity"
                           type="number"
                           min="1"
                           step="1"
                           defaultValue={l.quantity}
                           required
-                          className={inputClass}
                         />
-                        <input
+                        <Input
                           name="estimated_unit_cost"
                           type="number"
                           min="0"
                           step="1000"
                           defaultValue={l.estimated_unit_cost ?? ""}
-                          className={inputClass}
                         />
                       </div>
                       <div
@@ -824,7 +814,7 @@ export default function PlanDetailPage() {
                         <select
                           name="supplier_id"
                           defaultValue={l.supplier_id ?? ""}
-                          className={inputClass}
+                          className={selectClass}
                         >
                           <option value="">Tanpa supplier</option>
                           {suppliers.map((s) => (
@@ -836,7 +826,7 @@ export default function PlanDetailPage() {
                         <select
                           name="item_variant_id"
                           defaultValue={l.item_variant_id ?? ""}
-                          className={inputClass}
+                          className={selectClass}
                         >
                           <option value="">Tanpa item katalog</option>
                           {variants.map((v) => (
@@ -849,7 +839,7 @@ export default function PlanDetailPage() {
                           <select
                             name="replaces_item_variant_id"
                             defaultValue={l.replaces_item_variant_id ?? ""}
-                            className={inputClass}
+                            className={selectClass}
                           >
                             <option value="">Menggantikan: —</option>
                             {variants.map((v) => (
@@ -860,23 +850,21 @@ export default function PlanDetailPage() {
                           </select>
                         )}
                         {plan.plan_type === "upgrade" && (
-                          <input
+                          <Input
                             name="replaces_quantity"
                             type="number"
                             min="1"
                             step="1"
                             defaultValue={l.replaces_quantity ?? l.quantity}
-                            className={inputClass}
                             aria-label="Jumlah barang lama"
                           />
                         )}
                         {plan.plan_type === "rnd" && (
-                          <input
+                          <Input
                             name="outcome_note"
                             type="text"
                             placeholder="Catatan hasil"
                             defaultValue={l.outcome_note ?? ""}
-                            className={inputClass}
                           />
                         )}
                       </div>
@@ -884,14 +872,14 @@ export default function PlanDetailPage() {
                         <button
                           type="button"
                           onClick={() => setEditingLineId(null)}
-                          className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+                          className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted"
                         >
                           Batal
                         </button>
                         <button
                           type="submit"
                           disabled={busy}
-                          className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
+                          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
                         >
                           {busy ? "…" : "Simpan"}
                         </button>
@@ -902,7 +890,7 @@ export default function PlanDetailPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-medium text-gray-900">
+                            <p className="truncate text-sm font-medium text-foreground">
                               {l.description}
                             </p>
                             {lineStatusBadge[lineStatus(l)]}
@@ -915,7 +903,7 @@ export default function PlanDetailPage() {
                               </Badge>
                             )}
                           </div>
-                          <p className="truncate text-xs text-gray-400">
+                          <p className="truncate text-xs text-muted-foreground">
                             {[
                               `${l.quantity} × ${
                                 l.estimated_unit_cost != null
@@ -951,7 +939,7 @@ export default function PlanDetailPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => patchLine(l.id, { done_at: null })}
-                                className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
+                                className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted"
                               >
                                 Batal Selesai
                               </button>
@@ -962,7 +950,7 @@ export default function PlanDetailPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => requestDone(l)}
-                                className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-green-600 transition hover:bg-green-50"
+                                className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-emerald-600 transition hover:bg-green-50"
                               >
                                 {plan.plan_type === "create" ||
                                 plan.plan_type === "upgrade"
@@ -975,7 +963,7 @@ export default function PlanDetailPage() {
                             type="button"
                             onClick={() => setEditingLineId(l.id)}
                             disabled={busy || l.stock_applied_at != null}
-                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-40"
+                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted disabled:opacity-40"
                           >
                             Ubah
                           </button>
@@ -983,7 +971,7 @@ export default function PlanDetailPage() {
                             type="button"
                             onClick={() => setConfirmLine(l)}
                             disabled={busy || l.stock_applied_at != null}
-                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-40"
+                            className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
                           </button>
@@ -991,7 +979,7 @@ export default function PlanDetailPage() {
                       </div>
                       {plan.plan_type === "rnd" && (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span className="text-xs text-gray-400">Hasil:</span>
+                          <span className="text-xs text-muted-foreground">Hasil:</span>
                           {(
                             ["testing", "adopted", "rejected"] as PlanLineOutcome[]
                           ).map((o) => (
@@ -1002,8 +990,8 @@ export default function PlanDetailPage() {
                               onClick={() => patchLine(l.id, { outcome: o })}
                               className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset transition ${
                                 l.outcome === o
-                                  ? "bg-gray-900 text-white ring-gray-900"
-                                  : "bg-white text-gray-500 ring-gray-300 hover:bg-gray-50"
+                                  ? "bg-primary text-white ring-ring"
+                                  : "bg-background text-muted-foreground ring-border hover:bg-muted/40"
                               }`}
                             >
                               {outcomeLabels[o]}
@@ -1028,7 +1016,7 @@ export default function PlanDetailPage() {
         onConfirm={performDeleteLine}
         onClose={() => setConfirmLine(null)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Baris rencana akan dihapus. Tindakan ini tidak dapat dibatalkan.
         </p>
       </ConfirmModal>
@@ -1050,7 +1038,7 @@ export default function PlanDetailPage() {
         }}
         onClose={() => setConfirmDoneLine(null)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           {confirmDoneLine ? doneDescription(confirmDoneLine) : ""}
         </p>
       </ConfirmModal>
@@ -1068,7 +1056,7 @@ export default function PlanDetailPage() {
         }}
         onClose={() => setConfirmCancel(false)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Rencana yang dibatalkan tidak lagi bisa dijalankan. Tindakan ini tidak
           dapat dibatalkan.
         </p>

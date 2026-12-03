@@ -5,11 +5,10 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { compressImage } from "@/lib/compress-image";
 import type { CompanyProfile } from "@/lib/types";
-import {
-  btnPrimary,
-  inputClass,
-  labelClass,
-} from "./ui";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { btnPrimary } from "./ui";
 import { ImageIcon } from "./icons";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -165,12 +164,12 @@ export default function CompanyProfileForm({ profile }: Props) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2 className="mb-4 text-base font-semibold text-gray-900">
+      <h2 className="mb-4 text-base font-semibold text-foreground">
         Profil Perusahaan
       </h2>
 
       {error && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -181,10 +180,10 @@ export default function CompanyProfileForm({ profile }: Props) {
           <img
             src={logoUrl}
             alt="Logo perusahaan"
-            className="h-20 w-20 rounded-lg border border-gray-200 object-contain"
+            className="h-20 w-20 rounded-lg border border-border object-contain"
           />
         ) : (
-          <span className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-gray-300 text-gray-300">
+          <span className="flex h-20 w-20 items-center justify-center rounded-lg border border-dashed border-input text-muted-foreground">
             <ImageIcon className="h-6 w-6" />
           </span>
         )}
@@ -198,7 +197,7 @@ export default function CompanyProfileForm({ profile }: Props) {
             >
               {logoUrl ? "Ganti Logo" : "Unggah Logo"}
             </button>
-            <input
+            <Input
               ref={fileInputRef}
               type="file"
               accept={ACCEPTED_TYPES.join(",")}
@@ -211,7 +210,7 @@ export default function CompanyProfileForm({ profile }: Props) {
               type="button"
               onClick={handleRemoveLogo}
               disabled={saving}
-              className="text-xs font-medium text-red-600 transition hover:text-red-700 disabled:opacity-50"
+              className="text-xs font-medium text-destructive transition hover:text-destructive disabled:opacity-50"
             >
               Hapus logo
             </button>
@@ -219,103 +218,96 @@ export default function CompanyProfileForm({ profile }: Props) {
         </div>
       </div>
 
-      <p className="mb-4 text-xs text-gray-400">
+      <p className="mb-4 text-xs text-muted-foreground">
         Logo ini dipakai di invoice, panel admin, dan layar loading. Tanpa logo,
         panel memakai ikon balon bawaan.
       </p>
 
       <div className="mb-4">
-        <label htmlFor="company_name" className={labelClass}>
+        <Label htmlFor="company_name" className="mb-1.5">
           Nama Perusahaan
-        </label>
-        <input
+        </Label>
+        <Input
           id="company_name"
           type="text"
           required
           value={form.company_name}
           onChange={(e) => update("company_name", e.target.value)}
-          className={inputClass}
         />
       </div>
 
       <div className="mb-4">
-        <label htmlFor="address" className={labelClass}>
+        <Label htmlFor="address" className="mb-1.5">
           Alamat
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="address"
           rows={2}
           value={form.address}
           onChange={(e) => update("address", e.target.value)}
-          className={inputClass}
         />
       </div>
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="phone" className={labelClass}>
+          <Label htmlFor="phone" className="mb-1.5">
             Telepon
-          </label>
-          <input
+          </Label>
+          <Input
             id="phone"
             type="text"
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
-            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="email" className={labelClass}>
+          <Label htmlFor="email" className="mb-1.5">
             Email
-          </label>
-          <input
+          </Label>
+          <Input
             id="email"
             type="email"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
-            className={inputClass}
           />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="instagram_url" className={labelClass}>
+          <Label htmlFor="instagram_url" className="mb-1.5">
             Instagram
-          </label>
-          <input
+          </Label>
+          <Input
             id="instagram_url"
             type="url"
             placeholder="https://instagram.com/…"
             value={form.instagram_url}
             onChange={(e) => update("instagram_url", e.target.value)}
-            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="facebook_url" className={labelClass}>
+          <Label htmlFor="facebook_url" className="mb-1.5">
             Facebook
-          </label>
-          <input
+          </Label>
+          <Input
             id="facebook_url"
             type="url"
             placeholder="https://facebook.com/…"
             value={form.facebook_url}
             onChange={(e) => update("facebook_url", e.target.value)}
-            className={inputClass}
           />
         </div>
         <div>
-          <label htmlFor="tiktok_url" className={labelClass}>
+          <Label htmlFor="tiktok_url" className="mb-1.5">
             TikTok
-          </label>
-          <input
+          </Label>
+          <Input
             id="tiktok_url"
             type="url"
             placeholder="https://tiktok.com/…"
             value={form.tiktok_url}
             onChange={(e) => update("tiktok_url", e.target.value)}
-            className={inputClass}
           />
         </div>
       </div>
@@ -325,7 +317,7 @@ export default function CompanyProfileForm({ profile }: Props) {
           {saving ? "Menyimpan…" : "Simpan"}
         </button>
         {saved && (
-          <span className="text-sm text-green-600">Tersimpan</span>
+          <span className="text-sm text-emerald-600">Tersimpan</span>
         )}
       </div>
     </form>

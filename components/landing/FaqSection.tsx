@@ -30,7 +30,7 @@ const FAQS = [
 
 export function FaqSection() {
   return (
-    <section className="bg-gradient-to-b from-white to-pink-50/50 py-14 sm:py-20">
+    <section className="bg-linear-to-b from-white to-pink-50/50 py-14 sm:py-20">
       <div className="mx-auto max-w-3xl px-4">
         <SectionHeading
           eyebrow="FAQ"

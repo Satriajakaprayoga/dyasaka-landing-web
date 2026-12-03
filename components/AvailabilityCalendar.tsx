@@ -242,14 +242,14 @@ export function AvailabilityCalendar({
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded border border-green-200 bg-green-50"
+            className="inline-block h-3 w-3 rounded-sm border border-green-200 bg-green-50"
           />
           Tersedia
         </span>
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded border border-red-200 bg-red-50"
+            className="inline-block h-3 w-3 rounded-sm border border-red-200 bg-red-50"
           />
           Penuh
         </span>
@@ -257,7 +257,7 @@ export function AvailabilityCalendar({
           <span className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="inline-block h-3 w-3 rounded border border-pink-400"
+              className="inline-block h-3 w-3 rounded-sm border border-pink-400"
             />
             Hari ini
           </span>

@@ -7,12 +7,15 @@ import {
   Badge,
   Card,
   EmptyState,
-  btnPrimary,
   formatRupiah,
-  inputClass,
 } from "@/components/admin/ui";
 import { PlusIcon, TrashIcon, UserIcon, WalletIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+const selectClass =
+  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export type StaffAssignmentRow = BookingStaff & {
   staff: { name: string } | null;
@@ -133,22 +136,22 @@ export default function BookingStaffPanel({
 
   return (
     <Card>
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div>
-          <p className="text-sm font-semibold text-gray-900">Staff & Helper</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-sm font-semibold text-foreground">Staff &amp; Helper</p>
+          <p className="text-xs text-muted-foreground">
             Rencana bayar {formatRupiah(expectedTotal)} ·{" "}
             {assignments.filter((a) => a.status !== "cancelled").length} orang
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleAdd} className="border-b border-gray-100 px-4 py-3">
+      <form onSubmit={handleAdd} className="border-b border-border px-4 py-3">
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_110px_auto]">
           <select
             name="staff_id"
             required
-            className={inputClass}
+            className={selectClass}
             value={selectedStaffId}
             onChange={(e) => {
               const id = e.target.value;
@@ -171,13 +174,12 @@ export default function BookingStaffPanel({
               </option>
             ))}
           </select>
-          <input
+          <Input
             name="role"
             type="text"
             placeholder="Tugas di acara ini"
-            className={inputClass}
           />
-          <input
+          <Input
             name="planned_pay"
             type="number"
             min="0"
@@ -185,21 +187,16 @@ export default function BookingStaffPanel({
             placeholder="Bayar"
             value={payValue}
             onChange={(e) => setPayValue(e.target.value)}
-            className={inputClass}
           />
-          <button
-            type="submit"
-            disabled={busy}
-            className={btnPrimary + " px-3"}
-          >
+          <Button type="submit" size="icon" disabled={busy}>
             <PlusIcon className="h-4 w-4" />
             <span className="sr-only">Tambah penugasan</span>
-          </button>
+          </Button>
         </div>
       </form>
 
       {error && (
-        <p className="mx-4 mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="mx-4 mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -210,7 +207,7 @@ export default function BookingStaffPanel({
           subtitle="Tugaskan helper dan rencanakan bayarannya di sini."
         />
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {assignments.map((a) => {
             const paid = paidByAssignment[a.id] ?? 0;
             const remaining = Math.max(Number(a.planned_pay) - paid, 0);
@@ -220,17 +217,17 @@ export default function BookingStaffPanel({
               <li key={a.id} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <UserIcon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-medium text-gray-900">
+                        <p className="truncate text-sm font-medium text-foreground">
                           {a.staff?.name ?? "Staff terhapus"}
                         </p>
                         <Badge tone={badge.tone}>{badge.label}</Badge>
                       </div>
-                      <p className="truncate text-xs text-gray-400">
+                      <p className="truncate text-xs text-muted-foreground">
                         {[
                           a.role,
                           `Rencana ${formatRupiah(Number(a.planned_pay))}`,
@@ -242,7 +239,7 @@ export default function BookingStaffPanel({
                           .join(" · ")}
                       </p>
                       {warnings.length > 0 && a.status !== "cancelled" && (
-                        <p className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-700">
+                        <p className="mt-1 rounded-lg bg-amber-500/100/10 px-2 py-1 text-xs text-amber-700">
                           Juga ditugaskan di: {warnings.join(", ")} pada tanggal
                           yang sama
                         </p>
@@ -252,8 +249,10 @@ export default function BookingStaffPanel({
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
                     {a.status !== "cancelled" && (
                       <>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           disabled={busy}
                           onClick={() =>
                             run(() =>
@@ -263,27 +262,30 @@ export default function BookingStaffPanel({
                               }).then(() => undefined),
                             )
                           }
-                          className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
                         >
                           Batal
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           disabled={busy}
                           onClick={() =>
                             setPayFormFor(payFormFor === a.id ? null : a.id)
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900"
                         >
                           <WalletIcon className="h-3.5 w-3.5" />
                           Bayar
-                        </button>
+                        </Button>
                       </>
                     )}
                     {a.status === "planned" && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         disabled={busy}
+                        className="text-emerald-600 hover:text-emerald-700"
                         onClick={() =>
                           run(() =>
                             api("/api/admin/booking-staff", "PATCH", {
@@ -292,20 +294,22 @@ export default function BookingStaffPanel({
                             }).then(() => undefined),
                           )
                         }
-                        className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-green-600 transition hover:bg-green-50"
                       >
                         Konfirmasi
-                      </button>
+                      </Button>
                     )}
                     {paid === 0 && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Hapus penugasan"
                         disabled={busy}
                         onClick={() => setConfirmDelete(a)}
-                        className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                        className="text-destructive hover:text-destructive"
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -313,43 +317,53 @@ export default function BookingStaffPanel({
                 {payFormFor === a.id && a.status !== "cancelled" && (
                   <form
                     onSubmit={(e) => handlePay(e, a)}
-                    className="mt-3 space-y-2 rounded-lg bg-gray-50 p-3"
+                    className="mt-3 space-y-2 rounded-lg bg-muted/40 p-3"
                   >
                     <div className="grid gap-2 sm:grid-cols-[130px_130px_1fr]">
                       <div>
-                        <label htmlFor="jumlah" className="mb-1 block text-xs font-medium text-gray-500">
+                        <label
+                          htmlFor="jumlah"
+                          className="mb-1 block text-xs font-medium text-muted-foreground"
+                        >
                           Jumlah
                         </label>
-                        <input
+                        <Input
                           name="amount"
                           type="number"
                           min="1"
                           step="1000"
                           required
                           defaultValue={remaining > 0 ? remaining : a.planned_pay}
-                          className={inputClass}
-                         id="jumlah" />
+                          id="jumlah"
+                        />
                       </div>
                       <div>
-                        <label htmlFor="tanggal" className="mb-1 block text-xs font-medium text-gray-500">
+                        <label
+                          htmlFor="tanggal"
+                          className="mb-1 block text-xs font-medium text-muted-foreground"
+                        >
                           Tanggal
                         </label>
-                        <input
+                        <Input
                           name="transaction_date"
                           type="date"
                           defaultValue={new Date().toISOString().slice(0, 10)}
-                          className={inputClass}
-                         id="tanggal" />
+                          id="tanggal"
+                        />
                       </div>
                       <div>
-                        <label htmlFor="kategori" className="mb-1 block text-xs font-medium text-gray-500">
+                        <label
+                          htmlFor="kategori"
+                          className="mb-1 block text-xs font-medium text-muted-foreground"
+                        >
                           Kategori
                         </label>
                         <select
                           name="category_id"
                           defaultValue={defaultCategory?.id ?? ""}
-                          className={inputClass}
-                         id="kategori">
+                          className={selectClass}
+                          id="kategori"
+                        >
                           {categories.map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.name}
@@ -358,27 +372,23 @@ export default function BookingStaffPanel({
                         </select>
                       </div>
                     </div>
-                    <input
+                    <Input
                       name="description"
                       type="text"
                       defaultValue={`Bayar helper ${a.staff?.name ?? ""} — ${bookingLabel}`}
-                      className={inputClass}
                     />
                     <div className="flex justify-end gap-2">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setPayFormFor(null)}
-                        className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100"
                       >
                         Tutup
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:opacity-50"
-                      >
+                      </Button>
+                      <Button type="submit" size="sm" disabled={busy}>
                         {busy ? "…" : "Catat Pembayaran"}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}
@@ -408,7 +418,7 @@ export default function BookingStaffPanel({
         }}
         onClose={() => setConfirmDelete(null)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Untuk membatalkan tanpa menghapus, gunakan tombol Batal. Tindakan ini
           tidak dapat dibatalkan.
         </p>

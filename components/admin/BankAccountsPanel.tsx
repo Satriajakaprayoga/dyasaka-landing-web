@@ -4,10 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { CompanyBankAccount } from "@/lib/types";
-import {
-  btnPrimary,
-  inputClass,
-} from "./ui";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { btnPrimary } from "./ui";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -185,22 +184,22 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
 
   return (
     <div>
-      <h2 className="mb-1 text-base font-semibold text-gray-900">
+      <h2 className="mb-1 text-base font-semibold text-foreground">
         Rekening Bank
       </h2>
-      <p className="mb-4 text-sm text-gray-500">
+      <p className="mb-4 text-sm text-muted-foreground">
         Hanya rekening aktif yang bisa dipilih saat menerbitkan invoice.
         Urutan atas muncul lebih dulu.
       </p>
 
       {error && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
       {accounts.length > 0 && (
-        <ul className="mb-4 divide-y divide-gray-100 rounded-lg border border-gray-200">
+        <ul className="mb-4 divide-y divide-border rounded-lg border border-border">
           {accounts.map((a, i) => {
             const draft = drafts[a.id] ?? {
               bank_name: a.bank_name,
@@ -220,7 +219,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label="Naikkan urutan"
                     disabled={i === 0 || busyId === a.id}
                     onClick={() => move(i, -1)}
-                    className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
+                    className="rounded-sm p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
                   >
                     <ChevronUpIcon className="h-3.5 w-3.5" />
                   </button>
@@ -229,43 +228,44 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label="Turunkan urutan"
                     disabled={i === accounts.length - 1 || busyId === a.id}
                     onClick={() => move(i, 1)}
-                    className="rounded p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30"
+                    className="rounded-sm p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
                   >
                     <ChevronDownIcon className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
-                  <input
+                  <Input
                     type="text"
                     aria-label="Nama bank"
                     value={draft.bank_name}
                     onChange={(e) => updateDraft(a.id, "bank_name", e.target.value)}
-                    className={inputClass + " py-1.5"}
+                    className=" py-1.5"
                   />
-                  <input
+                  <Input
                     type="text"
                     aria-label="Pemilik rekening"
                     value={draft.account_holder}
                     onChange={(e) =>
                       updateDraft(a.id, "account_holder", e.target.value)
                     }
-                    className={inputClass + " py-1.5"}
+                    className=" py-1.5"
                   />
-                  <input
+                  <Input
                     type="text"
                     aria-label="Nomor rekening"
                     value={draft.account_number}
                     onChange={(e) =>
                       updateDraft(a.id, "account_number", e.target.value)
                     }
-                    className={inputClass + " py-1.5"}
+                    className=" py-1.5"
                   />
                 </div>
 
-                <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600">
+                <Label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <input
                     type="checkbox"
+                    className="size-4 rounded-sm border-input accent-foreground"
                     checked={a.is_active}
                     disabled={busyId === a.id}
                     onChange={(e) =>
@@ -273,14 +273,14 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     }
                   />
                   Aktif
-                </label>
+                </Label>
 
                 <div className="flex shrink-0 gap-1">
                   <button
                     type="button"
                     disabled={!dirty || busyId === a.id}
                     onClick={() => patch(a.id, draft)}
-                    className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {busyId === a.id ? "…" : "Simpan"}
                   </button>
@@ -289,7 +289,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
                     aria-label={`Hapus rekening ${a.bank_name}`}
                     disabled={busyId === a.id}
                     onClick={() => setConfirmDelete(a)}
-                    className="rounded-lg px-2.5 py-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                    className="rounded-lg px-2.5 py-1.5 text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
                   >
                     <TrashIcon className="h-4 w-4" />
                   </button>
@@ -301,7 +301,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
       )}
 
       <form onSubmit={handleAdd} className="flex flex-wrap gap-2">
-        <input
+        <Input
           type="text"
           placeholder="Nama bank"
           required
@@ -309,9 +309,9 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, bank_name: e.target.value }))
           }
-          className={inputClass + " w-36 flex-1"}
+          className=" w-36 flex-1"
         />
-        <input
+        <Input
           type="text"
           placeholder="Pemilik rekening"
           required
@@ -319,9 +319,9 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, account_holder: e.target.value }))
           }
-          className={inputClass + " w-44 flex-1"}
+          className=" w-44 flex-1"
         />
-        <input
+        <Input
           type="text"
           placeholder="Nomor rekening"
           required
@@ -329,7 +329,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, account_number: e.target.value }))
           }
-          className={inputClass + " w-40 flex-1"}
+          className=" w-40 flex-1"
         />
         <button type="submit" disabled={adding} className={btnPrimary + " shrink-0"}>
           <PlusIcon className="h-4 w-4" />

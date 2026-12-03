@@ -18,8 +18,21 @@ import {
   validateSocialEmbed,
 } from "@/lib/social-embed";
 import SocialEmbedFrame from "@/components/SocialEmbedFrame";
-import { Card, btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
+import { Card } from "./ui";
 import { ImageIcon, PlusIcon } from "./icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import ProductCreateExtras, {
+  type RecipeDraftRow,
+  type TemplateDraftRow,
+} from "./ProductCreateExtras";
+import type { RecipeCatalogItem } from "./RecipePanel";
+
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_MB = 10;
@@ -71,7 +84,7 @@ async function compressImage(file: File): Promise<File> {
 
 function CoverBadge() {
   return (
-    <span className="absolute left-1 top-1 rounded bg-pink-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+    <span className="absolute left-1 top-1 rounded-sm bg-pink-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
       Utama
     </span>
   );
@@ -116,22 +129,22 @@ function FilePreview({
           className={`h-20 w-20 rounded-lg border object-cover ${
             isCover
               ? "border-pink-600 ring-2 ring-pink-600"
-              : "border-gray-200"
+              : "border-border"
           }`}
         />
       ) : (
-        <div className="h-20 w-20 animate-pulse rounded-lg bg-gray-100" />
+        <div className="h-20 w-20 animate-pulse rounded-lg bg-muted" />
       )}
       {isCover && <CoverBadge />}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Hapus ${file.name}`}
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-sm text-white transition hover:bg-gray-700"
+        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground transition hover:bg-primary/90"
       >
         &times;
       </button>
-      <p className="mt-1 max-w-20 truncate text-[10px] text-gray-400">
+      <p className="mt-1 max-w-20 truncate text-[10px] text-muted-foreground">
         {file.name}
       </p>
       {!isCover && <CoverButton onClick={onSetCover} />}
@@ -157,7 +170,7 @@ function ExistingImage({
         src={image.image_url}
         alt={`Foto produk ${image.sort_order + 1}`}
         className={`h-20 w-20 rounded-lg border object-cover ${
-          isCover ? "border-pink-600 ring-2 ring-pink-600" : "border-gray-200"
+          isCover ? "border-pink-600 ring-2 ring-pink-600" : "border-border"
         }`}
       />
       {isCover && <CoverBadge />}
@@ -165,12 +178,12 @@ function ExistingImage({
         type="button"
         onClick={onRemove}
         aria-label="Hapus foto"
-        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-sm text-white transition hover:bg-gray-700"
+        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground transition hover:bg-primary/90"
       >
         &times;
       </button>
       {isCover ? (
-        <p className="mt-1 text-[10px] text-gray-400">tampil di katalog</p>
+        <p className="mt-1 text-[10px] text-muted-foreground">tampil di katalog</p>
       ) : (
         <CoverButton onClick={onSetCover} />
       )}
@@ -181,6 +194,8 @@ function ExistingImage({
 type Props = {
   categories: Category[];
   vendors: Vendor[];
+  /** Item catalog for the optional package editor on the create form. */
+  catalog?: RecipeCatalogItem[];
   product?: Product & {
     product_images?: ProductImage[];
     product_social_links?: ProductSocialLink[];
@@ -190,10 +205,17 @@ type Props = {
 export default function ProductForm({
   categories,
   vendors,
+  catalog = [],
   product,
 }: Props) {
   const router = useRouter();
   const isEdit = Boolean(product);
+
+  // Draft children collected before the product exists. The API inserts
+  // them right after the product row; the edit page manages saved rows
+  // through its own panels.
+  const [draftRecipe, setDraftRecipe] = useState<RecipeDraftRow[]>([]);
+  const [draftTemplates, setDraftTemplates] = useState<TemplateDraftRow[]>([]);
 
   const [form, setForm] = useState({
     cost_source: (product?.cost_source ?? "recipe") as ProductCostSource,
@@ -407,6 +429,21 @@ export default function ProductForm({
       }
 
       const payload = {
+        ...(isEdit
+          ? {}
+          : {
+              items: draftRecipe
+                .filter((row) => row.item_variant_id)
+                .map((row) => ({
+                  item_variant_id: row.item_variant_id,
+                  quantity: Math.max(1, Math.floor(Number(row.quantity) || 1)),
+                  is_included: row.is_included,
+                  is_show_public: row.is_show_public,
+                })),
+              checklist_templates: draftTemplates
+                .filter((row) => row.label.trim())
+                .map((row) => ({ phase: row.phase, label: row.label.trim() })),
+            }),
         cost_source: form.cost_source,
         category_id: form.category_id,
         name: form.name,
@@ -582,14 +619,14 @@ export default function ProductForm({
   return (
     <Card className="p-6">
       <form onSubmit={handleSubmit} className="space-y-5">
-        <fieldset>
-          <legend className={labelClass}>Sumber Produk</legend>
-          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+        <Field className="gap-2 sm:grid-cols-2">
+          <FieldLabel className="text-sm font-semibold">Sumber Produk</FieldLabel>
+          <div className="space-y-3 sm:contents">
             <label
               className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                 form.cost_source === "recipe"
-                  ? "border-pink-500 bg-pink-50 text-gray-900"
-                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+                  ? "border-pink-500 bg-pink-50 text-foreground"
+                  : "border-border text-muted-foreground hover:border-border"
               }`}
             >
               <input
@@ -602,7 +639,7 @@ export default function ProductForm({
               />
               <span>
                 <span className="block font-medium">Produk sendiri</span>
-                <span className="block text-xs text-gray-500">
+                <span className="block text-xs text-muted-foreground">
                   Biaya dari isi paket (bahan)
                 </span>
               </span>
@@ -610,8 +647,8 @@ export default function ProductForm({
             <label
               className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                 form.cost_source === "vendor"
-                  ? "border-pink-500 bg-pink-50 text-gray-900"
-                  : "border-gray-200 text-gray-600 hover:border-gray-300"
+                  ? "border-pink-500 bg-pink-50 text-foreground"
+                  : "border-border text-muted-foreground hover:border-border"
               }`}
             >
               <input
@@ -624,76 +661,70 @@ export default function ProductForm({
               />
               <span>
                 <span className="block font-medium">Produk vendor</span>
-                <span className="block text-xs text-gray-500">
+                <span className="block text-xs text-muted-foreground">
                   Beli jadi, biaya dari harga vendor
                 </span>
               </span>
             </label>
           </div>
-        </fieldset>
+        </Field>
 
-        <div>
-          <label htmlFor="kategori" className={labelClass}>Kategori</label>
-          <select
-            required
+        <Field>
+          <FieldLabel htmlFor="kategori">Kategori</FieldLabel>
+          <Select
             value={form.category_id}
-            onChange={(e) => update("category_id", e.target.value)}
-            className={inputClass}
-            id="kategori"
+            onValueChange={(h) => update("category_id", h as string)}
           >
-            <option value="">Pilih kategori</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
+            <SelectTrigger id="kategori">
+              <SelectValue placeholder="Pilih kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">Pilih kategori</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
 
-        <div>
-          <label htmlFor="nama-produk" className={labelClass}>Nama Produk</label>
-          <input
+        <Field>
+          <FieldLabel htmlFor="nama-produk">Nama Produk</FieldLabel>
+          <Input
             type="text"
             required
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
-            className={inputClass}
             id="nama-produk"
           />
-        </div>
+        </Field>
 
-        <div>
-          <label htmlFor="deskripsi" className={labelClass}>Deskripsi</label>
-          <textarea
+        <Field>
+          <FieldLabel htmlFor="deskripsi">Deskripsi</FieldLabel>
+          <Textarea
             value={form.description}
             onChange={(e) => update("description", e.target.value)}
-            className={inputClass}
             rows={3}
             id="deskripsi"
           />
-        </div>
+        </Field>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="harga-rp" className={labelClass}>Harga (Rp)</label>
-            <input
+        <FieldGroup className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="harga-rp">Harga (Rp)</FieldLabel>
+            <Input
               type="number"
               required
               min={0}
               value={form.price}
               onChange={(e) => update("price", e.target.value)}
-              className={inputClass}
               id="harga-rp"
             />
-          </div>
-          <div>
-            <label htmlFor="status" className={labelClass}>
-              Katalog publik
-            </label>
-            <label
-              htmlFor="status"
-              className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700"
-            >
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="status">Katalog publik</FieldLabel>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground h-[42px]">
               <input
                 type="checkbox"
                 checked={form.is_active === "true"}
@@ -704,74 +735,79 @@ export default function ProductForm({
               />
               Tampilkan di katalog publik
             </label>
-          </div>
-        </div>
+          </Field>
+        </FieldGroup>
 
-        <p
+        <Badge
+          variant="outline"
           className={
             form.is_active === "true"
-              ? "rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700"
-              : "rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700"
+              ? "border-blue-200 text-blue-700 bg-blue/10"
+              : "border-amber-200 text-amber-700 bg-amber/10"
           }
         >
+          {form.is_active === "true"
+            ? "Aktif di katalog"
+            : "Disimpan sebagai draft"}
+        </Badge>
+        <p className="text-sm text-muted-foreground">
           {form.is_active === "true"
             ? "Produk akan tampil di katalog publik setelah disimpan."
             : "Produk disimpan sebagai draft dan tidak tampil di katalog sampai diaktifkan."}
         </p>
 
         {form.cost_source === "vendor" && (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="vendor-wajib" className={labelClass}>Vendor</label>
-              <select
-                required
-                value={form.vendor_id}
-                onChange={(e) => update("vendor_id", e.target.value)}
-                className={inputClass}
-                id="vendor-wajib"
-              >
-                <option value="">Pilih vendor</option>
-                {vendors.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                    {v.is_active ? "" : " (nonaktif)"}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="harga-vendor-rp" className={labelClass}>
-                Harga Vendor (Rp)
-              </label>
-              <input
-                type="number"
-                required
-                min={0}
-                value={form.vendor_price}
-                onChange={(e) => update("vendor_price", e.target.value)}
-                placeholder="Harga beli dari vendor"
-                className={inputClass}
-                id="harga-vendor-rp"
-              />
-              {showMargin && (
-                <p
-                  className={
-                    margin < 0
-                      ? "mt-1 text-xs font-medium text-red-600"
-                      : "mt-1 text-xs text-gray-500"
-                  }
+          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <FieldLabel htmlFor="vendor-wajib">Vendor</FieldLabel>
+                <Select
+                  value={form.vendor_id}
+                  onValueChange={(h) => update("vendor_id", h as string)}
                 >
-                  Margin: Rp {margin.toLocaleString("id-ID")} (
-                  {marginPct.toFixed(0)}%)
-                </p>
-              )}
-            </div>
-          </div>
+                  <SelectTrigger id="vendor-wajib">
+                    <SelectValue placeholder="Pilih vendor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Pilih vendor</SelectItem>
+                    {vendors.map((v) => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.name}
+                        {v.is_active ? "" : " (nonaktif)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <FieldLabel htmlFor="harga-vendor-rp">Harga Vendor (Rp)</FieldLabel>
+                <Input
+                  type="number"
+                  required
+                  min={0}
+                  value={form.vendor_price}
+                  onChange={(e) => update("vendor_price", e.target.value)}
+                  placeholder="Harga beli dari vendor"
+                  id="harga-vendor-rp"
+                />
+                {showMargin && (
+                  <p
+                    className={
+                      margin < 0
+                        ? "mt-1 text-xs font-medium text-destructive"
+                        : "mt-1 text-xs text-muted-foreground"
+                    }
+                  >
+                    Margin: Rp {margin.toLocaleString("id-ID")} (
+                    {marginPct.toFixed(0)}%)
+                  </p>
+                )}
+              </div>
+            </FieldGroup>
         )}
 
         <div className="mt-4">
-          <label className={labelClass}>Social Media Links</label>
-          <p className="mt-1 text-xs text-gray-500">
+          <label className="text-sm font-semibold">Social Media Links</label>
+          <p className="mt-1 text-xs text-muted-foreground">
             Hanya link video/postingan yang bisa diputar di halaman produk.
             Link channel/profil/short link ditolak — tempel URL lengkap video
             atau postingannya. Pratinjau tampil di bawah setiap link.
@@ -785,10 +821,10 @@ export default function ProductForm({
               return (
                 <div
                   key={link.id}
-                  className="rounded-lg border border-gray-200 p-3"
+                  className="rounded-lg border border-border p-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="break-all text-sm text-gray-700">
+                    <p className="break-all text-sm text-foreground">
                       <span className="font-medium">{label}</span>: {link.url}
                     </p>
                     <button
@@ -798,7 +834,7 @@ export default function ProductForm({
                           prev.filter((l) => l.id !== link.id),
                         )
                       }
-                      className="text-xs font-medium text-red-600 hover:text-red-700"
+                      className="text-xs font-medium text-destructive hover:text-destructive"
                       disabled={submitting}
                     >
                       Hapus
@@ -822,48 +858,55 @@ export default function ProductForm({
             })}
             {/* Always show add form, hidden when submitting or no product */}
             {product && (
-              <div className="rounded-lg border border-dashed border-gray-300 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={newSocialMedia}
-                    onChange={(e) => setNewSocialMedia(e.target.value)}
-                    className={inputClass}
-                    aria-label="Platform social media"
-                    style={{ width: "110px" }}
-                  >
-                    <option value="youtube">YouTube</option>
-                    <option value="instagram">Instagram</option>
-                    <option value="tiktok">TikTok</option>
-                    <option value="facebook">Facebook</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={newSocialUrl}
-                    onChange={(e) => setNewSocialUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      // Enter adds the link instead of submitting the form
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addSocialLink();
-                      }
-                    }}
-                    placeholder="Tempel URL video/postingan"
-                    aria-label="URL social media"
-                    aria-invalid={newSocialUrl.trim() !== "" && !newSocialCheck.ok}
-                    className={inputClass}
-                    style={{ width: "240px" }}
-                  />
-                  <button
+              <Card className="border border-dashed p-3">
+                <FieldGroup className="flex flex-wrap items-center gap-2">
+                  <Field>
+                    <Select
+                      value={newSocialMedia}
+                      onValueChange={(h) => setNewSocialMedia(h as string)}
+                      aria-label="Platform social media"
+                    >
+                      <SelectTrigger style={{ width: "110px" }}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="youtube">YouTube</SelectItem>
+                        <SelectItem value="instagram">Instagram</SelectItem>
+                        <SelectItem value="tiktok">TikTok</SelectItem>
+                        <SelectItem value="facebook">Facebook</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field style={{ width: "240px" }}>
+                    <FieldLabel>URL</FieldLabel>
+                    <Input
+                      type="text"
+                      value={newSocialUrl}
+                      onChange={(e) => setNewSocialUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSocialLink();
+                        }
+                      }}
+                      placeholder="Tempel URL video/postingan"
+                      aria-label="URL social media"
+                      aria-invalid={newSocialUrl.trim() !== "" && !newSocialCheck.ok}
+                    />
+                  </Field>
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={addSocialLink}
-                    className="btn-sm btn-primary"
                     disabled={submitting || !newSocialCheck.ok}
+                    className="flex-1"
                   >
                     Tambah
-                  </button>
-                </div>
+                  </Button>
+                </FieldGroup>
                 {newSocialUrl.trim() !== "" && !newSocialCheck.ok && (
-                  <p className="mt-2 text-xs text-red-600">
+                  <p className="mt-2 text-xs text-destructive">
                     {newSocialCheck.error}
                   </p>
                 )}
@@ -875,92 +918,100 @@ export default function ProductForm({
                     className="mt-2"
                   />
                 )}
-              </div>
+              </Card>
             )}
           </div>
         </div>
 
-        <div>
-          <label htmlFor="foto-produk-input" className={labelClass}>
-            Foto Produk
-          </label>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gray-300 px-4 py-6 text-center transition hover:border-gray-400 hover:bg-gray-50">
-            <ImageIcon className="h-6 w-6 text-gray-400" />
-            <span className="text-sm text-gray-600">Klik untuk pilih foto</span>
-            <span className="text-xs text-gray-400">
-              JPG/PNG/WebP · maks {MAX_FILE_MB}MB · dikompres otomatis · bisa
-              pilih beberapa
+                                 <Field>
+           <FieldLabel>Foto Produk</FieldLabel>
+           <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-input px-4 py-6 text-center transition hover:border-ring hover:bg-muted/40">
+             <ImageIcon className="h-6 w-6 text-muted-foreground" />
+             <span className="text-sm text-muted-foreground">Klik untuk pilih foto</span>
+             <span className="text-xs text-muted-foreground">
+               JPG/PNG/WebP · maks {MAX_FILE_MB}MB · dikompres otomatis · bisa
+               pilih beberapa
             </span>
-            <input
-              id="foto-produk-input"
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              onChange={addFiles}
-            />
-          </label>
-          {(existingImages.length > 0 || files.length > 0) && (
-            <>
-              <p className="mt-2 text-xs text-gray-500">
-                Foto bertanda <strong>Utama</strong> yang tampil di katalog dan
-                menjadi foto pertama di halaman produk. Klik
-                &ldquo;Jadikan utama&rdquo; pada foto lain untuk menggantinya —
-                urutan disimpan saat Anda menekan Simpan.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-4">
-                {existingImages.map((img) => (
-                  <ExistingImage
-                    key={img.id}
-                    image={img}
-                    isCover={img.id === coverExistingId}
-                    onSetCover={() => setCover({ kind: "existing", id: img.id })}
-                    onRemove={() => removeExistingImage(img.id)}
-                  />
-                ))}
-                {files.map((file, i) => (
-                  <FilePreview
-                    key={`${file.name}-${i}`}
-                    file={file}
-                    isCover={file === coverFile}
-                    onSetCover={() => setCover({ kind: "file", file })}
-                    onRemove={() => removeFile(i)}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+             <input
+               id="foto-produk-input"
+               type="file"
+               accept="image/*"
+               multiple
+               className="sr-only"
+               onChange={addFiles}
+             />
+           </label>
+           {(existingImages.length > 0 || files.length > 0) && (
+             <>
+               <p className="mt-2 text-xs text-muted-foreground">
+                 Foto bertanda <strong>Utama</strong> yang tampil di katalog dan
+                 menjadi foto pertama di halaman produk. Klik
+                 &ldquo;Jadikan utama&rdquo; pada foto lain untuk menggantinya —
+                 urutan disimpan saat Anda menekan Simpan.
+               </p>
 
-        {!isEdit && (
-          <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-            Setelah produk tersimpan, Anda bisa menambahkan item atau isi
-            paket dalam produk.
-          </p>
+               <div className="mt-3 flex flex-wrap gap-4">
+                 {existingImages.map((img) => (
+                   <ExistingImage
+                     key={img.id}
+                     image={img}
+                     isCover={img.id === coverExistingId}
+                     onSetCover={() => setCover({ kind: "existing", id: img.id })}
+                     onRemove={() => removeExistingImage(img.id)}
+                   />
+                 ))}
+                 {files.map((file, i) => (
+                   <FilePreview
+                     key={`${file.name}-${i}`}
+                     file={file}
+                     isCover={file === coverFile}
+                     onSetCover={() => setCover({ kind: "file", file })}
+                     onRemove={() => removeFile(i)}
+                   />
+                 ))}
+               </div>
+             </>
+           )}
+         </Field>
+
+         {!isEdit && (
+          <>
+            <ProductCreateExtras
+              catalog={catalog}
+              recipe={draftRecipe}
+              templates={draftTemplates}
+              onRecipeChange={setDraftRecipe}
+              onTemplatesChange={setDraftTemplates}
+            />
+            <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
+              Isi paket dan template checklist di atas opsional — keduanya
+              disimpan setelah produk berhasil dibuat.
+            </p>
+          </>
         )}
 
         {error && (
-          <p className="whitespace-pre-line rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="whitespace-pre-line rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-gray-100 pt-5">
-          <button
+        <div className="flex justify-end gap-2 border-t border-border pt-5">
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => router.push("/admin/products")}
-            className={btnSecondary}
           >
             Batal
-          </button>
-          <button type="submit" disabled={submitting} className={btnPrimary}>
+          </Button>
+          <Button type="submit" disabled={submitting}>
             <PlusIcon className="h-4 w-4" />
             {submitting
               ? "Menyimpan…"
               : isEdit
                 ? "Simpan Perubahan"
                 : "Simpan Produk"}
-          </button>
+          </Button>
         </div>
       </form>
     </Card>

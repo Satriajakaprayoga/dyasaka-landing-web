@@ -8,18 +8,36 @@ import type {
   RentalStatus,
 } from "@/lib/types";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ArrowLeftIcon, InboxIcon } from "./icons";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Badge as ShadcnBadge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card as ShadcnCard } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton as ShadcnSkeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
-export const inputClass =
-  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition";
+export const selectClass =
+  "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base shadow-xs outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
-export const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
+export const btnPrimary = buttonVariants({ variant: "default" });
 
-export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 transition disabled:cursor-not-allowed disabled:opacity-50";
-
-export const btnSecondary =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition disabled:cursor-not-allowed disabled:opacity-50";
+export const btnSecondary = buttonVariants({ variant: "outline" });
 
 export function Breadcrumbs({
   items,
@@ -27,42 +45,43 @@ export function Breadcrumbs({
   items: { label: string; href?: string }[];
 }) {
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm"
-    >
-      {items.map((item, i) => {
-        const isLast = i === items.length - 1;
-        return (
-          <span key={i} className="flex min-w-0 items-center gap-1.5">
-            {i > 0 && (
-              <span className="text-gray-300" aria-hidden="true">
-                /
-              </span>
-            )}
-            {item.href && !isLast ? (
-              <Link
-                href={item.href}
-                className="truncate text-gray-400 transition hover:text-gray-900"
-              >
-                {item.label}
-              </Link>
-            ) : (
-              <span
-                className={
-                  isLast
-                    ? "truncate font-medium text-gray-900"
-                    : "truncate text-gray-400"
-                }
-                aria-current={isLast ? "page" : undefined}
-              >
-                {item.label}
-              </span>
-            )}
-          </span>
-        );
-      })}
-    </nav>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList>
+        {items.map((item, i) => {
+          const isLast = i === items.length - 1;
+          return (
+            <Fragment key={i}>
+              {i > 0 && (
+                <BreadcrumbSeparator className="text-muted-foreground">
+                  /
+                </BreadcrumbSeparator>
+              )}
+              <BreadcrumbItem className="min-w-0">
+                {item.href && !isLast ? (
+                  <BreadcrumbLink
+                    asChild
+                    className="truncate text-muted-foreground transition hover:text-foreground"
+                  >
+                    <Link href={item.href}>{item.label}</Link>
+                  </BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage
+                    className={cn(
+                      "truncate",
+                      isLast
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </BreadcrumbPage>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
+          );
+        })}
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }
 
@@ -76,7 +95,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
     >
       <ArrowLeftIcon className="h-4 w-4" />
       {label}
@@ -92,16 +111,19 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div
-      className={`rounded-xl border border-gray-200 bg-white shadow-sm ${className}`}
+    <ShadcnCard
+      className={cn(
+        "block gap-0 overflow-visible py-0 text-inherit shadow-xs ring-1 ring-border",
+        className,
+      )}
     >
       {children}
-    </div>
+    </ShadcnCard>
   );
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />;
+  return <ShadcnSkeleton className={cn("rounded-md bg-muted", className)} />;
 }
 
 export function PageHeader({
@@ -116,23 +138,25 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {title}
+        </h1>
+        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {children && <div className="flex gap-2">{children}</div>}
     </div>
   );
 }
 
-const badgeTones = {
-  green: "bg-green-100 text-green-700 ring-green-600/20",
-  amber: "bg-amber-100 text-amber-700 ring-amber-600/20",
-  red: "bg-red-100 text-red-700 ring-red-600/20",
-  blue: "bg-blue-100 text-blue-700 ring-blue-600/20",
-  gray: "bg-gray-100 text-gray-600 ring-gray-500/20",
+const badgeToneVariant = {
+  green: "success",
+  amber: "warning",
+  red: "destructive",
+  blue: "info",
+  gray: "secondary",
 } as const;
 
-export type BadgeTone = keyof typeof badgeTones;
+export type BadgeTone = keyof typeof badgeToneVariant;
 
 export function Badge({
   tone = "gray",
@@ -142,11 +166,12 @@ export function Badge({
   children: React.ReactNode;
 }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${badgeTones[tone]}`}
+    <ShadcnBadge
+      variant={badgeToneVariant[tone]}
+      className="h-auto rounded-full px-2.5 py-0.5 ring-1 ring-inset"
     >
       {children}
-    </span>
+    </ShadcnBadge>
   );
 }
 
@@ -249,14 +274,25 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-14 text-center">
-      <div className="mb-3 rounded-full bg-gray-100 p-3 text-gray-400">
-        <InboxIcon className="h-6 w-6" />
-      </div>
-      <p className="text-sm font-medium text-gray-900">{title}</p>
-      {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
-      {children && <div className="mt-4">{children}</div>}
-    </div>
+    <Empty className="py-14">
+      <EmptyHeader>
+        <EmptyMedia
+          variant="icon"
+          className="mb-0 size-12 rounded-full bg-muted text-muted-foreground"
+        >
+          <InboxIcon className="h-6 w-6" />
+        </EmptyMedia>
+        <EmptyTitle className="text-sm font-medium text-foreground">
+          {title}
+        </EmptyTitle>
+        {subtitle && (
+          <EmptyDescription className="text-sm text-muted-foreground">
+            {subtitle}
+          </EmptyDescription>
+        )}
+      </EmptyHeader>
+      {children && <EmptyContent>{children}</EmptyContent>}
+    </Empty>
   );
 }
 

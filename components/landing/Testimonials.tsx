@@ -33,7 +33,7 @@ export function Testimonials() {
         {TESTIMONIALS.map((testimonial) => (
           <figure
             key={testimonial.name}
-            className="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+            className="flex flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-xs"
           >
             <p className="text-amber-400" aria-label="Rating 5 dari 5 bintang">
               &starf;&starf;&starf;&starf;&starf;

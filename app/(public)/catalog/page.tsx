@@ -228,7 +228,7 @@ export default async function CatalogPage(props: {
               defaultValue={searchParams.q}
               placeholder="Cari dekorasi balon…"
               aria-label="Cari produk"
-              className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+              className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 outline-hidden transition placeholder:text-gray-400 focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
             />
           </div>
           <button
@@ -242,7 +242,7 @@ export default async function CatalogPage(props: {
         <div className="flex flex-wrap items-center gap-2">
           <SortSelect defaultValue={searchParams.sort ?? ''} />
           <details className="relative">
-            <summary className="inline-flex cursor-pointer list-none select-none items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none transition hover:border-pink-300 hover:text-pink-600 [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex cursor-pointer list-none select-none items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-hidden transition hover:border-pink-300 hover:text-pink-600 [&::-webkit-details-marker]:hidden">
               Harga
               <svg
                 viewBox="0 0 24 24"
@@ -266,7 +266,7 @@ export default async function CatalogPage(props: {
                   placeholder="Min"
                   defaultValue={searchParams.min_price}
                   aria-label="Harga minimum"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
                 />
                 <span className="text-gray-400">&ndash;</span>
                 <input
@@ -276,7 +276,7 @@ export default async function CatalogPage(props: {
                   placeholder="Maks"
                   defaultValue={searchParams.max_price}
                   aria-label="Harga maksimum"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
                 />
               </div>
               <button
@@ -291,7 +291,7 @@ export default async function CatalogPage(props: {
       </form>
 
       {/* Category pills */}
-      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
         <Link
           href={buildHref(searchParams, { category: null, page: null })}
           className={searchParams.category ? pillIdle : pillActive}

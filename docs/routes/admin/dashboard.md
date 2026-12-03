@@ -37,6 +37,6 @@ the next 5 upcoming bookings, and four operational views (§5) in a
 
 ## Navigation
 
-- Sidebar (`AdminSidebar`): Dashboard, Produk, Inventori, Vendor, Supplier, Booking, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan + Lihat Situs/Keluar.
-- Mobile/tablet (`< lg`): fixed bottom nav (`BottomNav`) with Dashboard, Produk, Inventori, Booking, and **Lainnya** — which opens the sidebar drawer with the remaining items (Vendor, Supplier, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Lihat Situs, Keluar).
+- Sidebar (`AdminSidebar`, shadcn `Sidebar` with `collapsible="icon"`): Dashboard, Produk, Inventori, Vendor, Supplier, Booking, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan + Lihat Situs/Keluar. The header trigger collapses it to icons; rail icons show tooltips.
+- Mobile/tablet: fixed bottom tab bar (`BottomNav`, `md:hidden`) with Dashboard, Produk, Inventori, Booking and **Lainnya**; Lainnya or the header trigger opens the sidebar as a `Sheet` with the same items. Content pads the bottom for the bar and the safe-area inset.
 - Root of the admin breadcrumb tree — no breadcrumbs on this page.

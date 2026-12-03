@@ -82,6 +82,73 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
   }
 
+  // Optional children collected by the create form. Both lists are
+  // inserted after the product row exists; an invalid row fails the whole
+  // request instead of silently dropping data.
+  const items: {
+    item_variant_id: string;
+    quantity: number;
+    is_included: boolean;
+    is_show_public: boolean;
+  }[] = [];
+  if (body.items !== undefined) {
+    if (!Array.isArray(body.items)) {
+      return NextResponse.json({ error: 'items harus berupa array' }, { status: 400 });
+    }
+    for (let i = 0; i < body.items.length; i++) {
+      const row = body.items[i] as Record<string, unknown>;
+      const variantId = typeof row.item_variant_id === 'string' ? row.item_variant_id : '';
+      const quantity = Number(row.quantity);
+      if (!UUID_RE.test(variantId)) {
+        return NextResponse.json(
+          { error: `Isi paket baris ${i + 1}: varian tidak valid` },
+          { status: 400 },
+        );
+      }
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        return NextResponse.json(
+          { error: `Isi paket baris ${i + 1}: jumlah harus bilangan bulat > 0` },
+          { status: 400 },
+        );
+      }
+      items.push({
+        item_variant_id: variantId,
+        quantity,
+        is_included: row.is_included !== false,
+        is_show_public: row.is_show_public !== false,
+      });
+    }
+  }
+
+  const validPhases = ['design', 'stock_check', 'pickup', 'installation', 'return'];
+  const templates: { phase: string; label: string; sort_order: number }[] = [];
+  if (body.checklist_templates !== undefined) {
+    if (!Array.isArray(body.checklist_templates)) {
+      return NextResponse.json(
+        { error: 'checklist_templates harus berupa array' },
+        { status: 400 },
+      );
+    }
+    for (let i = 0; i < body.checklist_templates.length; i++) {
+      const row = body.checklist_templates[i] as Record<string, unknown>;
+      const phase = typeof row.phase === 'string' ? row.phase : '';
+      const label = typeof row.label === 'string' ? row.label.trim() : '';
+      if (!validPhases.includes(phase)) {
+        return NextResponse.json(
+          { error: `Template checklist baris ${i + 1}: fase tidak valid` },
+          { status: 400 },
+        );
+      }
+      if (!label || label.length > 200) {
+        return NextResponse.json(
+          { error: `Template checklist baris ${i + 1}: label wajib (maks 200 karakter)` },
+          { status: 400 },
+        );
+      }
+      templates.push({ phase, label, sort_order: i * 10 });
+    }
+  }
+
   const source = parseProductSource({
     cost_source: body.cost_source ?? 'recipe',
     vendor_id: body.vendor_id,
@@ -106,6 +173,34 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+  }
+
+  // Parent exists now, so children can reference its id.
+  if (items.length > 0) {
+    const { error: itemsError } = await supabase
+      .from('product_items')
+      .insert(items.map((row) => ({ ...row, product_id: data.id })));
+
+    if (itemsError) {
+      // Keep the operation all-or-nothing: an orphan product with half
+      // its package would be worse than asking the admin to retry.
+      await supabase.from('products').delete().eq('id', data.id);
+      return NextResponse.json({ error: apiErrorMessage(itemsError) }, { status: 500 });
+    }
+  }
+
+  if (templates.length > 0) {
+    const { error: templatesError } = await supabase
+      .from('product_checklist_templates')
+      .insert(templates.map((row) => ({ ...row, product_id: data.id })));
+
+    if (templatesError) {
+      await supabase.from('products').delete().eq('id', data.id);
+      return NextResponse.json(
+        { error: apiErrorMessage(templatesError) },
+        { status: 500 },
+      );
+    }
   }
 
   // New product may now appear on the landing/catalog.

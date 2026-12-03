@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Transaction, TransactionCategory } from "@/lib/types";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   useInfiniteList,
   useInfiniteSentinel,
@@ -17,8 +19,7 @@ import {
   btnPrimary,
   formatDate,
   formatRupiah,
-  inputClass,
-  labelClass,
+  selectClass,
 } from "./ui";
 import { PencilIcon, PlusIcon, WalletIcon } from "./icons";
 import ConfirmModal from "./ConfirmModal";
@@ -282,28 +283,27 @@ export default function LedgerView() {
       <Card className="mb-4 p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="filter-month" className={labelClass}>
+            <Label htmlFor="filter-month" className="mb-1.5">
               Bulan
-            </label>
-            <input
+            </Label>
+            <Input
               id="filter-month"
               type="month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              className={inputClass}
             />
           </div>
           <div>
-            <label htmlFor="filter-direction" className={labelClass}>
+            <Label htmlFor="filter-direction" className="mb-1.5">
               Arah
-            </label>
+            </Label>
             <select
               id="filter-direction"
               value={directionFilter}
               onChange={(e) =>
                 setDirectionFilter(e.target.value as "" | "in" | "out")
               }
-              className={inputClass}
+              className={selectClass}
             >
               <option value="">Semua</option>
               <option value="in">Masuk</option>
@@ -311,14 +311,14 @@ export default function LedgerView() {
             </select>
           </div>
           <div>
-            <label htmlFor="filter-category" className={labelClass}>
+            <Label htmlFor="filter-category" className="mb-1.5">
               Kategori
-            </label>
+            </Label>
             <select
               id="filter-category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className={inputClass}
+              className={selectClass}
             >
               <option value="">Semua</option>
               {categories.map((c) => (
@@ -329,24 +329,24 @@ export default function LedgerView() {
             </select>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-gray-100 pt-4 text-center">
+        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
           <div>
-            <p className="text-xs text-gray-400">Masuk</p>
-            <p className="text-sm font-semibold text-green-700">
+            <p className="text-xs text-muted-foreground">Masuk</p>
+            <p className="text-sm font-semibold text-emerald-700">
               {formatRupiah(totals.masuk)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-400">Keluar</p>
-            <p className="text-sm font-semibold text-red-700">
+            <p className="text-xs text-muted-foreground">Keluar</p>
+            <p className="text-sm font-semibold text-destructive">
               {formatRupiah(totals.keluar)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-400">Selisih</p>
+            <p className="text-xs text-muted-foreground">Selisih</p>
             <p
               className={`text-sm font-semibold ${
-                totals.net < 0 ? "text-red-700" : "text-gray-900"
+                totals.net < 0 ? "text-destructive" : "text-foreground"
               }`}
             >
               {formatRupiah(totals.net)}
@@ -360,7 +360,7 @@ export default function LedgerView() {
         <form onSubmit={handleCreate} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <span id="arah-label" className={labelClass}>
+              <span id="arah-label" className="mb-1.5 block text-sm font-medium text-foreground">
                 Arah
               </span>
               <div
@@ -376,9 +376,9 @@ export default function LedgerView() {
                     className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
                       formDirection === d
                         ? d === "in"
-                          ? "border-green-600 bg-green-50 text-green-700"
-                          : "border-red-600 bg-red-50 text-red-700"
-                        : "border-gray-300 bg-white text-gray-500 hover:bg-gray-50"
+                          ? "border-green-600 bg-green-50 text-emerald-700"
+                          : "border-red-600 bg-destructive/10 text-destructive"
+                        : "border-input bg-background text-muted-foreground hover:bg-muted/40"
                     }`}
                   >
                     {d === "in" ? "Masuk" : "Keluar"}
@@ -387,10 +387,10 @@ export default function LedgerView() {
               </div>
             </div>
             <div>
-              <label htmlFor="tx-amount" className={labelClass}>
+              <Label htmlFor="tx-amount" className="mb-1.5">
                 Nominal
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-amount"
                 name="amount"
                 type="number"
@@ -398,33 +398,31 @@ export default function LedgerView() {
                 step="any"
                 required
                 placeholder="50000"
-                className={inputClass}
               />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-date" className={labelClass}>
+              <Label htmlFor="tx-date" className="mb-1.5">
                 Tanggal
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-date"
                 name="transaction_date"
                 type="date"
                 defaultValue={new Date().toISOString().slice(0, 10)}
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="tx-category" className={labelClass}>
+              <Label htmlFor="tx-category" className="mb-1.5">
                 Kategori
-              </label>
+              </Label>
               <select
                 id="tx-category"
                 name="category_id"
                 required
                 key={formDirection}
-                className={inputClass}
+                className={selectClass}
               >
                 {formCategories.length === 0 && (
                   <option value="">
@@ -443,51 +441,47 @@ export default function LedgerView() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-account" className={labelClass}>
+              <Label htmlFor="tx-account" className="mb-1.5">
                 Akun (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-account"
                 name="account"
                 type="text"
                 placeholder="mis. Cash, BCA"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="tx-description" className={labelClass}>
+              <Label htmlFor="tx-description" className="mb-1.5">
                 Keterangan (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-description"
                 name="description"
                 type="text"
                 placeholder="mis. Isi angin balon"
-                className={inputClass}
               />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="tx-period-start" className={labelClass}>
+              <Label htmlFor="tx-period-start" className="mb-1.5">
                 Periode gaji mulai (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-period-start"
                 name="period_start"
                 type="date"
-                className={inputClass}
               />
             </div>
             <div>
-              <label htmlFor="tx-period-end" className={labelClass}>
+              <Label htmlFor="tx-period-end" className="mb-1.5">
                 Periode gaji akhir (opsional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="tx-period-end"
                 name="period_end"
                 type="date"
-                className={inputClass}
               />
             </div>
           </div>
@@ -497,7 +491,7 @@ export default function LedgerView() {
           </button>
         </form>
         {error && (
-          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -543,7 +537,7 @@ export default function LedgerView() {
                   setDirectionFilter("");
                   setCategoryFilter("");
                 }}
-                className="text-sm font-medium text-gray-900 underline underline-offset-4"
+                className="text-sm font-medium text-foreground underline underline-offset-4"
               >
                 Reset Filter
               </button>
@@ -551,21 +545,21 @@ export default function LedgerView() {
           </EmptyState>
         ) : (
           <>
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-border">
               {list.items.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
                       r.direction === "in"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
+                        ? "bg-green-100 text-emerald-700"
+                        : "bg-red-100 text-destructive"
                     }`}
                   >
                     {r.direction === "in" ? "+" : "−"}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-medium text-gray-900">
+                      <p className="truncate text-sm font-medium text-foreground">
                         {r.description || r.category?.name || "Transaksi"}
                       </p>
                       {reversedIds.has(r.id) && (
@@ -575,7 +569,7 @@ export default function LedgerView() {
                         <Badge tone="gray">Pembalikan</Badge>
                       )}
                     </div>
-                    <p className="truncate text-xs text-gray-400">
+                    <p className="truncate text-xs text-muted-foreground">
                       {[
                         formatDate(r.transaction_date),
                         r.category?.name,
@@ -588,7 +582,7 @@ export default function LedgerView() {
                   <div className="flex shrink-0 items-center gap-2">
                     <span
                       className={`text-sm font-semibold ${
-                        r.direction === "in" ? "text-green-700" : "text-red-700"
+                        r.direction === "in" ? "text-emerald-700" : "text-destructive"
                       }`}
                     >
                       {r.direction === "in" ? "+" : "−"}
@@ -598,7 +592,7 @@ export default function LedgerView() {
                       <button
                         type="button"
                         onClick={() => setConfirmRow(r)}
-                        className="rounded-lg px-2 py-1.5 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                        className="rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                       >
                         Balikkan
                       </button>
@@ -621,24 +615,24 @@ export default function LedgerView() {
                   </li>
                 ))}
             </ul>
-            <div className="border-t border-gray-100 px-4 py-2.5 text-center">
+            <div className="border-t border-border px-4 py-2.5 text-center">
               {list.error ? (
                 <div className="flex items-center justify-center gap-3">
-                  <p className="text-sm text-red-600">Gagal memuat. Coba lagi</p>
+                  <p className="text-sm text-destructive">Gagal memuat. Coba lagi</p>
                   <button
                     type="button"
                     onClick={list.retry}
-                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+                    className="rounded-lg border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted/40"
                   >
                     Coba Lagi
                   </button>
                 </div>
               ) : !list.hasMore ? (
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   Semua transaksi sudah ditampilkan
                 </p>
               ) : (
-                <p className="text-xs text-gray-400">{counter}</p>
+                <p className="text-xs text-muted-foreground">{counter}</p>
               )}
             </div>
           </>
@@ -652,8 +646,8 @@ export default function LedgerView() {
       {/* Category settings */}
       <Card className="p-4">
         <div className="mb-3 flex items-center gap-2">
-          <WalletIcon className="h-4 w-4 text-gray-400" />
-          <h2 className="text-sm font-semibold text-gray-900">
+          <WalletIcon className="h-4 w-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold text-foreground">
             Kategori Transaksi
           </h2>
         </div>
@@ -661,20 +655,19 @@ export default function LedgerView() {
           onSubmit={handleAddCategory}
           className="mb-3 grid gap-2 sm:grid-cols-[1fr_130px_auto]"
         >
-          <input
+          <Input
             type="text"
             required
             placeholder="Kategori baru — mis. Sewa Gudang"
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
-            className={inputClass}
           />
           <select
             value={newCategoryDirection}
             onChange={(e) =>
               setNewCategoryDirection(e.target.value as "in" | "out")
             }
-            className={inputClass}
+            className={selectClass}
             aria-label="Arah kategori"
           >
             <option value="out">Keluar</option>
@@ -689,14 +682,14 @@ export default function LedgerView() {
             Tambah
           </button>
         </form>
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-border">
           {categories.map((c) => (
             <li
               key={c.id}
               className="flex items-center justify-between gap-3 py-2"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-sm text-gray-900">{c.name}</span>
+                <span className="truncate text-sm text-foreground">{c.name}</span>
                 <Badge tone={c.direction === "in" ? "green" : "red"}>
                   {c.direction === "in" ? "Masuk" : "Keluar"}
                 </Badge>
@@ -706,7 +699,7 @@ export default function LedgerView() {
                 type="button"
                 disabled={categoryBusy}
                 onClick={() => toggleCategory(c)}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
               >
                 <PencilIcon className="h-3.5 w-3.5" />
                 {c.is_active ? "Nonaktifkan" : "Aktifkan"}
@@ -724,7 +717,7 @@ export default function LedgerView() {
         onConfirm={performReverse}
         onClose={() => setConfirmRow(null)}
       >
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           Buku kas bersifat append-only: transaksi tidak pernah dihapus
           atau diedit. Salah catat dibalikkan dengan baris pembalikan,
           lalu catat yang benar.

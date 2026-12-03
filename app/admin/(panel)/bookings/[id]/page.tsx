@@ -7,6 +7,7 @@ import type {
   Product,
   ProductCostSource,
 } from "@/lib/types";
+import Link from "next/link";
 import BookingItemsPanel, {
   type BookingCatalogItem,
   type BookingItemRow,
@@ -64,7 +65,32 @@ export default async function BookingDetailPage(props: {
     .eq("booking_id", params.id)
     .order("created_at");
 
+  // Header-level totals for the DP shortcut: billed total mirrors the
+  // final-invoice builder, paid is net money already in the ledger.
+  const [{ data: headerItems }, { data: headerTx }] = await Promise.all([
+    supabase
+      .from("booking_items")
+      .select("quantity, unit_price, is_included")
+      .eq("booking_id", params.id),
+    supabase
+      .from("transactions")
+      .select("direction, amount, invoice_id")
+      .eq("booking_id", params.id)
+      .not("invoice_id", "is", null),
+  ]);
+  const bookingTotal =
+    Number(booking.package_price ?? 0) +
+    (headerItems ?? [])
+      .filter((it) => !it.is_included)
+      .reduce((sum, it) => sum + Number(it.unit_price) * it.quantity, 0) +
+    Number(booking.transport_fee ?? 0);
+  const bookingPaid = (headerTx ?? []).reduce(
+    (sum, t) => sum + (t.direction === "in" ? Number(t.amount) : -Number(t.amount)),
+    0,
+  );
+
   const b = booking as BookingWithProduct;
+  const needsConfirmation = b.status !== "confirmed" && b.status !== "done";
 
   return (
     <div>
@@ -82,7 +108,7 @@ export default async function BookingDetailPage(props: {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-semibold text-foreground">
               {b.customer_name}
             </h1>
             <BookingStatusBadge status={b.status} />
@@ -95,7 +121,7 @@ export default async function BookingDetailPage(props: {
               <Badge tone="amber">DP Belum</Badge>
             )}
           </div>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             {b.products?.name ?? "Booking custom"}
             {b.celebrant_name ? ` · Untuk ${b.celebrant_name}` : ""} ·{" "}
             {formatDate(b.event_date)}
@@ -103,52 +129,75 @@ export default async function BookingDetailPage(props: {
         </div>
         <BookingDetailActions
           bookingId={b.id}
+          bookingStatus={b.status}
           dpReceivedAt={b.dp_received_at}
           projectStatus={b.project_status}
           invoices={(invoiceRefs ?? []) as InvoiceRef[]}
+          total={bookingTotal}
+          paid={bookingPaid}
         />
       </div>
+
+      {needsConfirmation && (
+        <Card className="mb-6 border-amber-200 bg-amber-500/10 p-4">
+          <p className="text-sm font-medium text-amber-800">
+            Booking {b.products ? "dari katalog" : "ini"} belum dikonfirmasi
+            {b.status === "cancelled" ? " (dibatalkan)" : ""}.
+          </p>
+          <p className="mt-1 text-sm text-amber-700">
+            {b.status === "cancelled"
+              ? "Booking yang dibatalkan tidak bisa dibuatkan invoice."
+              : "Klik Ubah untuk mengubah status menjadi Confirmed dan melengkapi ongkir/biaya transport. Invoice baru bisa dibuat setelah booking dikonfirmasi."}
+          </p>
+          <Link
+            href={`/admin/bookings/${b.id}/edit`}
+            className="mt-3 inline-flex h-8 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+          >
+            Ubah booking
+          </Link>
+        </Card>
+      )}
 
       <Card className="mb-6 p-5">
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Telepon
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">{b.phone}</dd>
+            <dd className="mt-0.5 text-sm text-foreground">{b.phone}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Tanggal Acara
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">
+            <dd className="mt-0.5 text-sm text-foreground">
               {formatDate(b.event_date)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Tanggal Pemasangan
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">
+            <dd className="mt-0.5 text-sm text-foreground">
               {formatDate(b.installation_date)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Nama yang Dirayakan
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">
+            <dd className="mt-0.5 text-sm text-foreground">
               {b.celebrant_name ?? "—"}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Produk
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">
+            <dd className="mt-0.5 text-sm text-foreground">
               {b.products?.name ?? "— Custom / tanpa paket —"}
               {b.product_id && (
-                <span className="mt-0.5 block text-xs text-gray-400">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   {b.package_price != null
                     ? formatRupiah(b.package_price)
                     : "Harga paket belum tercatat"}
@@ -157,14 +206,14 @@ export default async function BookingDetailPage(props: {
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Biaya Transport
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">
+            <dd className="mt-0.5 text-sm text-foreground">
               {b.transport_fee != null ? formatRupiah(b.transport_fee) : "—"}
               {(b.transport_fuel_cost != null ||
                 b.transport_toll_cost != null) && (
-                <span className="mt-0.5 block text-xs text-gray-400">
+                <span className="mt-0.5 block text-xs text-muted-foreground">
                   Trip: bensin{" "}
                   {formatRupiah(b.transport_fuel_cost ?? 0)} · toll{" "}
                   {formatRupiah(b.transport_toll_cost ?? 0)}
@@ -173,33 +222,33 @@ export default async function BookingDetailPage(props: {
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Alamat Acara
             </dt>
-            <dd className="mt-0.5 whitespace-pre-line text-sm text-gray-900">
+            <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground">
               {b.event_address}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Tema
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">{b.theme ?? "—"}</dd>
+            <dd className="mt-0.5 text-sm text-foreground">{b.theme ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               DP Diterima
             </dt>
-            <dd className="mt-0.5 text-sm text-gray-900">
+            <dd className="mt-0.5 text-sm text-foreground">
               {b.dp_received_at ? formatDateTime(b.dp_received_at) : "—"}
             </dd>
           </div>
           {b.message && (
             <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Pesan / Catatan
               </dt>
-              <dd className="mt-0.5 whitespace-pre-line text-sm text-gray-900">
+              <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground">
                 {b.message}
               </dd>
             </div>
@@ -653,31 +702,31 @@ function BookingMarginPanel({
   const actualMargin = actualRevenue - actualCosts;
 
   const money = (n: number) => (
-    <span className={n < 0 ? "text-red-600" : undefined}>{formatRupiah(n)}</span>
+    <span className={n < 0 ? "text-destructive" : undefined}>{formatRupiah(n)}</span>
   );
 
   return (
     <Card>
-      <div className="border-b border-gray-100 px-4 py-3">
-        <p className="text-sm font-semibold text-gray-900">Margin Acara</p>
-        <p className="text-xs text-gray-400">
-          Estimasi sebelum acara vs kenyataan dari buku kas
+      <div className="border-b border-border px-4 py-3">
+        <p className="text-sm font-semibold text-foreground">Margin Acara</p>
+        <p className="text-xs text-muted-foreground">
+          Rencana (nilai kontrak) vs kas yang benar-benar masuk/keluar
         </p>
       </div>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-100 text-left text-xs uppercase tracking-wide text-gray-400">
+          <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
             <th className="px-4 py-2 font-medium">Pos</th>
             <th className="px-4 py-2 text-right font-medium">Diperkirakan</th>
-            <th className="px-4 py-2 text-right font-medium">Aktual</th>
+            <th className="px-4 py-2 text-right font-medium">Kas aktual</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50">
+        <tbody className="divide-y divide-border">
           <tr>
-            <td className="px-4 py-2 text-gray-700">
+            <td className="px-4 py-2 text-foreground">
               Pendapatan
               {!hasFinalInvoice && (
-                <span className="block text-xs text-gray-400">
+                <span className="block text-xs text-muted-foreground">
                   dari total booking
                 </span>
               )}
@@ -686,25 +735,25 @@ function BookingMarginPanel({
             <td className="px-4 py-2 text-right">{money(actualRevenue)}</td>
           </tr>
           <tr>
-            <td className="px-4 py-2 text-gray-700">
+            <td className="px-4 py-2 text-foreground">
               Bahan (consumable)
-              <span className="block text-xs text-gray-400">estimasi biaya</span>
+              <span className="block text-xs text-muted-foreground">estimasi biaya</span>
             </td>
             <td className="px-4 py-2 text-right">{money(materialsExpected)}</td>
             <td className="px-4 py-2 text-right">{money(materialsExpected)}</td>
           </tr>
           <tr>
-            <td className="px-4 py-2 text-gray-700">
+            <td className="px-4 py-2 text-foreground">
               Vendor
-              <span className="block text-xs text-gray-400">estimasi biaya</span>
+              <span className="block text-xs text-muted-foreground">estimasi biaya</span>
             </td>
             <td className="px-4 py-2 text-right">{money(vendorExpected)}</td>
             <td className="px-4 py-2 text-right">{money(vendorExpected)}</td>
           </tr>
           <tr>
-            <td className="px-4 py-2 text-gray-700">
+            <td className="px-4 py-2 text-foreground">
               Transport (bensin + toll)
-              <span className="block text-xs text-gray-400">
+              <span className="block text-xs text-muted-foreground">
                 biaya kendaraan, bukan yang ditagih
               </span>
             </td>
@@ -712,19 +761,19 @@ function BookingMarginPanel({
             <td className="px-4 py-2 text-right">{money(transportExpected)}</td>
           </tr>
           <tr>
-            <td className="px-4 py-2 text-gray-700">Helper / staff</td>
+            <td className="px-4 py-2 text-foreground">Helper / staff</td>
             <td className="px-4 py-2 text-right">{money(helpersExpected)}</td>
             <td className="px-4 py-2 text-right">{money(helpersActual)}</td>
           </tr>
           <tr>
-            <td className="px-4 py-2 text-gray-700">Biaya lain terkait</td>
+            <td className="px-4 py-2 text-foreground">Biaya lain terkait</td>
             <td className="px-4 py-2 text-right">
               {otherExpected > 0 ? money(otherExpected) : "—"}
             </td>
             <td className="px-4 py-2 text-right">{money(otherActual)}</td>
           </tr>
           <tr>
-            <td className="px-4 py-2 font-medium text-gray-900">Total biaya</td>
+            <td className="px-4 py-2 font-medium text-foreground">Total biaya</td>
             <td className="px-4 py-2 text-right font-medium">
               {money(expectedCosts)}
             </td>
@@ -734,14 +783,14 @@ function BookingMarginPanel({
           </tr>
         </tbody>
         <tfoot>
-          <tr className="border-t border-gray-200">
-            <td className="px-4 py-3 font-semibold text-gray-900">Margin</td>
+          <tr className="border-t border-border">
+            <td className="px-4 py-3 font-semibold text-foreground">Margin</td>
             <td className="px-4 py-3 text-right font-semibold">
               {money(expectedMargin)}
             </td>
             <td
               className={`px-4 py-3 text-right font-semibold ${
-                actualMargin < 0 ? "text-red-600" : "text-green-700"
+                actualMargin < 0 ? "text-destructive" : "text-emerald-700"
               }`}
             >
               {money(actualMargin)}
@@ -757,18 +806,22 @@ function BookingMarginPanel({
         </p>
       )}
       {unknownMaterialRows > 0 && (
-        <p className="border-t border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-700">
+        <p className="border-t border-amber-100 bg-amber-500/10 px-4 py-3 text-xs text-amber-700">
           {unknownMaterialRows} baris bahan belum punya harga pokok, jadi
           biayanya dihitung Rp 0. Isi harga pokok di varian item agar margin
           akurat.
         </p>
       )}
-      <p className="border-t border-gray-100 px-4 py-3 text-xs text-gray-400">
-        Pembelian barang via PO hanya dihitung di arus kas, tidak di margin —
-        biaya bahan sudah masuk lewat harga pokok baris invoice. Kolom aktual
-        juga mengurangi bahan, vendor &amp; transport pada nilai yang diketahui
-        (snapshot), jadi jangan catat biaya yang sama dua kali di Buku Kas.
-        Gaji tetap tidak dihitung kecuali ditautkan ke booking ini.
+      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+        <strong className="font-medium text-foreground">Aktual = kas.</strong>{" "}
+        Pendapatan aktual hanya uang yang sudah tercatat masuk di Buku Kas
+        (DP, pelunasan), bukan nilai kontrak — jadi selama tagihan belum lunas,
+        angka ini memang lebih kecil dari kolom rencana. Biaya aktual = helper
+        dan biaya lain yang sudah dibayar, ditambah bahan, vendor &amp;
+        transport pada nilai snapshot yang diketahui. Pembelian barang via PO
+        hanya dihitung di arus kas, tidak di margin, karena biaya bahan sudah
+        masuk lewat harga pokok — jangan catat biaya yang sama dua kali di Buku
+        Kas. Gaji tetap tidak dihitung kecuali ditautkan ke booking ini.
       </p>
     </Card>
   );

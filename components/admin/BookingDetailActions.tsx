@@ -2,9 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { InvoiceStatus, InvoiceType, ProjectStatus } from "@/lib/types";
-import { btnPrimary, btnSecondary, inputClass, labelClass } from "./ui";
+import type {
+  BookingStatus,
+  InvoiceStatus,
+  InvoiceType,
+  ProjectStatus,
+} from "@/lib/types";
+import { formatRupiah } from "./ui";
 import ConfirmModal from "./ConfirmModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
   { value: "not_started", label: "Belum Mulai" },
@@ -23,16 +39,24 @@ export type InvoiceRef = {
 
 type Props = {
   bookingId: string;
+  bookingStatus: BookingStatus;
   dpReceivedAt: string | null;
   projectStatus: ProjectStatus;
   invoices: InvoiceRef[];
+  /** Billed total mirroring the final-invoice builder. */
+  total: number;
+  /** Net payments already recorded in the ledger. */
+  paid: number;
 };
 
 export default function BookingDetailActions({
   bookingId,
+  bookingStatus,
   dpReceivedAt,
   projectStatus,
   invoices,
+  total,
+  paid,
 }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -140,91 +164,103 @@ export default function BookingDetailActions({
     ),
   };
   const hasVoided = invoices.some((i) => i.status === "void");
+  // Issuing an invoice is only possible once the booking is confirmed
+  // (the API enforces it on issue); gate creation here too so the button
+  // does not lead into a dead end.
+  const canInvoice = bookingStatus === "confirmed" || bookingStatus === "done";
+  const invoiceLockHint =
+    bookingStatus === "cancelled"
+      ? "Booking dibatalkan — invoice tidak bisa dibuat"
+      : "Konfirmasi booking lewat Ubah sebelum membuat invoice";
+  const remaining = Math.max(total - paid, 0);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
 
-      <label className="flex items-center gap-2 text-sm text-gray-500">
-        Status Proyek
-        <select
+      <Button asChild variant="outline">
+        <a href={`/admin/bookings/${bookingId}/edit`}>Ubah</a>
+      </Button>
+
+      <div className="flex items-center gap-2">
+        <span className="text-sm text-muted-foreground">Status Proyek</span>
+        <Select
           value={projectStatus}
           disabled={busy}
-          onChange={(e) =>
-            patch({ project_status: e.target.value as ProjectStatus })
+          onValueChange={(value) =>
+            patch({ project_status: value as ProjectStatus })
           }
-          className={`${inputClass} w-auto`}
         >
-          {projectStatusOptions.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger className="w-44" aria-label="Status proyek">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {projectStatusOptions.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       {dpReceivedAt ? (
-        <span className={btnSecondary + " cursor-default"}>DP Diterima</span>
+        <Badge variant="secondary" className="h-9 px-3">
+          DP Diterima
+        </Badge>
       ) : (
-        <button
-          type="button"
-          onClick={markDpReceived}
-          disabled={busy}
-          className={btnPrimary}
-        >
+        <Button type="button" onClick={markDpReceived} disabled={busy}>
           Tandai DP Diterima
-        </button>
+        </Button>
       )}
 
       {liveByType.dp ? (
-        <a
-          href={`/admin/bookings/${bookingId}/invoice/${liveByType.dp.id}`}
-          className={btnSecondary}
-        >
-          Invoice DP
-        </a>
+        <Button asChild variant="outline">
+          <a href={`/admin/bookings/${bookingId}/invoice/${liveByType.dp.id}`}>
+            Invoice DP
+          </a>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={openDpInvoice}
-          disabled={busy}
-          className={btnSecondary}
-          title={
-            dpReceivedAt
-              ? undefined
-              : "Biasanya dibuat saat meminta deposit dari pelanggan"
-          }
+          disabled={busy || !canInvoice}
+          title={canInvoice ? "Invoice DP hanya menagih uang muka" : invoiceLockHint}
         >
           + Invoice DP
-        </button>
+        </Button>
       )}
 
       {liveByType.final ? (
-        <a
-          href={`/admin/bookings/${bookingId}/invoice/${liveByType.final.id}`}
-          className={btnPrimary}
-        >
-          Invoice Final
-        </a>
+        <Button asChild>
+          <a href={`/admin/bookings/${bookingId}/invoice/${liveByType.final.id}`}>
+            Invoice Final
+          </a>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={() => createInvoice("final")}
-          disabled={busy}
-          className={btnPrimary}
+          disabled={busy || !canInvoice}
+          title={
+            canInvoice
+              ? "Invoice final menagih seluruh paket, add-on, dan ongkir"
+              : invoiceLockHint
+          }
         >
           {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
-        </button>
+        </Button>
       )}
 
       <ConfirmModal
         open={dpOpen}
         title="Buat Invoice DP"
-        description="Nominal DP disimpan sebagai satu baris tagihan. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
+        description="Invoice DP hanya menagih uang muka. Invoice final nanti menagih seluruh paket, add-on, dan ongkir. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
         confirmLabel="Buat Invoice DP"
         busyLabel="Membuat…"
         tone="primary"
@@ -239,15 +275,27 @@ export default function BookingDetailActions({
       >
         <div className="space-y-3">
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
-          <div>
-            <label htmlFor="dp-amount" className={labelClass}>
-              Nominal DP (Rp)
-            </label>
-            <input
+          <Field>
+            <div className="flex items-end justify-between gap-2">
+              <FieldLabel htmlFor="dp-amount">Nominal DP (Rp)</FieldLabel>
+              {remaining > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDpAmount(String(remaining));
+                    if (!dpNote.trim()) setDpNote("Pelunasan");
+                  }}
+                  className="text-xs font-medium text-foreground underline underline-offset-2 hover:no-underline"
+                >
+                  Bayar lunas ({formatRupiah(remaining)})
+                </button>
+              )}
+            </div>
+            <Input
               id="dp-amount"
               type="number"
               min={1}
@@ -255,23 +303,24 @@ export default function BookingDetailActions({
               value={dpAmount}
               onChange={(e) => setDpAmount(e.target.value)}
               placeholder="mis. 500000"
-              className={inputClass}
             />
-          </div>
-          <div>
-            <label htmlFor="dp-note" className={labelClass}>
-              Keterangan (opsional)
-            </label>
-            <input
+            <p className="text-xs text-muted-foreground">
+              Sisa tagihan saat ini {formatRupiah(remaining)} dari total{" "}
+              {formatRupiah(total)}. Tombol &ldquo;Bayar lunas&rdquo; mengisi
+              nominal sisa tersebut.
+            </p>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="dp-note">Keterangan (opsional)</FieldLabel>
+            <Input
               id="dp-note"
               type="text"
               maxLength={200}
               value={dpNote}
               onChange={(e) => setDpNote(e.target.value)}
               placeholder="Deposit (DP)"
-              className={inputClass}
             />
-          </div>
+          </Field>
         </div>
       </ConfirmModal>
     </div>

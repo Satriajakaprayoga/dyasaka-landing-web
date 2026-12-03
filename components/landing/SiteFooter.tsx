@@ -5,7 +5,7 @@ const waLink = buildGeneralWhatsAppLink();
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-gradient-to-b from-white to-pink-50/50">
+    <footer className="border-t bg-linear-to-b from-white to-pink-50/50">
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
