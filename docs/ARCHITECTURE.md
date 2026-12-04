@@ -15,7 +15,7 @@ audiences from one codebase:
 | Audience | Surface | Purpose |
 |---|---|---|
 | Customers | `/`, `/catalog`, `/product/[id]`, `/availability`, `/invoice/[token]` | Browse packages, check date availability, book or initiate contact, open a private invoice link |
-| Owner (single admin) | `/admin/*` + `/api/admin/*` | Manage catalog, inventory, bookings, invoices, cash, staff and procurement |
+| Owner / admin / staff lapangan | `/admin/*` + `/api/admin/*` | Role-gated: owner full; admin operational modules; staff only assigned projects + fieldwork |
 
 The defining business insight of this project: **the sale is finalized on
 WhatsApp, not on the website.** Customers can now create a booking themselves
@@ -35,7 +35,7 @@ target market.
 - **Tailwind CSS 3** for styling (no component library)
 - **Supabase** as the entire backend:
   - **Postgres** — data + triggers + Row Level Security (RLS)
-  - **Auth** — email/password, single admin, no public sign-up UI
+  - **Auth** — email/password, owner-created accounts, no public sign-up UI; role + module permissions live in `profiles` / `role_permissions`
   - **Storage** — `product-images` bucket (public read)
 - `@supabase/ssr` for cookie-based auth in server contexts (route gating lives in `proxy.ts`, Next 16's replacement for `middleware.ts`)
 
@@ -95,11 +95,15 @@ There is no custom server, no separate API service, no other database. Supabase
 in the codebase — every admin server component and every API route depends on it.
 It is the seam between Next.js and Supabase auth.
 
-Note: even API routes use the **anon/publishable key**, not the `service_role`
-key. Authorization is enforced by *Postgres RLS* (via the forwarded admin
-session), with an explicit `auth.getUser()` check in each route handler as a
-first line of defense. The database, not application code, is the security
-boundary.
+Almost every API route uses the **anon/publishable key**; authorization is
+enforced by *Postgres RLS* (via the forwarded session), with an explicit
+`auth.getUser()` check in each route handler as a first line of defense. The
+database, not application code, is the security boundary.
+
+The only exception is account management (`/api/admin/users` and
+`/api/admin/role-permissions`): those are owner-only and use a server-only
+`SUPABASE_SERVICE_ROLE_KEY` client (`lib/supabase-admin.ts`) for the Supabase
+Admin API. The key never reaches the browser.
 
 ---
 
@@ -288,34 +292,46 @@ The README describes the flow; here is *why* it is shaped this way.
 
 Defense is layered, and the deepest layer is the database:
 
-1. **Route gate** — `proxy.ts` matches `/admin/:path*`, resolves the user
-   from cookies, and redirects anon users to `/admin/login` (and logged-in
-   users away from the login page).
+1. **Route gate** — `proxy.ts` matches `/admin/:path*` **and
+   `/api/admin/:path*`**. It resolves the session from cookies, loads
+   `profiles` (role + `is_active`), maps the path to a module, and checks
+   `role_permissions`. Unauthorized pages redirect to the role's first
+   allowed page; unauthorized APIs return 401/403 JSON. Owner bypasses the
+   matrix; `/admin/account` is always allowed.
 
-2. **API-route check** — every handler in `app/api/admin/*` calls
-   `supabase.auth.getUser()` and returns 401 before touching data. This matters
-   because API routes are *not* covered by the `proxy.ts` matcher.
+2. **API-route check** — handlers still call `supabase.auth.getUser()` (or
+   `requireOwner` / `requireModule`) before touching data. A few routes are
+   deliberately not mapped in the proxy (transactions, transaction
+   categories) because booking payments are part of the `bookings` module;
+   RLS is what limits those rows.
 
 3. **RLS (the real boundary)** —
-   - anon: `SELECT` on categories, active products (explicit column grants),
-     images, `items` / `item_variants` / `product_items` (the "Paket Termasuk"
+   - anon: `SELECT` on categories, active products, images,
+     `items` / `item_variants` / `product_items` (the "Paket Termasuk"
      display), `product_social_links`, `social_media_types`, `date_capacity`,
      `company_profile`, plus a tightly constrained `INSERT` on `bookings`
      (pending-only, active product, future date, throttled — see §4) and
      `EXECUTE` on `get_invoice_by_token` (SECURITY DEFINER). Nothing else.
-   - `authenticated`: full CRUD on every table, via `auth.role() = 'authenticated'`.
-     Money, staff, supplier and procurement tables deliberately have **no**
-     anon policy.
-   - Storage: policies on `storage.objects` for the `product-images` bucket —
-     authenticated write, public read, bucket forced public
-     (modernized by supabase/migrations/20261006120000_modernize_storage_policies.sql).
+   - `authenticated`: no blanket access. Every table policy calls
+     `public.has_access(module, write)`, which reads `profiles` and
+     `role_permissions` (`none` / `view` / `manage`); owner is always full.
+     Money tables require the `ledger` module, except booking-linked rows
+     that admins may read/write through the `bookings` module.
+   - `staff`: no policy on the base `bookings` / `booking_items` /
+     `checklist_items` / `items` tables. Staff read through the definer views
+     `staff_assigned_bookings`, `staff_booking_items`, `staff_checklist_items`
+     (filtered by `booking_staff` assignment) and write through the
+     assignment-checked RPCs `staff_set_checklist_status` /
+     `staff_set_rental_status`. This keeps prices, margins and payroll out of
+     reach.
+   - Storage: `product-images` writes require the `products` module;
+     `company-assets` writes require `settings`. Public read stays.
 
-**Assumption to be aware of:** "admin" is modeled as *any* authenticated user.
-There is no role table or `is_admin` claim. This is coherent for a
-single-owner business (no sign-up UI exists; the account is created in the
-Supabase dashboard), but adding a second staff login would silently grant
-full admin rights. Hardening would mean checking a specific user ID or a
-custom JWT claim in the policies.
+**Role model:** `profiles.role` is `owner` / `admin` / `staff`; the matrix is
+editable at `/admin/settings/access`. Owner is never configurable (lockout
+protection). Accounts are created by the owner with a temporary password;
+public sign-up stays disabled. Deactivation sets a Supabase ban so existing
+sessions stop at the proxy.
 
 ---
 

@@ -19,6 +19,8 @@ export type AdminNavItem = {
   href: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
+  /** Modul hak akses yang mengizinkan menu ini tampil. */
+  module: string;
 };
 
 export type AdminNavGroup = {
@@ -30,39 +32,111 @@ export const adminNavGroups: AdminNavGroup[] = [
   {
     label: "Operasional",
     items: [
-      { href: "/admin", label: "Dashboard", icon: DashboardIcon },
-      { href: "/admin/bookings", label: "Booking", icon: CalendarIcon },
-      { href: "/admin/projects", label: "Project", icon: ClipboardIcon },
+      {
+        href: "/admin",
+        label: "Dashboard",
+        icon: DashboardIcon,
+        module: "dashboard",
+      },
+      {
+        href: "/admin/bookings",
+        label: "Booking",
+        icon: CalendarIcon,
+        module: "bookings",
+      },
+      {
+        href: "/admin/projects",
+        label: "Project",
+        icon: ClipboardIcon,
+        module: "projects",
+      },
     ],
   },
   {
     label: "Katalog",
     items: [
-      { href: "/admin/products", label: "Produk", icon: PackageIcon },
-      { href: "/admin/items", label: "Inventori", icon: LayersIcon },
-      { href: "/admin/vendors", label: "Vendor", icon: UsersIcon },
-      { href: "/admin/suppliers", label: "Supplier", icon: TruckIcon },
+      {
+        href: "/admin/products",
+        label: "Produk",
+        icon: PackageIcon,
+        module: "products",
+      },
+      {
+        href: "/admin/items",
+        label: "Inventori",
+        icon: LayersIcon,
+        module: "inventory",
+      },
+      {
+        href: "/admin/vendors",
+        label: "Vendor",
+        icon: UsersIcon,
+        module: "vendors",
+      },
+      {
+        href: "/admin/suppliers",
+        label: "Supplier",
+        icon: TruckIcon,
+        module: "suppliers",
+      },
     ],
   },
   {
     label: "Keuangan",
     items: [
-      { href: "/admin/ledger", label: "Kas", icon: WalletIcon },
-      { href: "/admin/report", label: "Laporan", icon: ChartIcon },
-      { href: "/admin/plans", label: "Rencana", icon: ClipboardIcon },
-      { href: "/admin/orders", label: "Pembelian", icon: CartIcon },
+      {
+        href: "/admin/ledger",
+        label: "Kas",
+        icon: WalletIcon,
+        module: "ledger",
+      },
+      {
+        href: "/admin/report",
+        label: "Laporan",
+        icon: ChartIcon,
+        module: "reports",
+      },
+      {
+        href: "/admin/plans",
+        label: "Rencana",
+        icon: ClipboardIcon,
+        module: "plans",
+      },
+      {
+        href: "/admin/orders",
+        label: "Pembelian",
+        icon: CartIcon,
+        module: "orders",
+      },
     ],
   },
   {
     label: "Tim & Sistem",
     items: [
-      { href: "/admin/staff", label: "Staff", icon: UserIcon },
+      {
+        href: "/admin/staff",
+        label: "Staff",
+        icon: UserIcon,
+        module: "staff",
+      },
       {
         href: "/admin/social-media-types",
         label: "Tipe Sosial Media",
         icon: ExternalLinkIcon,
+        module: "social",
       },
-      { href: "/admin/settings", label: "Pengaturan", icon: SettingsIcon },
+      {
+        href: "/admin/settings",
+        label: "Pengaturan",
+        icon: SettingsIcon,
+        module: "settings",
+      },
+      {
+        href: "/admin/users",
+        label: "Akun Pengguna",
+        icon: UsersIcon,
+        module: "users",
+      },
     ],
   },
 ];

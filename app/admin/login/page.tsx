@@ -1,12 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+
+function LoginNotice() {
+  const params = useSearchParams();
+  if (params.get("error") !== "access") return null;
+
+  return (
+    <div
+      role="status"
+      className="mb-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800"
+    >
+      Akun ini tidak aktif atau belum memiliki profil akses. Hubungi pemilik
+      untuk mengaktifkannya.
+    </div>
+  );
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -69,6 +84,10 @@ export default function AdminLoginPage() {
               Masuk ke panel admin
             </p>
           </div>
+
+          <Suspense fallback={null}>
+            <LoginNotice />
+          </Suspense>
 
           <form onSubmit={handleSubmit}>
             <FieldGroup className="gap-4">

@@ -36,7 +36,9 @@ Keep claims verifiable against the code: file paths include the `(public)` / `(p
 
 ## Admin panel (`app/admin/(panel)` — session required)
 
-Desktop uses the shadcn sidebar (`AdminSidebar`, `collapsible="icon"`): the header's `SidebarTrigger` collapses it to an icon rail, and hovering a rail icon shows the label. Phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`, `md:hidden`) with Dashboard, Produk, Inventori, Booking and **Lainnya**; Lainnya (or the header trigger) opens the same sidebar as a `Sheet` listing the remaining items (Vendor, Supplier, Project, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Lihat Situs, Keluar). The panel content reserves bottom space for the bar, including the safe-area inset.
+Desktop uses the shadcn sidebar (`AdminSidebar`, `collapsible="icon"`): the header's `SidebarTrigger` collapses it to an icon rail, and hovering a rail icon shows the label. Phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`, `md:hidden`) with Dashboard, Produk, Inventori, Booking, Project and **Lainnya**; Lainnya (or the header trigger) opens the same sidebar as a `Sheet` listing the remaining items (Vendor, Supplier, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Akun Pengguna, Lihat Situs, Akun Saya, Keluar).
+
+Every menu item carries a `module` key. `proxy.ts` and `AdminSidebar`/`BottomNav` read the signed-in role's `role_permissions`; items with `none` disappear and unauthorized routes redirect to the role's first allowed page. Staff lapangan therefore sees only **Project** (assigned events) and **Akun Saya**. Pemilik selalu penuh; admin/staff are configured at `/admin/settings/access`. The panel content reserves bottom space for the bar, including the safe-area inset.
 
 The sidebar/mobile header mark comes from `company_profile.logo_url` (read by the panel layout) and the loading screens use the same logo; both fall back to the balloon mark when no logo is set. The “Dyasaka” text is unchanged.
 
@@ -69,6 +71,9 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/orders/[id]` | [admin/orders-detail.md](admin/orders-detail.md) | PO lifecycle: send to supplier, receive goods into stock, pay into the ledger |
 | `/admin/categories` | [admin/categories.md](admin/categories.md) | Product category CRUD (inline rename, pagination) |
 | `/admin/settings` | [admin/settings.md](admin/settings.md) | Company profile (single row, logo upload) + bank account list for invoices |
+| `/admin/settings/access` | [admin/settings-access.md](admin/settings-access.md) | Dynamic module × role permission matrix (pemilik only) |
+| `/admin/users` | [admin/users.md](admin/users.md) | Accounts: create, role, staff link, password reset, deactivate, delete (pemilik only) |
+| `/admin/account` | [admin/account.md](admin/account.md) | Signed-in account info + self-service password change (all roles) |
 | `/admin/social-media-types` | [admin/social-media-types.md](admin/social-media-types.md) | Master list of social-media platform types (YouTube, Instagram, …) used by product links |
 
 ## API routes (`app/api/admin` — JSON, session required)
@@ -98,6 +103,9 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/api/admin/purchase-orders` | [api/admin-purchase-orders.md](api/admin-purchase-orders.md) | POST (draft + plan links), PATCH (`action` dispatch: save / order / receive / cancel / pay), DELETE (draft only) |
 | `/api/admin/invoices` | [api/admin-invoices.md](api/admin-invoices.md) | POST (dp/final draft + prefill), PATCH (`action` dispatch: save-lines / issue / record-payment / void), DELETE (draft only) |
 | `/api/admin/social-media-types` | [api/admin-social-media-types.md](api/admin-social-media-types.md) | GET (paginated list, `search`), POST, PATCH, DELETE (409 while a product link still uses the type) |
+| `/api/admin/users` | [api/admin-users.md](api/admin-users.md) | GET, POST, PATCH, DELETE — owner-only, Supabase Admin API |
+| `/api/admin/role-permissions` | [api/admin-role-permissions.md](api/admin-role-permissions.md) | GET catalog + rows, PATCH bulk matrix — owner-only |
+| `/api/admin/fieldwork` | [api/admin-fieldwork.md](api/admin-fieldwork.md) | POST — assignment-checked checklist/rental RPCs for staff lapangan |
 
 ## Infrastructure routes
 

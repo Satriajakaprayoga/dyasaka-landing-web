@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase-server";
+import { getSessionProfile } from "@/lib/admin-auth";
+import StaffFieldworkView, {
+  type StaffBooking,
+  type StaffChecklistRow,
+  type StaffItem,
+} from "@/components/admin/StaffFieldworkView";
 import type {
   Booking,
   BookingStaffStatus,
@@ -93,6 +99,41 @@ export default async function ProjectDetailPage(props: {
   const params = await props.params;
   const bookingId = params.id;
   const supabase = await createServerSupabase();
+  const profile = await getSessionProfile(supabase);
+
+  // Staff lapangan memakai tampilan kerja yang aman: tanpa invoice, gaji,
+  // margin, atau harga. View hanya mengembalikan acara yang ditugaskan.
+  if (profile?.role === "staff") {
+    const [bookingRes, itemsRes, checklistRes] = await Promise.all([
+      supabase
+        .from("staff_assigned_bookings")
+        .select("*")
+        .eq("id", bookingId)
+        .maybeSingle(),
+      supabase
+        .from("staff_booking_items")
+        .select("*")
+        .eq("booking_id", bookingId)
+        .order("item_name"),
+      supabase
+        .from("staff_checklist_items")
+        .select("*")
+        .eq("booking_id", bookingId)
+        .order("sort_order"),
+    ]);
+
+    if (!bookingRes.data) notFound();
+
+    return (
+      <StaffFieldworkView
+        booking={bookingRes.data as unknown as StaffBooking}
+        items={(itemsRes.data ?? []) as unknown as StaffItem[]}
+        checklist={
+          (checklistRes.data ?? []) as unknown as StaffChecklistRow[]
+        }
+      />
+    );
+  }
 
   const [bookingRes, checklistRes, staffRes, invoicesRes, txRes] =
     await Promise.all([

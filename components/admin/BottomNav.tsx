@@ -4,38 +4,74 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarIcon,
+  ClipboardIcon,
   DashboardIcon,
   DotsIcon,
   LayersIcon,
   PackageIcon,
 } from "./icons";
 import { useSidebar } from "@/components/ui/sidebar";
+import { canAccess, type AccessLevel } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/admin", label: "Dashboard", icon: DashboardIcon },
-  { href: "/admin/products", label: "Produk", icon: PackageIcon },
-  { href: "/admin/items", label: "Inventori", icon: LayersIcon },
-  { href: "/admin/bookings", label: "Booking", icon: CalendarIcon },
+  { href: "/admin", label: "Dashboard", icon: DashboardIcon, module: "dashboard" },
+  {
+    href: "/admin/products",
+    label: "Produk",
+    icon: PackageIcon,
+    module: "products",
+  },
+  {
+    href: "/admin/items",
+    label: "Inventori",
+    icon: LayersIcon,
+    module: "inventory",
+  },
+  {
+    href: "/admin/bookings",
+    label: "Booking",
+    icon: CalendarIcon,
+    module: "bookings",
+  },
+  {
+    href: "/admin/projects",
+    label: "Project",
+    icon: ClipboardIcon,
+    module: "projects",
+  },
 ];
 
-// Phone-only tab bar. Desktop keeps the sidebar; the fifth tab opens the
+// Phone-only tab bar. Desktop keeps the sidebar; the last tab opens the
 // same sidebar as a sheet for the remaining destinations.
-export default function BottomNav() {
+export default function BottomNav({
+  permissions,
+}: {
+  permissions: Record<string, AccessLevel>;
+}) {
   const pathname = usePathname();
   const { openMobile, setOpenMobile } = useSidebar();
 
+  const visibleItems = navItems.filter((item) =>
+    canAccess(permissions[item.module], false),
+  );
+
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
-  const otherActive = !navItems.some((item) => isActive(item.href));
+  const otherActive = !visibleItems.some((item) => isActive(item.href));
 
   return (
     <nav
       aria-label="Navigasi utama"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <div className="grid grid-cols-5">
-        {navItems.map((item) => {
+      <div
+        className="grid"
+        style={{
+          gridTemplateColumns: `repeat(${visibleItems.length + 1}, minmax(0, 1fr))`,
+        }}
+      >
+        {visibleItems.map((item) => {
           const active = isActive(item.href);
           return (
             <Link

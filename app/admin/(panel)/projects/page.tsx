@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createServerSupabase } from "@/lib/supabase-server";
+import { getSessionProfile } from "@/lib/admin-auth";
 import type {
   BookingStaffStatus,
   ChecklistPhase,
@@ -103,6 +104,108 @@ export default async function ProjectsPage(props: {
   const today = todayKey();
 
   const supabase = await createServerSupabase();
+  const profile = await getSessionProfile(supabase);
+
+  // Staff lapangan hanya melihat acara yang ditugaskan, lewat view aman
+  // tanpa harga/margin. Readiness tidak dihitung: datanya bukan haknya.
+  if (profile?.role === "staff") {
+    const { data: assigned, error: assignedError } = await supabase
+      .from("staff_assigned_bookings")
+      .select("*")
+      .order("event_date", { ascending: true })
+      .limit(200);
+
+    const rows = (assigned ?? []) as unknown as {
+      id: string;
+      customer_name: string;
+      celebrant_name: string | null;
+      event_date: string;
+      project_status: ProjectStatus;
+      product_name: string | null;
+    }[];
+
+    const progress = new Map<string, { done: number; total: number }>();
+    if (rows.length > 0) {
+      const { data: checklistRows } = await supabase
+        .from("staff_checklist_items")
+        .select("booking_id, status")
+        .in(
+          "booking_id",
+          rows.map((row) => row.id),
+        );
+
+      for (const row of checklistRows ?? []) {
+        const current = progress.get(row.booking_id) ?? { done: 0, total: 0 };
+        current.total += 1;
+        if (row.status === "done") current.done += 1;
+        progress.set(row.booking_id, current);
+      }
+    }
+
+    return (
+      <div>
+        <div className="mb-4">
+          <Breadcrumbs items={[{ label: "Project" }]} />
+        </div>
+
+        <PageHeader
+          title="Project Saya"
+          subtitle="Acara yang ditugaskan kepadamu — terdekat lebih dulu."
+        />
+
+        {assignedError ? (
+          <Card className="p-6">
+            <p className="text-center text-sm text-destructive">
+              Gagal memuat project. Muat ulang halaman untuk mencoba lagi.
+            </p>
+          </Card>
+        ) : rows.length === 0 ? (
+          <Card className="p-6">
+            <p className="text-center text-sm text-muted-foreground">
+              Belum ada acara yang ditugaskan kepadamu.
+            </p>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden divide-y divide-border">
+            {rows.map((row) => {
+              const p = progress.get(row.id) ?? { done: 0, total: 0 };
+              return (
+                <Link
+                  key={row.id}
+                  href={`/admin/projects/${row.id}`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-muted/40"
+                >
+                  <span className="w-20 shrink-0 text-xs text-muted-foreground">
+                    {formatDate(row.event_date)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {row.customer_name}
+                      {row.celebrant_name && (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          · {row.celebrant_name}
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {row.product_name ?? "Booking custom"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <ProjectStatusBadge status={row.project_status} />
+                    <Badge tone={p.done === p.total && p.total > 0 ? "green" : "amber"}>
+                      Checklist {p.done}/{p.total}
+                    </Badge>
+                  </div>
+                </Link>
+              );
+            })}
+          </Card>
+        )}
+      </div>
+    );
+  }
 
   let query = supabase
     .from("bookings")

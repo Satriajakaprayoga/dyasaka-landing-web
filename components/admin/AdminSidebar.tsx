@@ -18,9 +18,13 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { adminNavGroups } from "./admin-nav";
-import { ExternalLinkIcon, LogOutIcon } from "./icons";
+import { ExternalLinkIcon, LogOutIcon, UserIcon } from "./icons";
+import { canAccess, type AccessLevel } from "@/lib/access";
 
-type Props = { logoUrl: string | null };
+type Props = {
+  logoUrl: string | null;
+  permissions: Record<string, AccessLevel>;
+};
 
 function BrandMark({
   logoUrl,
@@ -44,10 +48,19 @@ function BrandMark({
   );
 }
 
-export default function AdminSidebar({ logoUrl }: Props) {
+export default function AdminSidebar({ logoUrl, permissions }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebar();
+
+  const groups = adminNavGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        canAccess(permissions[item.module], false),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 
   function isActive(href: string) {
     return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
@@ -89,7 +102,7 @@ export default function AdminSidebar({ logoUrl }: Props) {
       </SidebarHeader>
 
       <SidebarContent className="gap-0 py-1">
-        {adminNavGroups.map((group) => (
+        {groups.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -128,6 +141,14 @@ export default function AdminSidebar({ logoUrl }: Props) {
               <Link href="/" onClick={closeMobile}>
                 <ExternalLinkIcon className="h-4 w-4 shrink-0" />
                 <span>Lihat Situs</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Akun Saya">
+              <Link href="/admin/account" onClick={closeMobile}>
+                <UserIcon className="h-4 w-4 shrink-0" />
+                <span>Akun Saya</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -11,7 +11,8 @@
 2. In the Supabase SQL editor (or with the Supabase CLI) run every file in
    `supabase/migrations/` in filename order. The first file is the initial
    schema; later ones add inventory, the booking workflow, invoices, the
-   ledger, staff/procurement and the public read policies. Do **not** run
+   ledger, staff/procurement, role & access control and the public read
+   policies. Do **not** run
    `supabase/schema.sql` as well — it is a historical snapshot of the
    original five-table schema and would collide with the migrations.
 3. Create a Storage bucket named `product-images` (the
@@ -21,6 +22,7 @@
    ```
    NEXT_PUBLIC_SUPABASE_URL=your-project-url
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # server only, akun & hak akses
    NEXT_PUBLIC_BUSINESS_WA_NUMBER=your-wa-number
    NEXT_PUBLIC_SITE_URL=your-public-url   # optional, used for JSON-LD
    ```
