@@ -101,11 +101,14 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
   green / `Dibatalkan` gray), planned pay vs **actual pay read from the
   ledger** (Σ `out` rows carrying that `booking_staff_id` — never typed
   by hand).
-- **Bayar** — inline form (amount prefilled with the remaining planned
-  pay, date, out-category defaulting to the seeded helper-pay category,
-  description `Bayar helper {name} — {booking}`) → `POST
-  /api/admin/transactions` with `booking_staff_id` + `staff_id` links,
-  so the ledger stays the single money source.
+- **Bayar** — only when the assignment is not cancelled, the booking is
+  not cancelled, and a remaining balance exists. The inline form
+  prefills the remaining planned pay, caps the amount at it (submit stays
+  disabled outside `1…remaining` and the API re-checks the same limit),
+  uses today's Jakarta date, an out-category defaulting to the seeded
+  helper-pay category, and description `Bayar helper {name} — {booking}`
+  → `POST /api/admin/transactions` with `booking_staff_id` + `staff_id`
+  links, so the ledger stays the single money source.
 - **Konfirmasi / Batal** status buttons (`PATCH { status }`); **Hapus**
   offered only while nothing has been paid.
 - **Amber double-booking warning** — the same person on another

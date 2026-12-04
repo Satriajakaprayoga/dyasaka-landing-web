@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
 import type {
   Booking,
+  BookingStatus,
   ChecklistItem,
   Product,
   ProductCostSource,
@@ -273,6 +274,7 @@ export default async function BookingDetailPage(props: {
             b.package_cost_source ?? b.products?.cost_source ?? null
           }
           customerName={b.customer_name}
+          bookingStatus={b.status}
         />
       </Suspense>
     </div>
@@ -291,6 +293,7 @@ async function BookingPanelsSection({
   productVendorPrice,
   packageCostSource,
   customerName,
+  bookingStatus,
 }: {
   bookingId: string;
   eventDate: string;
@@ -303,6 +306,7 @@ async function BookingPanelsSection({
   productVendorPrice: number | null;
   packageCostSource: ProductCostSource | null;
   customerName: string;
+  bookingStatus: BookingStatus;
 }) {
   const supabase = await createServerSupabase();
 
@@ -641,6 +645,7 @@ async function BookingPanelsSection({
       <BookingStaffPanel
         bookingId={bookingId}
         bookingLabel={customerName}
+        bookingStatus={bookingStatus}
         staff={staffRes.data ?? []}
         assignments={assignments}
         paidByAssignment={paidByAssignment}

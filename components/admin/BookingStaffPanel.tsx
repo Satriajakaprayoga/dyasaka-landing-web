@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { BookingStaff, StaffMember, TransactionCategory } from "@/lib/types";
+import type {
+  BookingStaff,
+  BookingStatus,
+  StaffMember,
+  TransactionCategory,
+} from "@/lib/types";
+import { todayKey } from "@/lib/date";
 import {
   Badge,
   Card,
@@ -30,6 +36,7 @@ const statusBadge: Record<BookingStaff["status"], { label: string; tone: "amber"
 export default function BookingStaffPanel({
   bookingId,
   bookingLabel,
+  bookingStatus,
   staff,
   assignments,
   paidByAssignment,
@@ -38,6 +45,7 @@ export default function BookingStaffPanel({
 }: {
   bookingId: string;
   bookingLabel: string;
+  bookingStatus: BookingStatus;
   staff: StaffMember[];
   assignments: StaffAssignmentRow[];
   paidByAssignment: Record<string, number>;
@@ -51,6 +59,8 @@ export default function BookingStaffPanel({
   const [confirmDelete, setConfirmDelete] = useState<StaffAssignmentRow | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [payValue, setPayValue] = useState("");
+  // Controlled so the submit button can enforce the same cap as the API.
+  const [payAmount, setPayAmount] = useState("");
 
   const activeStaff = staff.filter((s) => s.is_active);
   const expectedTotal = assignments
@@ -116,10 +126,25 @@ export default function BookingStaffPanel({
       setError("Kategori pengeluaran tidak tersedia");
       return;
     }
+
+    // Mirror POST /api/admin/transactions before sending, so an invalid
+    // amount never becomes a server round trip.
+    const paid = paidByAssignment[a.id] ?? 0;
+    const remaining = Math.max(Number(a.planned_pay) - paid, 0);
+    const amount = Number(payAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("Nominal pembayaran harus lebih dari 0");
+      return;
+    }
+    if (amount > remaining) {
+      setError("Nominal melebihi sisa bayar penugasan");
+      return;
+    }
+
     await run(async () => {
       await api("/api/admin/transactions", "POST", {
         direction: "out",
-        amount: (f.namedItem("amount") as HTMLInputElement).value,
+        amount: amount,
         transaction_date: (f.namedItem("transaction_date") as HTMLInputElement).value,
         category_id: categoryId,
         description: (f.namedItem("description") as HTMLInputElement).value,
@@ -248,37 +273,41 @@ export default function BookingStaffPanel({
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
                     {a.status !== "cancelled" && (
-                      <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                          run(() =>
+                            api("/api/admin/booking-staff", "PATCH", {
+                              id: a.id,
+                              status: "cancelled",
+                            }).then(() => undefined),
+                          )
+                        }
+                      >
+                        Batal
+                      </Button>
+                    )}
+                    {remaining > 0 &&
+                      a.status !== "cancelled" &&
+                      bookingStatus !== "cancelled" && (
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
                           disabled={busy}
-                          onClick={() =>
-                            run(() =>
-                              api("/api/admin/booking-staff", "PATCH", {
-                                id: a.id,
-                                status: "cancelled",
-                              }).then(() => undefined),
-                            )
-                          }
-                        >
-                          Batal
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() =>
-                            setPayFormFor(payFormFor === a.id ? null : a.id)
-                          }
+                          onClick={() => {
+                            setError(null);
+                            setPayAmount(String(remaining));
+                            setPayFormFor(payFormFor === a.id ? null : a.id);
+                          }}
                         >
                           <WalletIcon className="h-3.5 w-3.5" />
                           Bayar
                         </Button>
-                      </>
-                    )}
+                      )}
                     {a.status === "planned" && (
                       <Button
                         type="button"
@@ -314,7 +343,9 @@ export default function BookingStaffPanel({
                   </div>
                 </div>
 
-                {payFormFor === a.id && a.status !== "cancelled" && (
+                {payFormFor === a.id &&
+                  a.status !== "cancelled" &&
+                  bookingStatus !== "cancelled" && (
                   <form
                     onSubmit={(e) => handlePay(e, a)}
                     className="mt-3 space-y-2 rounded-lg bg-muted/40 p-3"
@@ -331,11 +362,21 @@ export default function BookingStaffPanel({
                           name="amount"
                           type="number"
                           min="1"
+                          max={remaining}
                           step="1000"
                           required
-                          defaultValue={remaining > 0 ? remaining : a.planned_pay}
+                          value={payAmount}
+                          onChange={(e) => setPayAmount(e.target.value)}
+                          aria-invalid={
+                            payAmount !== "" &&
+                            (Number(payAmount) <= 0 ||
+                              Number(payAmount) > remaining)
+                          }
                           id="jumlah"
                         />
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Sisa {formatRupiah(remaining)}
+                        </p>
                       </div>
                       <div>
                         <label
@@ -347,7 +388,7 @@ export default function BookingStaffPanel({
                         <Input
                           name="transaction_date"
                           type="date"
-                          defaultValue={new Date().toISOString().slice(0, 10)}
+                          defaultValue={todayKey()}
                           id="tanggal"
                         />
                       </div>
@@ -377,19 +418,36 @@ export default function BookingStaffPanel({
                       type="text"
                       defaultValue={`Bayar helper ${a.staff?.name ?? ""} — ${bookingLabel}`}
                     />
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setPayFormFor(null)}
-                      >
-                        Tutup
-                      </Button>
-                      <Button type="submit" size="sm" disabled={busy}>
-                        {busy ? "…" : "Catat Pembayaran"}
-                      </Button>
-                    </div>
+                                          <div className="flex items-center justify-end gap-2">
+                        {payAmount !== "" &&
+                          (Number(payAmount) <= 0 ||
+                            Number(payAmount) > remaining) && (
+                            <p className="mr-auto text-xs text-destructive">
+                              Nominal harus antara Rp 1 dan sisa{" "}
+                              {formatRupiah(remaining)}.
+                            </p>
+                          )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPayFormFor(null)}
+                        >
+                          Tutup
+                        </Button>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={
+                            busy ||
+                            !Number.isFinite(Number(payAmount)) ||
+                            Number(payAmount) <= 0 ||
+                            Number(payAmount) > remaining
+                          }
+                        >
+                          {busy ? "…" : "Catat Pembayaran"}
+                        </Button>
+                      </div>
                   </form>
                 )}
               </li>
