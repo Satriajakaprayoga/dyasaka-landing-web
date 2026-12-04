@@ -2,6 +2,7 @@ import { createServerSupabase } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
 import type {
   Category,
+  CompanyProfile,
   ProductChecklistTemplate,
   Vendor,
 } from "@/lib/types";
@@ -28,11 +29,12 @@ export default async function EditProductPage(props: {
     { data: catalog },
     { data: vendors },
     { data: templates },
+    { data: profile },
   ] = await Promise.all([
     supabase
       .from("products")
       .select(
-        "*, product_images(*), product_social_links(*), product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name, base_unit)))",
+        "*, product_images(*), product_social_links(*), product_items(id, product_id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, current_price, items(name, base_unit)))",
       )
       .eq("id", params.id)
       .single(),
@@ -49,6 +51,7 @@ export default async function EditProductPage(props: {
       .select("*")
       .eq("product_id", params.id)
       .order("sort_order"),
+    supabase.from("company_profile").select("*").limit(1).maybeSingle(),
   ]);
 
   if (!product) {
@@ -90,6 +93,7 @@ export default async function EditProductPage(props: {
         <ProductForm
           categories={(categories ?? []) as Category[]}
           vendors={(vendors ?? []) as Vendor[]}
+          profile={(profile ?? null) as CompanyProfile | null}
           product={product}
         />
 

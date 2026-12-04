@@ -182,6 +182,9 @@ export type ProductItem = {
   id: string;
   product_id: string;
   item_variant_id: string;
+  // Optional parent row: sub-items are nested one level in the admin
+  // editor. They are still real package items for booking seeding.
+  parent_id: string | null;
   quantity: number;
   // Part of the packet — booking seeding prices it at Rp 0 and the
   // snapshot on booking_items keeps invoices from repricing it.
@@ -253,6 +256,9 @@ export type ChecklistItem = {
 export type ProductChecklistTemplate = {
   id: string;
   product_id: string;
+  // Optional parent row (one level). The generator copies every row,
+  // including children, into the booking checklist.
+  parent_id: string | null;
   phase: ChecklistPhase;
   label: string;
   sort_order: number;

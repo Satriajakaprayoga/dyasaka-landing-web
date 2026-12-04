@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { product_id, phase, label } = await req.json();
+  const { product_id, phase, label, parent_id } = await req.json();
 
   if (!product_id || !validPhases.includes(phase)) {
     return NextResponse.json(
@@ -51,6 +51,40 @@ export async function POST(req: NextRequest) {
       { error: 'Label is required (max 200 characters)' },
       { status: 400 },
     );
+  }
+
+  // Nesting is one level: the parent must be a top-level row of the
+  // same product and phase, never another sub-item.
+  let parentId: string | null = null;
+  if (parent_id !== undefined && parent_id !== null && parent_id !== '') {
+    if (typeof parent_id !== 'string') {
+      return NextResponse.json({ error: 'Induk tidak valid' }, { status: 400 });
+    }
+    const { data: parent } = await supabase
+      .from('product_checklist_templates')
+      .select('id, product_id, phase, parent_id')
+      .eq('id', parent_id)
+      .maybeSingle();
+
+    if (!parent || parent.product_id !== product_id) {
+      return NextResponse.json(
+        { error: 'Induk harus template dari produk yang sama' },
+        { status: 400 },
+      );
+    }
+    if (parent.parent_id !== null) {
+      return NextResponse.json(
+        { error: 'Sub-item hanya satu tingkat' },
+        { status: 400 },
+      );
+    }
+    if (parent.phase !== phase) {
+      return NextResponse.json(
+        { error: 'Fase sub-item harus sama dengan induk' },
+        { status: 400 },
+      );
+    }
+    parentId = parent.id;
   }
 
   const { data: lastRow } = await supabase
@@ -68,6 +102,7 @@ export async function POST(req: NextRequest) {
       product_id,
       phase,
       label: trimmed,
+      parent_id: parentId,
       sort_order: (lastRow?.sort_order ?? 0) + 10,
     })
     .select()
@@ -150,6 +185,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'Missing template id' }, { status: 400 });
   }
 
+  // Sub-items are removed by the parent_id ON DELETE CASCADE.
   const { error } = await supabase
     .from('product_checklist_templates')
     .delete()

@@ -84,13 +84,17 @@ export async function POST(req: NextRequest) {
 
   // Optional children collected by the create form. Both lists are
   // inserted after the product row exists; an invalid row fails the whole
-  // request instead of silently dropping data.
-  const items: {
+  // request instead of silently dropping data. A row may point at an
+  // earlier top-level row through `parent_index` to become its sub-item
+  // (one level only — a sub-item cannot be a parent).
+  type DraftItem = {
     item_variant_id: string;
     quantity: number;
     is_included: boolean;
     is_show_public: boolean;
-  }[] = [];
+    parentIndex: number | null;
+  };
+  const items: DraftItem[] = [];
   if (body.items !== undefined) {
     if (!Array.isArray(body.items)) {
       return NextResponse.json({ error: 'items harus berupa array' }, { status: 400 });
@@ -111,17 +115,43 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         );
       }
+
+      let parentIndex: number | null = null;
+      if (row.parent_index !== undefined && row.parent_index !== null) {
+        const raw = Number(row.parent_index);
+        if (!Number.isInteger(raw) || raw < 0 || raw >= i) {
+          return NextResponse.json(
+            { error: `Isi paket baris ${i + 1}: induk tidak valid` },
+            { status: 400 },
+          );
+        }
+        if (items[raw].parentIndex !== null) {
+          return NextResponse.json(
+            { error: `Isi paket baris ${i + 1}: sub-item hanya satu tingkat` },
+            { status: 400 },
+          );
+        }
+        parentIndex = raw;
+      }
+
       items.push({
         item_variant_id: variantId,
         quantity,
         is_included: row.is_included !== false,
         is_show_public: row.is_show_public !== false,
+        parentIndex,
       });
     }
   }
 
   const validPhases = ['design', 'stock_check', 'pickup', 'installation', 'return'];
-  const templates: { phase: string; label: string; sort_order: number }[] = [];
+  type DraftTemplate = {
+    phase: string;
+    label: string;
+    sortOrder: number;
+    parentIndex: number | null;
+  };
+  const templates: DraftTemplate[] = [];
   if (body.checklist_templates !== undefined) {
     if (!Array.isArray(body.checklist_templates)) {
       return NextResponse.json(
@@ -145,7 +175,32 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         );
       }
-      templates.push({ phase, label, sort_order: i * 10 });
+
+      let parentIndex: number | null = null;
+      if (row.parent_index !== undefined && row.parent_index !== null) {
+        const raw = Number(row.parent_index);
+        if (!Number.isInteger(raw) || raw < 0 || raw >= i) {
+          return NextResponse.json(
+            { error: `Template checklist baris ${i + 1}: induk tidak valid` },
+            { status: 400 },
+          );
+        }
+        if (templates[raw].parentIndex !== null) {
+          return NextResponse.json(
+            { error: `Template checklist baris ${i + 1}: sub-item hanya satu tingkat` },
+            { status: 400 },
+          );
+        }
+        if (templates[raw].phase !== phase) {
+          return NextResponse.json(
+            { error: `Template checklist baris ${i + 1}: fase sub-item harus sama dengan induk` },
+            { status: 400 },
+          );
+        }
+        parentIndex = raw;
+      }
+
+      templates.push({ phase, label, sortOrder: i * 10, parentIndex });
     }
   }
 
@@ -175,31 +230,107 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
   }
 
-  // Parent exists now, so children can reference its id.
+  // Parent exists now, so children can reference its id. Rows are
+  // inserted parents-first because a sub-item needs its parent's id;
+  // any failure rolls the whole product back.
   if (items.length > 0) {
-    const { error: itemsError } = await supabase
-      .from('product_items')
-      .insert(items.map((row) => ({ ...row, product_id: data.id })));
+    const itemIds: string[] = [];
 
-    if (itemsError) {
-      // Keep the operation all-or-nothing: an orphan product with half
-      // its package would be worse than asking the admin to retry.
-      await supabase.from('products').delete().eq('id', data.id);
-      return NextResponse.json({ error: apiErrorMessage(itemsError) }, { status: 500 });
+    for (let i = 0; i < items.length; i++) {
+      const row = items[i];
+      if (row.parentIndex !== null) continue;
+
+      const { data: inserted, error } = await supabase
+        .from('product_items')
+        .insert({
+          product_id: data.id,
+          item_variant_id: row.item_variant_id,
+          quantity: row.quantity,
+          is_included: row.is_included,
+          is_show_public: row.is_show_public,
+        })
+        .select('id')
+        .single();
+
+      if (error) {
+        // Keep the operation all-or-nothing: an orphan product with half
+        // its package would be worse than asking the admin to retry.
+        await supabase.from('products').delete().eq('id', data.id);
+        return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+      }
+      itemIds[i] = inserted.id;
+    }
+
+    const children = items
+      .filter((row) => row.parentIndex !== null)
+      .map((row) => ({
+        product_id: data.id,
+        item_variant_id: row.item_variant_id,
+        quantity: row.quantity,
+        is_included: row.is_included,
+        is_show_public: row.is_show_public,
+        parent_id: itemIds[row.parentIndex as number],
+      }));
+
+    if (children.length > 0) {
+      const { error: itemsError } = await supabase
+        .from('product_items')
+        .insert(children);
+
+      if (itemsError) {
+        await supabase.from('products').delete().eq('id', data.id);
+        return NextResponse.json({ error: apiErrorMessage(itemsError) }, { status: 500 });
+      }
     }
   }
 
   if (templates.length > 0) {
-    const { error: templatesError } = await supabase
-      .from('product_checklist_templates')
-      .insert(templates.map((row) => ({ ...row, product_id: data.id })));
+    const templateIds: string[] = [];
 
-    if (templatesError) {
-      await supabase.from('products').delete().eq('id', data.id);
-      return NextResponse.json(
-        { error: apiErrorMessage(templatesError) },
-        { status: 500 },
-      );
+    for (let i = 0; i < templates.length; i++) {
+      const row = templates[i];
+      if (row.parentIndex !== null) continue;
+
+      const { data: inserted, error } = await supabase
+        .from('product_checklist_templates')
+        .insert({
+          product_id: data.id,
+          phase: row.phase,
+          label: row.label,
+          sort_order: row.sortOrder,
+        })
+        .select('id')
+        .single();
+
+      if (error) {
+        await supabase.from('products').delete().eq('id', data.id);
+        return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+      }
+      templateIds[i] = inserted.id;
+    }
+
+    const children = templates
+      .filter((row) => row.parentIndex !== null)
+      .map((row) => ({
+        product_id: data.id,
+        phase: row.phase,
+        label: row.label,
+        sort_order: row.sortOrder,
+        parent_id: templateIds[row.parentIndex as number],
+      }));
+
+    if (children.length > 0) {
+      const { error: templatesError } = await supabase
+        .from('product_checklist_templates')
+        .insert(children);
+
+      if (templatesError) {
+        await supabase.from('products').delete().eq('id', data.id);
+        return NextResponse.json(
+          { error: apiErrorMessage(templatesError) },
+          { status: 500 },
+        );
+      }
     }
   }
 

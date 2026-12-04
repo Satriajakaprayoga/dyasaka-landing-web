@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await supabase
     .from('product_items')
-    .select('id, item_variant_id, quantity, is_included, is_show_public, item_variants(color, size, items(name))')
+    .select('id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, items(name))')
     .eq('product_id', productId)
     .order('id');
 
@@ -54,8 +54,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { product_id, item_variant_id, quantity, is_included, is_show_public } =
-    await req.json();
+  const {
+    product_id,
+    item_variant_id,
+    quantity,
+    is_included,
+    is_show_public,
+    parent_id,
+  } = await req.json();
 
   if (!product_id || !item_variant_id) {
     return NextResponse.json(
@@ -72,12 +78,41 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Nesting is one level: the parent must be a top-level row of the
+  // same product, never another sub-item.
+  let parentId: string | null = null;
+  if (parent_id !== undefined && parent_id !== null && parent_id !== '') {
+    if (typeof parent_id !== 'string') {
+      return NextResponse.json({ error: 'Induk tidak valid' }, { status: 400 });
+    }
+    const { data: parent } = await supabase
+      .from('product_items')
+      .select('id, product_id, parent_id')
+      .eq('id', parent_id)
+      .maybeSingle();
+
+    if (!parent || parent.product_id !== product_id) {
+      return NextResponse.json(
+        { error: 'Induk harus item dari paket yang sama' },
+        { status: 400 },
+      );
+    }
+    if (parent.parent_id !== null) {
+      return NextResponse.json(
+        { error: 'Sub-item hanya satu tingkat' },
+        { status: 400 },
+      );
+    }
+    parentId = parent.id;
+  }
+
   const { data, error } = await supabase
     .from('product_items')
     .upsert(
       {
         product_id,
         item_variant_id,
+        parent_id: parentId,
         quantity: qty,
         // Defaults true — absent flags keep the add-form defaults.
         is_included: is_included !== false,
@@ -175,6 +210,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
+  // Sub-items are removed by the parent_id ON DELETE CASCADE.
   const { error } = await supabase.from('product_items').delete().eq('id', id);
 
   if (error) {

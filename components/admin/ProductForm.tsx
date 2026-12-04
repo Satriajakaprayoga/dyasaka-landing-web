@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { revalidatePublicCatalog } from "@/lib/revalidate-public";
 import type {
   Category,
+  CompanyProfile,
   Product,
   ProductCostSource,
   ProductImage,
@@ -20,7 +21,7 @@ import {
 import SocialEmbedFrame from "@/components/SocialEmbedFrame";
 import { Card } from "./ui";
 import { ImageIcon, PlusIcon } from "./icons";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -28,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import ProductCreateExtras, {
+  orderDraftRows,
   type RecipeDraftRow,
   type TemplateDraftRow,
 } from "./ProductCreateExtras";
@@ -191,11 +193,45 @@ function ExistingImage({
   );
 }
 
+/** Package rows in display order, with nesting expressed as an index
+ *  into the same array (the API inserts parents first). */
+function recipePayload(rows: RecipeDraftRow[]) {
+  const ordered = orderDraftRows(rows).filter(
+    ({ row }) => row.item_variant_id,
+  );
+  const indexByKey = new Map(ordered.map(({ row }, index) => [row.key, index]));
+
+  return ordered.map(({ row }) => ({
+    item_variant_id: row.item_variant_id,
+    quantity: Math.max(1, Math.floor(Number(row.quantity) || 1)),
+    is_included: row.is_included,
+    is_show_public: row.is_show_public,
+    parent_index: row.parentKey
+      ? (indexByKey.get(row.parentKey) ?? null)
+      : null,
+  }));
+}
+
+function templatePayload(rows: TemplateDraftRow[]) {
+  const ordered = orderDraftRows(rows).filter(({ row }) => row.label.trim());
+  const indexByKey = new Map(ordered.map(({ row }, index) => [row.key, index]));
+
+  return ordered.map(({ row }) => ({
+    phase: row.phase,
+    label: row.label.trim(),
+    parent_index: row.parentKey
+      ? (indexByKey.get(row.parentKey) ?? null)
+      : null,
+  }));
+}
+
 type Props = {
   categories: Category[];
   vendors: Vendor[];
   /** Item catalog for the optional package editor on the create form. */
   catalog?: RecipeCatalogItem[];
+  /** Social profile URLs from Settings, offered as quick-open buttons. */
+  profile?: CompanyProfile | null;
   product?: Product & {
     product_images?: ProductImage[];
     product_social_links?: ProductSocialLink[];
@@ -206,6 +242,7 @@ export default function ProductForm({
   categories,
   vendors,
   catalog = [],
+  profile = null,
   product,
 }: Props) {
   const router = useRouter();
@@ -260,6 +297,17 @@ export default function ProductForm({
   const newSocialCheck = useMemo(
     () => validateSocialEmbed(newSocialMedia, newSocialUrl),
     [newSocialMedia, newSocialUrl],
+  );
+
+  // Profiles filled in Settings can be opened in a new tab, so the admin
+  // can grab a post URL without leaving the product form.
+  const profileLinks = [
+    { platform: "instagram", label: "Instagram", url: profile?.instagram_url },
+    { platform: "facebook", label: "Facebook", url: profile?.facebook_url },
+    { platform: "tiktok", label: "TikTok", url: profile?.tiktok_url },
+  ].filter(
+    (link): link is { platform: string; label: string; url: string } =>
+      Boolean(link.url),
   );
 
   function addSocialLink() {
@@ -432,17 +480,8 @@ export default function ProductForm({
         ...(isEdit
           ? {}
           : {
-              items: draftRecipe
-                .filter((row) => row.item_variant_id)
-                .map((row) => ({
-                  item_variant_id: row.item_variant_id,
-                  quantity: Math.max(1, Math.floor(Number(row.quantity) || 1)),
-                  is_included: row.is_included,
-                  is_show_public: row.is_show_public,
-                })),
-              checklist_templates: draftTemplates
-                .filter((row) => row.label.trim())
-                .map((row) => ({ phase: row.phase, label: row.label.trim() })),
+              items: recipePayload(draftRecipe),
+              checklist_templates: templatePayload(draftTemplates),
             }),
         cost_source: form.cost_source,
         category_id: form.category_id,
@@ -856,9 +895,34 @@ export default function ProductForm({
                 </div>
               );
             })}
-            {/* Always show add form, hidden when submitting or no product */}
-            {product && (
-              <Card className="border border-dashed p-3">
+            {/* Always available, including while creating a product —
+                the rows are saved after the product id exists. */}
+            {profileLinks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Profil dari Pengaturan:
+                </span>
+                {profileLinks.map((link) => (
+                  <a
+                    key={link.platform}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setNewSocialMedia(link.platform)}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                  >
+                    Buka {link.label}
+                  </a>
+                ))}
+                <span className="text-xs text-muted-foreground">
+                  Salin URL postingan dari profil, lalu tempel di bawah.
+                </span>
+              </div>
+            )}
+            <Card className="border border-dashed p-3">
                 <FieldGroup className="flex flex-wrap items-center gap-2">
                   <Field>
                     <Select
@@ -918,8 +982,7 @@ export default function ProductForm({
                     className="mt-2"
                   />
                 )}
-              </Card>
-            )}
+            </Card>
           </div>
         </div>
 

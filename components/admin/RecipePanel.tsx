@@ -20,6 +20,8 @@ export type RecipeVariant = {
 export type RecipeRow = {
   id: string;
   item_variant_id: string;
+  /** Optional parent row; sub-items are shown indented. */
+  parent_id: string | null;
   quantity: number;
   is_included: boolean;
   is_show_public: boolean;
@@ -50,12 +52,16 @@ function variantLabel(
 
 function AddRecipeForm({
   catalog,
+  parentOptions,
+  initialParentId,
   busy,
   error,
   onSubmit,
   onCancel,
 }: {
   catalog: RecipeCatalogItem[];
+  parentOptions: { id: string; label: string }[];
+  initialParentId: string | null;
   busy: boolean;
   error: string | null;
   onSubmit: (payload: {
@@ -63,10 +69,12 @@ function AddRecipeForm({
     quantity: number;
     is_included: boolean;
     is_show_public: boolean;
+    parent_id: string | null;
   }) => void;
   onCancel: () => void;
 }) {
   const [variantId, setVariantId] = useState("");
+  const [parentId, setParentId] = useState(initialParentId ?? "");
   const [quantity, setQuantity] = useState("1");
   const [isIncluded, setIsIncluded] = useState(true);
   const [isShowPublic, setIsShowPublic] = useState(true);
@@ -100,6 +108,7 @@ function AddRecipeForm({
           quantity: Number(quantity),
           is_included: isIncluded,
           is_show_public: isShowPublic,
+          parent_id: parentId || null,
         });
       }}
       className="space-y-4 rounded-lg border border-border bg-muted/40 p-4"
@@ -140,6 +149,28 @@ function AddRecipeForm({
           />
         </Field>
       </FieldGroup>
+
+      {parentOptions.length > 0 && (
+        <Field>
+          <FieldLabel htmlFor="parent-item">Induk (opsional)</FieldLabel>
+          <select
+            value={parentId}
+            onChange={(e) => setParentId(e.target.value)}
+            className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            id="parent-item"
+          >
+            <option value="">Item utama (tanpa induk)</option>
+            {parentOptions.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Pilih induk untuk menjadikan item ini sub-item.
+          </p>
+        </Field>
+      )}
 
       <FieldGroup className="flex flex-wrap gap-6">
         <label className="flex items-center gap-2 text-sm text-foreground">
@@ -183,6 +214,26 @@ function AddRecipeForm({
   );
 }
 
+/** Display order for saved rows: each top-level row followed by its
+ *  sub-items. An orphan child (parent deleted elsewhere) stays visible
+ *  as a top-level row. */
+function orderRecipeRows(
+  rows: RecipeRow[],
+): { row: RecipeRow; depth: number }[] {
+  const roots = rows.filter(
+    (row) =>
+      row.parent_id === null || !rows.some((p) => p.id === row.parent_id),
+  );
+  const ordered: { row: RecipeRow; depth: number }[] = [];
+  for (const root of roots) {
+    ordered.push({ row: root, depth: 0 });
+    for (const child of rows.filter((row) => row.parent_id === root.id)) {
+      ordered.push({ row: child, depth: 1 });
+    }
+  }
+  return ordered;
+}
+
 // ---------- Main panel ----------
 
 type Props = {
@@ -204,6 +255,8 @@ export default function RecipePanel({
 }: Props) {
   const router = useRouter();
   const [creating, setCreating] = useState(Boolean(defaultOpen));
+  // Which row the add form should nest under; null = a top-level item.
+  const [addingParentId, setAddingParentId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
@@ -230,6 +283,7 @@ export default function RecipePanel({
     quantity: number;
     is_included: boolean;
     is_show_public: boolean;
+    parent_id: string | null;
   }) {
     setBusy(true);
     setFormError(null);
@@ -334,6 +388,20 @@ export default function RecipePanel({
     router.refresh();
   }
 
+  const rowLabel = (row: RecipeRow) => {
+    const meta = catalogById.get(row.item_variant_id);
+    return variantLabel(
+      row.item_variants?.items?.name ?? meta?.name,
+      row.item_variants?.color ?? meta?.variant.color ?? null,
+      row.item_variants?.size ?? meta?.variant.size ?? null,
+    );
+  };
+
+  // Only top-level rows can be parents: nesting is one level deep.
+  const parentOptions = productItems
+    .filter((row) => !row.parent_id)
+    .map((row) => ({ id: row.id, label: rowLabel(row) }));
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -346,7 +414,13 @@ export default function RecipePanel({
           </p>
         </div>
         {!creating && (
-          <Button type="button" onClick={() => setCreating(true)}>
+          <Button
+            type="button"
+            onClick={() => {
+              setAddingParentId(null);
+              setCreating(true);
+            }}
+          >
             <PlusIcon className="h-4 w-4" />
             Tambah Item
           </Button>
@@ -356,7 +430,10 @@ export default function RecipePanel({
       {creating && (
         <Card className="p-4">
           <AddRecipeForm
+            key={addingParentId ?? "root"}
             catalog={catalog}
+            parentOptions={parentOptions}
+            initialParentId={addingParentId}
             busy={busy}
             error={formError}
             onSubmit={handleAdd}
@@ -380,13 +457,9 @@ export default function RecipePanel({
       ) : (
         productItems.length > 0 && (
           <Card className="divide-y divide-border">
-            {productItems.map((row) => {
+            {orderRecipeRows(productItems).map(({ row, depth }) => {
               const meta = catalogById.get(row.item_variant_id);
-              const name = variantLabel(
-                row.item_variants?.items?.name ?? meta?.name,
-                row.item_variants?.color,
-                row.item_variants?.size,
-              );
+              const name = rowLabel(row);
               const price =
                 row.item_variants?.current_price ?? meta?.variant.current_price ?? 0;
               const isRentable = meta?.type === "rentable";
@@ -395,9 +468,18 @@ export default function RecipePanel({
               return (
                 <div
                   key={row.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-4"
+                  className={
+                    depth > 0
+                      ? "flex flex-wrap items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 p-4 pl-6"
+                      : "flex flex-wrap items-center justify-between gap-3 p-4"
+                  }
                 >
                   <div className="min-w-0">
+                    {depth > 0 && (
+                      <span className="mb-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Sub-item
+                      </span>
+                    )}
                     <p className="truncate font-medium text-foreground">{name}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Harga ref: {formatRupiah(price)}
@@ -451,6 +533,22 @@ export default function RecipePanel({
                         className="w-20 rounded-lg border border-input px-2 py-1.5 text-sm tabular-nums text-foreground focus:outline-hidden focus:ring-2 focus-visible:ring-ring"
                       />
                     </label>
+                    {depth === 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setAddingParentId(row.id);
+                          setCreating(true);
+                        }}
+                        title="Tambah sub-item di bawah item ini"
+                      >
+                        <PlusIcon className="h-3.5 w-3.5" />
+                        Sub-item
+                      </Button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleDeleteClick(row)}
@@ -470,15 +568,14 @@ export default function RecipePanel({
       <ConfirmModal
         open={confirmRow !== null}
         title={
-          confirmRow
-            ? `Hapus "${variantLabel(
-                confirmRow.item_variants?.items?.name,
-                confirmRow.item_variants?.color,
-                confirmRow.item_variants?.size,
-              )}" dari paket?`
-            : ""
+          confirmRow ? `Hapus "${rowLabel(confirmRow)}" dari paket?` : ""
         }
-        description="Baris resep dihapus dari paket ini. Booking yang sudah ada tidak berubah."
+        description={
+          confirmRow &&
+          productItems.some((row) => row.parent_id === confirmRow.id)
+            ? "Baris resep beserta sub-item-nya dihapus dari paket ini. Booking yang sudah ada tidak berubah."
+            : "Baris resep dihapus dari paket ini. Booking yang sudah ada tidak berubah."
+        }
         busy={busy}
         onConfirm={performDelete}
         onClose={() => setConfirmRow(null)}

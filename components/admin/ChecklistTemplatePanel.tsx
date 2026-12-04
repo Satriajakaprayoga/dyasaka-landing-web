@@ -19,6 +19,24 @@ type Props = {
   templates: ProductChecklistTemplate[];
 };
 
+/** Display order: each top-level template followed by its sub-items. */
+function orderTemplateRows(
+  rows: ProductChecklistTemplate[],
+): { row: ProductChecklistTemplate; depth: number }[] {
+  const roots = rows.filter(
+    (row) =>
+      row.parent_id === null || !rows.some((p) => p.id === row.parent_id),
+  );
+  const ordered: { row: ProductChecklistTemplate; depth: number }[] = [];
+  for (const root of roots) {
+    ordered.push({ row: root, depth: 0 });
+    for (const child of rows.filter((row) => row.parent_id === root.id)) {
+      ordered.push({ row: child, depth: 1 });
+    }
+  }
+  return ordered;
+}
+
 /**
  * Baris checklist bawaan paket. Disalin ke checklist booking baru saat
  * DP diterima; booking yang sudah berjalan tidak diubah.
@@ -27,6 +45,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [phase, setPhase] = useState<ChecklistPhase>("stock_check");
+  const [parentId, setParentId] = useState("");
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,11 +56,18 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
   const grouped = phaseOrder
     .map((key) => ({
       phase: key,
-      rows: templates
-        .filter((t) => t.phase === key)
-        .sort((a, b) => a.sort_order - b.sort_order),
+      rows: orderTemplateRows(
+        templates
+          .filter((t) => t.phase === key)
+          .sort((a, b) => a.sort_order - b.sort_order),
+      ),
     }))
     .filter((group) => group.rows.length > 0);
+
+  // Only top-level rows in the selected phase can become a parent.
+  const parentOptions = templates
+    .filter((t) => t.phase === phase && !t.parent_id)
+    .sort((a, b) => a.sort_order - b.sort_order);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +79,12 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
     const res = await fetch("/api/admin/product-checklist-templates", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ product_id: productId, phase, label }),
+      body: JSON.stringify({
+        product_id: productId,
+        phase,
+        label,
+        parent_id: parentId || null,
+      }),
     });
     setBusy(false);
 
@@ -106,7 +137,13 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
           </p>
         </div>
         {!creating && (
-          <Button type="button" onClick={() => setCreating(true)}>
+          <Button
+            type="button"
+            onClick={() => {
+              setParentId("");
+              setCreating(true);
+            }}
+          >
             <PlusIcon className="h-4 w-4" />
             Tambah Baris
           </Button>
@@ -128,7 +165,10 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
                 <select
                   id="template-phase"
                   value={phase}
-                  onChange={(e) => setPhase(e.target.value as ChecklistPhase)}
+                  onChange={(e) => {
+                    setPhase(e.target.value as ChecklistPhase);
+                    setParentId("");
+                  }}
                   className={selectClass}
                 >
                   {phaseOrder.map((key) => (
@@ -151,6 +191,29 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
                 />
               </Field>
             </div>
+            {parentOptions.length > 0 && (
+              <Field>
+                <FieldLabel htmlFor="template-parent">
+                  Induk (opsional)
+                </FieldLabel>
+                <select
+                  id="template-parent"
+                  value={parentId}
+                  onChange={(e) => setParentId(e.target.value)}
+                  className={selectClass}
+                >
+                  <option value="">Baris utama (tanpa induk)</option>
+                  {parentOptions.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Pilih induk untuk menjadikan baris ini sub-item.
+                </p>
+              </Field>
+            )}
             <p className="text-xs text-muted-foreground">
               Item produksi sebaiknya di fase <strong>Persiapan</strong> supaya
               status Disiapkan → Sudah dicetak → Selesai bisa dipakai.
@@ -189,13 +252,24 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
               </p>
             </div>
             <ul className="divide-y divide-border">
-              {group.rows.map((row) => (
+              {group.rows.map(({ row, depth }) => (
                 <li
                   key={row.id}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5"
+                  className={
+                    depth > 0
+                      ? "flex items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 px-4 py-2.5 pl-6"
+                      : "flex items-center justify-between gap-3 px-4 py-2.5"
+                  }
                 >
-                  <span className="min-w-0 truncate text-sm text-foreground">
-                    {row.label}
+                  <span className="flex min-w-0 items-center gap-2">
+                    {depth > 0 && (
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Sub-item
+                      </span>
+                    )}
+                    <span className="min-w-0 truncate text-sm text-foreground">
+                      {row.label}
+                    </span>
                   </span>
                   <Button
                     type="button"
@@ -219,7 +293,12 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
       <ConfirmModal
         open={confirmRow !== null}
         title={confirmRow ? `Hapus template "${confirmRow.label}"?` : ""}
-        description="Booking yang sudah ada tidak berubah. Baris ini hanya berhenti disalin ke booking baru."
+        description={
+          confirmRow &&
+          templates.some((row) => row.parent_id === confirmRow.id)
+            ? "Booking yang sudah ada tidak berubah. Baris ini beserta sub-item-nya berhenti disalin ke booking baru."
+            : "Booking yang sudah ada tidak berubah. Baris ini hanya berhenti disalin ke booking baru."
+        }
         busy={busy}
         onConfirm={performDelete}
         onClose={() => setConfirmRow(null)}
