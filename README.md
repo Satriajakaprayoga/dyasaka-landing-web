@@ -106,7 +106,15 @@ Availability stays safe either way:
   the admin list; the public calendar updates as soon as a booking is
   confirmed.
 
-## Still to build
+## Akun & akses
 
-- Seed data / first admin user (create via Supabase Auth dashboard, since
-  there's no public sign-up — single admin only)
+Tidak ada sign-up publik. Setiap akun baru dibuat pemilik dari
+`/admin/users` (Supabase Admin API). Trigger `auth.users` membuat profil
+default `staff`, jadi akun pertama harus dibuat lalu dipromosikan lewat SQL:
+
+```sql
+update public.profiles set role = 'owner' where id = '<auth user id>';
+```
+
+Setelah ada satu pemilik, role dan hak akses diatur dari panel
+(`/admin/users` dan `/admin/settings/access`).

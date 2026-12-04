@@ -76,6 +76,15 @@ export default function UsersView({
 
   const activeStaff = staff.filter((s) => s.is_active);
 
+  // Staff yang sudah tertaut tetap tampil walau kemudian dinonaktifkan,
+  // supaya baris akun tidak terlihat seperti belum tertaut.
+  function staffOptionsFor(user: UserAccount): StaffOption[] {
+    const linked = user.staff_id
+      ? staff.find((s) => s.id === user.staff_id)
+      : undefined;
+    return linked && !linked.is_active ? [...activeStaff, linked] : activeStaff;
+  }
+
   async function patchUser(
     id: string,
     body: Record<string, unknown>,
@@ -283,7 +292,7 @@ export default function UsersView({
             return (
               <div
                 key={user.id}
-                className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1fr)_160px_170px_auto] md:items-center"
+                className="grid gap-3 px-4 py-4 xl:grid-cols-[minmax(0,1fr)_160px_170px_auto] xl:items-center"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -305,7 +314,7 @@ export default function UsersView({
                 </div>
 
                 <div>
-                  <Label className="mb-1 block text-[11px] text-muted-foreground md:sr-only">
+                  <Label className="mb-1 block text-[11px] text-muted-foreground xl:sr-only">
                     Role
                   </Label>
                   <Select
@@ -327,7 +336,7 @@ export default function UsersView({
                 </div>
 
                 <div>
-                  <Label className="mb-1 block text-[11px] text-muted-foreground md:sr-only">
+                  <Label className="mb-1 block text-[11px] text-muted-foreground xl:sr-only">
                     Staff
                   </Label>
                   {user.role === "staff" ? (
@@ -343,9 +352,10 @@ export default function UsersView({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Tanpa data staff</SelectItem>
-                        {activeStaff.map((s) => (
+                        {staffOptionsFor(user).map((s) => (
                           <SelectItem key={s.id} value={s.id}>
                             {s.name}
+                            {!s.is_active ? " (nonaktif)" : ""}
                           </SelectItem>
                         ))}
                       </SelectContent>

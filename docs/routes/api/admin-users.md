@@ -33,7 +33,9 @@ Body: `{ full_name, email, password, role, staff_id? }`.
 
 - Email divalidasi, password minimal 8 karakter, nama wajib (≤100),
   role `owner | admin | staff`.
-- `staff_id` hanya boleh untuk role `staff`.
+- `staff_id` hanya boleh untuk role `staff`, dan harus menunjuk baris
+  `staff` yang ada dan aktif → 400 `Data staff tidak ditemukan.` /
+  `Staff ini nonaktif — pilih staff aktif.`.
 - `auth.admin.createUser({ email, password, email_confirm: true,
   user_metadata: { full_name }, app_metadata: { role } })`.
 - Profil di-upsert (`onConflict: id`) karena trigger `auth.users` sudah
@@ -57,6 +59,9 @@ Body: `{ id, full_name?, role?, staff_id?, is_active?, password? }`.
 - `role` juga ditulis ke `app_metadata.role`.
 - `staff_id` hanya untuk role staff; pindah dari staff ke role lain
   otomatis mengosongkannya. `staff_id` unik → 409 bila sudah dipakai.
+  Tautan baru (berbeda dari tautan lama) harus menunjuk staff yang ada
+  dan aktif → 400 seperti POST. Validasi dijalankan sebelum operasi Auth
+  agar penolakan tidak meninggalkan perubahan setengah jadi.
 - Field profil di-update setelah operasi Auth berhasil.
 
 → `{ ok: true }`.

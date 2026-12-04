@@ -17,6 +17,34 @@ function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
+/**
+ * Tautan staff harus menunjuk baris staff yang ada dan aktif — pilihan di
+ * panel hanya berisi staff aktif, jadi API memegang aturan yang sama.
+ */
+async function checkStaffLink(
+  admin: ReturnType<typeof createAdminSupabase>,
+  staffId: string,
+): Promise<NextResponse | null> {
+  const { data, error } = await admin
+    .from("staff")
+    .select("id, is_active")
+    .eq("id", staffId)
+    .maybeSingle();
+
+  if (error) {
+    // ID bukan uuid yang valid datang sebagai 22P02 — perlakukan seperti
+    // staff yang tidak ada, bukan kegagalan server.
+    if (error.code === "22P02") {
+      return fail("Data staff tidak ditemukan.");
+    }
+    console.error("[api/admin/users] staff link", error);
+    return fail("Gagal memeriksa data staff.", 500);
+  }
+  if (!data) return fail("Data staff tidak ditemukan.");
+  if (!data.is_active) return fail("Staff ini nonaktif — pilih staff aktif.");
+  return null;
+}
+
 function toAccount(
   user: User,
   profile:
@@ -120,6 +148,11 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminSupabase();
 
+  if (staffId) {
+    const staffLinkError = await checkStaffLink(admin, staffId);
+    if (staffLinkError) return staffLinkError;
+  }
+
   const { data: created, error: createError } =
     await admin.auth.admin.createUser({
       email,
@@ -211,6 +244,21 @@ export async function PATCH(req: NextRequest) {
     return fail("Role tidak valid.");
   }
 
+  // Validasi tautan staff sebelum operasi Auth/profil mana pun dijalankan,
+  // supaya penolakan tidak meninggalkan perubahan setengah jadi.
+  const nextStaffId =
+    body.staff_id !== undefined ? clean(body.staff_id) : undefined;
+  const nextRole = wantsRole ? body.role : target.role;
+
+  if (nextStaffId && nextRole !== "staff") {
+    return fail("Hanya akun staff lapangan yang dapat ditautkan ke data staff.");
+  }
+
+  if (nextStaffId && nextStaffId !== target.staff_id) {
+    const staffLinkError = await checkStaffLink(admin, nextStaffId);
+    if (staffLinkError) return staffLinkError;
+  }
+
   if (
     target.role === "owner" &&
     ((wantsRole && body.role !== "owner") ||
@@ -252,15 +300,8 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
-  if (body.staff_id !== undefined) {
-    const staffId = clean(body.staff_id);
-    const nextRole = wantsRole ? body.role : target.role;
-    if (nextRole !== "staff" && staffId) {
-      return fail(
-        "Hanya akun staff lapangan yang dapat ditautkan ke data staff.",
-      );
-    }
-    patch.staff_id = staffId;
+  if (nextStaffId !== undefined) {
+    patch.staff_id = nextStaffId;
   }
 
   if (wantsActive) {

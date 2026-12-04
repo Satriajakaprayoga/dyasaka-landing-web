@@ -9,6 +9,10 @@ import {
   type AccessLevel,
   type AppRole,
 } from '@/lib/access';
+import {
+  DATABASE_SETUP_MESSAGE,
+  isDatabaseSetupError,
+} from '@/lib/db-errors';
 
 // Next.js 16: the middleware convention is renamed to proxy (nodejs runtime).
 // Besides session gating, this file enforces module permissions for both
@@ -56,23 +60,37 @@ export async function proxy(request: NextRequest) {
   }
 
   // Profil menentukan role, status aktif, dan (untuk staff) penugasan.
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('role, is_active')
     .eq('id', user.id)
     .maybeSingle();
+
+  if (profileError) {
+    return handleAuthError(request, response, isApi, profileError);
+  }
 
   const activeProfile =
     profile && profile.is_active
       ? { role: profile.role as AppRole, is_active: true }
       : null;
 
+  // Owner tidak membaca role_permissions; role lain butuh matriks tersebut.
+  let access: Record<string, AccessLevel> = {};
+  if (activeProfile) {
+    const accessResult =
+      activeProfile.role === 'owner'
+        ? { access: fullAccessMap(), error: null }
+        : await loadAccess(supabase, activeProfile.role);
+
+    if (accessResult.error) {
+      return handleAuthError(request, response, isApi, accessResult.error);
+    }
+    access = accessResult.access;
+  }
+
   if (isLoginPage) {
     if (!activeProfile) return response;
-    const access =
-      activeProfile.role === 'owner'
-        ? fullAccessMap()
-        : await loadAccess(supabase, activeProfile.role);
     return NextResponse.redirect(
       new URL(landingPath(activeProfile.role, access), request.url),
     );
@@ -100,11 +118,6 @@ export async function proxy(request: NextRequest) {
   // Route yang tidak dipetakan tetap dilindungi RLS + cek sesi di handler.
   if (!moduleKey) return response;
 
-  const access =
-    activeProfile.role === 'owner'
-      ? fullAccessMap()
-      : await loadAccess(supabase, activeProfile.role);
-
   const write = isApi
     ? !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
     : false;
@@ -127,17 +140,63 @@ export async function proxy(request: NextRequest) {
 async function loadAccess(
   supabase: ReturnType<typeof createServerClient>,
   role: AppRole,
-): Promise<Record<string, AccessLevel>> {
-  const { data } = await supabase
+): Promise<{
+  access: Record<string, AccessLevel>;
+  error: unknown | null;
+}> {
+  const { data, error } = await supabase
     .from('role_permissions')
     .select('module, access')
     .eq('role', role);
 
-  const map: Record<string, AccessLevel> = {};
+  const access: Record<string, AccessLevel> = {};
   for (const row of data ?? []) {
-    map[row.module] = row.access as AccessLevel;
+    access[row.module] = row.access as AccessLevel;
   }
-  return map;
+
+  return { access, error };
+}
+
+/**
+ * A schema error here means the database migrations have not been applied.
+ * Do not fall back to the old "any authenticated user" behaviour: that would
+ * hand every Supabase account full admin access.
+ */
+function handleAuthError(
+  request: NextRequest,
+  response: NextResponse,
+  isApi: boolean,
+  error: unknown,
+): NextResponse {
+  const setupRequired = isDatabaseSetupError(error);
+  const code = setupRequired ? 'setup' : 'unavailable';
+  const message = setupRequired
+    ? DATABASE_SETUP_MESSAGE
+    : 'Tidak dapat memuat data akses akun. Coba lagi.';
+
+  console.error(`[proxy] ${message}`, error);
+
+  if (isApi) {
+    return NextResponse.json(
+      {
+        error: message,
+        code: setupRequired ? 'database_setup_required' : 'auth_unavailable',
+      },
+      { status: 503 },
+    );
+  }
+
+  // Let the login page render its notice instead of redirecting to itself.
+  if (
+    request.nextUrl.pathname === '/admin/login' &&
+    request.nextUrl.searchParams.get('error') === code
+  ) {
+    return response;
+  }
+
+  return NextResponse.redirect(
+    new URL(`/admin/login?error=${code}`, request.url),
+  );
 }
 
 export const config = {

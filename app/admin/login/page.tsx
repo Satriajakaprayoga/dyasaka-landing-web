@@ -10,15 +10,31 @@ import { Input } from "@/components/ui/input";
 
 function LoginNotice() {
   const params = useSearchParams();
-  if (params.get("error") !== "access") return null;
+  const error = params.get("error");
+  if (!error) return null;
 
   return (
     <div
       role="status"
       className="mb-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800"
     >
-      Akun ini tidak aktif atau belum memiliki profil akses. Hubungi pemilik
-      untuk mengaktifkannya.
+      {error === "setup" ? (
+        <>
+          Database akses belum siap. Jalankan migrasi{" "}
+          <code className="break-all font-mono text-xs">
+            20261204100000_profiles_and_access.sql
+          </code>{" "}
+          lalu{" "}
+          <code className="break-all font-mono text-xs">
+            20261204110000_role_aware_rls.sql
+          </code>{" "}
+          di Supabase SQL Editor, kemudian muat ulang halaman ini.
+        </>
+      ) : error === "unavailable" ? (
+        "Tidak dapat memuat profil akun. Periksa koneksi database lalu coba lagi."
+      ) : (
+        "Akun ini tidak aktif atau belum memiliki profil akses. Hubungi pemilik untuk mengaktifkannya."
+      )}
     </div>
   );
 }

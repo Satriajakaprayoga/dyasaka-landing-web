@@ -137,7 +137,7 @@ export default function AccessMatrix({ initialPermissions }: Props) {
               {modules.map((mod) => (
                 <div
                   key={mod.key}
-                  className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_140px_140px] sm:items-center"
+                  className="grid gap-2 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_140px_140px] lg:items-center"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground">
@@ -154,7 +154,7 @@ export default function AccessMatrix({ initialPermissions }: Props) {
                   </div>
 
                   {mod.key === "users" ? (
-                    <div className="sm:col-span-2">
+                    <div className="lg:col-span-2">
                       <p className="text-xs text-muted-foreground">
                         Hanya pemilik — tidak dapat diberikan ke role lain.
                       </p>
@@ -162,7 +162,7 @@ export default function AccessMatrix({ initialPermissions }: Props) {
                   ) : (
                     <>
                   <div>
-                    <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground sm:hidden">
+                    <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground lg:hidden">
                       Admin
                     </p>
                     <Select
@@ -185,7 +185,7 @@ export default function AccessMatrix({ initialPermissions }: Props) {
                   </div>
 
                   <div>
-                    <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground sm:hidden">
+                    <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground lg:hidden">
                       Staff lapangan
                     </p>
                     <Select

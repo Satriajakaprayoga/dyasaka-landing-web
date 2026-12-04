@@ -37,6 +37,9 @@ staff, lalu nama. Halaman menampilkan kartu konfigurasi bila
 - **Role** — select per baris → `PATCH { id, role }`. Role non-staff
   otomatis melepas `staff_id`. Akun sendiri tidak dapat diubah role-nya.
 - **Tautan staff** — hanya untuk role staff → `PATCH { id, staff_id }`.
+  Pilihan berisi staff aktif; server menolak staff yang tidak ada atau
+  nonaktif. Staff yang sudah tertaut tetap tampil di dropdown (dengan tanda
+  *nonaktif*) agar baris tidak terlihat seperti belum tertaut.
 - **Password** — dialog password baru → `PATCH { id, password }`. Password
   disampaikan langsung; tidak ada email undangan.
 - **Nonaktifkan/Aktifkan** — `PATCH { id, is_active }`; server memakai

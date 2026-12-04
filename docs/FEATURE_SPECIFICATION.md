@@ -664,7 +664,10 @@ the same tables; the decision affects which screen is the main entry point.
   are added to a booking by the admin only, after the customer's initial
   (possibly self-service) booking request; not exposed in the public booking
   modal
-- Multi-admin roles / permissions beyond the existing single-admin auth
+- ~~Multi-admin roles / permissions beyond the existing single-admin auth~~
+  — **built since the spec was written**: roles `owner`, `admin`, and
+  `staff`, with the per-module `role_permissions` matrix enforced by RLS,
+  the proxy, page guards, and navigation filters
 - Purchase order automation from "needs ordering" flags
 - Multi-day / date-range bookings (current model assumes a single
   `event_date` per booking)

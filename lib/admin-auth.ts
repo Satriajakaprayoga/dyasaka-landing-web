@@ -6,6 +6,7 @@ import {
   type AccessLevel,
   type AppRole,
 } from "./access";
+import { isDatabaseSetupError } from "./db-errors";
 
 export type SessionProfile = {
   id: string;
@@ -25,11 +26,21 @@ async function loadProfile(
 
   if (!user) return null;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("profiles")
     .select("full_name, role, staff_id, is_active")
     .eq("id", user.id)
     .maybeSingle();
+
+  if (error) {
+    console.error(
+      isDatabaseSetupError(error)
+        ? "[admin-auth] Skema akses belum siap. Jalankan migrasi database."
+        : "[admin-auth] Gagal memuat profil.",
+      error.message,
+    );
+    return null;
+  }
 
   if (!data || !data.is_active) return null;
 
@@ -49,10 +60,19 @@ export async function getAccessMap(
 ): Promise<Record<string, AccessLevel>> {
   if (role === "owner") return fullAccessMap();
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("role_permissions")
     .select("module, access")
     .eq("role", role);
+
+  if (error) {
+    console.error(
+      isDatabaseSetupError(error)
+        ? "[admin-auth] Matriks akses belum siap. Jalankan migrasi database."
+        : "[admin-auth] Gagal memuat matriks akses.",
+      error.message,
+    );
+  }
 
   const map: Record<string, AccessLevel> = {};
   for (const row of data ?? []) {
