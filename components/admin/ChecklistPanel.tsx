@@ -471,7 +471,9 @@ export default function ChecklistPanel({
     return (
       <li key={row.id} className="space-y-2 py-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
+          {/* Full width on phones so the action buttons never squeeze the
+              label into a narrow column; side-by-side from sm up. */}
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <p
               className={
                 "text-sm " +
