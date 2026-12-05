@@ -27,10 +27,12 @@ import {
   Breadcrumbs,
   Card,
   ProjectStatusBadge,
+  btnSecondary,
   formatDate,
   formatDateTime,
   formatRupiah,
 } from "@/components/admin/ui";
+import { ClipboardIcon } from "@/components/admin/icons";
 import { BookingPanelsSkeleton } from "@/components/admin/skeletons";
 import { summarizeInvoiceCosts } from "@/lib/invoice-costs";
 import { packageMarginCosts } from "@/lib/product-source";
@@ -103,7 +105,13 @@ export default async function BookingDetailPage(props: {
             { label: b.customer_name },
           ]}
         />
-        <BackLink href="/admin/bookings" />
+        <div className="flex items-center gap-2">
+          <Link href={`/admin/fieldwork/${b.id}`} className={btnSecondary}>
+            <ClipboardIcon className="size-4" />
+            Kerja Lapangan
+          </Link>
+          <BackLink href="/admin/bookings" />
+        </div>
       </div>
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -709,6 +717,13 @@ function BookingMarginPanel({
   const money = (n: number) => (
     <span className={n < 0 ? "text-destructive" : undefined}>{formatRupiah(n)}</span>
   );
+  // Every cost row is an outgoing expense (materials, vendor, transport,
+  // helpers, other) — red so it is not mistaken for revenue.
+  const costMoney = (n: number) => (
+    <span className={n > 0 ? "text-red-600" : "text-muted-foreground"}>
+      {formatRupiah(n)}
+    </span>
+  );
 
   return (
     <Card>
@@ -744,16 +759,24 @@ function BookingMarginPanel({
               Bahan (consumable)
               <span className="block text-xs text-muted-foreground">estimasi biaya</span>
             </td>
-            <td className="px-4 py-2 text-right">{money(materialsExpected)}</td>
-            <td className="px-4 py-2 text-right">{money(materialsExpected)}</td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(materialsExpected)}
+            </td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(materialsExpected)}
+            </td>
           </tr>
           <tr>
             <td className="px-4 py-2 text-foreground">
               Vendor
               <span className="block text-xs text-muted-foreground">estimasi biaya</span>
             </td>
-            <td className="px-4 py-2 text-right">{money(vendorExpected)}</td>
-            <td className="px-4 py-2 text-right">{money(vendorExpected)}</td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(vendorExpected)}
+            </td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(vendorExpected)}
+            </td>
           </tr>
           <tr>
             <td className="px-4 py-2 text-foreground">
@@ -762,28 +785,38 @@ function BookingMarginPanel({
                 biaya kendaraan, bukan yang ditagih
               </span>
             </td>
-            <td className="px-4 py-2 text-right">{money(transportExpected)}</td>
-            <td className="px-4 py-2 text-right">{money(transportExpected)}</td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(transportExpected)}
+            </td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(transportExpected)}
+            </td>
           </tr>
           <tr>
             <td className="px-4 py-2 text-foreground">Helper / staff</td>
-            <td className="px-4 py-2 text-right">{money(helpersExpected)}</td>
-            <td className="px-4 py-2 text-right">{money(helpersActual)}</td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(helpersExpected)}
+            </td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(helpersActual)}
+            </td>
           </tr>
           <tr>
             <td className="px-4 py-2 text-foreground">Biaya lain terkait</td>
             <td className="px-4 py-2 text-right">
-              {otherExpected > 0 ? money(otherExpected) : "—"}
+              {otherExpected > 0 ? costMoney(otherExpected) : "—"}
             </td>
-            <td className="px-4 py-2 text-right">{money(otherActual)}</td>
+            <td className="px-4 py-2 text-right">
+              {costMoney(otherActual)}
+            </td>
           </tr>
           <tr>
             <td className="px-4 py-2 font-medium text-foreground">Total biaya</td>
             <td className="px-4 py-2 text-right font-medium">
-              {money(expectedCosts)}
+              {costMoney(expectedCosts)}
             </td>
             <td className="px-4 py-2 text-right font-medium">
-              {money(actualCosts)}
+              {costMoney(actualCosts)}
             </td>
           </tr>
         </tbody>
@@ -817,6 +850,10 @@ function BookingMarginPanel({
           akurat.
         </p>
       )}
+      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+        <strong className="font-medium text-red-600">Angka merah = biaya pengeluaran</strong>{" "}
+        (bahan, vendor, transport, helper, dan biaya lain), bukan pendapatan.
+      </p>
       <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
         <strong className="font-medium text-foreground">Aktual = kas.</strong>{" "}
         Pendapatan aktual hanya uang yang sudah tercatat masuk di Buku Kas

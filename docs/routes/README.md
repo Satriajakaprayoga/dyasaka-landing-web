@@ -40,9 +40,9 @@ Keep claims verifiable against the code: file paths include the `(public)` / `(p
 
 ## Admin panel (`app/admin/(panel)` — session required)
 
-Desktop uses the shadcn sidebar (`AdminSidebar`, `collapsible="icon"`): the header's `SidebarTrigger` collapses it to an icon rail, and hovering a rail icon shows the label. Phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`, `md:hidden`) with Dashboard, Produk, Inventori, Booking, Project and **Lainnya**; Lainnya (or the header trigger) opens the same sidebar as a `Sheet` listing the remaining items (Vendor, Supplier, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Akun Pengguna, Lihat Situs, Akun Saya, Keluar).
+Desktop uses the shadcn sidebar (`AdminSidebar`, `collapsible="icon"`): the header's `SidebarTrigger` collapses it to an icon rail, and hovering a rail icon shows the label. Phones/tablets get a fixed bottom tab bar (`components/admin/BottomNav.tsx`, `md:hidden`) with Dashboard, Produk, Inventori, Booking, Project and **Lainnya** (staff lapangan get **Lapangan** in place of Dashboard, which they cannot access); Lainnya (or the header trigger) opens the same sidebar as a `Sheet` listing the remaining items (Vendor, Supplier, Kas, Laporan, Rencana, Pembelian, Staff, Tipe Sosial Media, Pengaturan, Akun Pengguna, Lihat Situs, Akun Saya, Keluar).
 
-Every menu item carries a `module` key. `proxy.ts` and `AdminSidebar`/`BottomNav` read the signed-in role's `role_permissions`; items with `none` disappear and unauthorized routes redirect to the role's first allowed page. Staff lapangan therefore sees only **Project** (assigned events) and **Akun Saya**. Pemilik selalu penuh; admin/staff are configured at `/admin/settings/access`. The panel content reserves bottom space for the bar, including the safe-area inset.
+Every menu item carries a `module` key. `proxy.ts` and `AdminSidebar`/`BottomNav` read the signed-in role's `role_permissions`; items with `none` disappear and unauthorized routes redirect to the role's first allowed page. Staff lapangan therefore sees **Project** (assigned events), **Kerja Lapangan** (the preparation checklist) and **Akun Saya**. Pemilik selalu penuh; admin/staff are configured at `/admin/settings/access`. The panel content reserves bottom space for the bar, including the safe-area inset.
 
 The sidebar/mobile header mark comes from `company_profile.logo_url` (read by the panel layout) and the loading screens use the same logo; both fall back to the balloon mark when no logo is set. The “Dyasaka” text is unchanged.
 
@@ -53,9 +53,11 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/products` | [admin/products-list.md](admin/products-list.md) | Product list, search/filters, pagination, delete |
 | `/admin/products/new` | [admin/products-new.md](admin/products-new.md) | Create product (vendor + cost price with margin hint) + upload photos |
 | `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, social links, is_active, recipe ("Isi Paket") |
-| `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list (default **Belum DP**), search/filters, pagination, inline status change |
-| `/admin/projects` | [admin/projects.md](admin/projects.md) | Project board: DP-received jobs by date, readiness blockers, horizon/ready filters |
+| `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list (default **Belum DP** + **Akan Datang**), search/filters, pagination, inline status change |
+| `/admin/projects` | [admin/projects.md](admin/projects.md) | Project board: DP-received jobs by date, readiness blockers, horizon/ready filters, auto status |
 | `/admin/projects/[id]` | [admin/projects.md](admin/projects.md) | Project detail: readiness, checklist progress, staff, payment/invoice status |
+| `/admin/fieldwork` | [admin/fieldwork.md](admin/fieldwork.md) | Phone-first Kerja Lapangan list: assigned events + preparation progress |
+| `/admin/fieldwork/[id]` | [admin/fieldwork.md](admin/fieldwork.md) | Preparation checklist form for staff lapangan and admins |
 | `/admin/bookings/new` | [admin/bookings-new.md](admin/bookings-new.md) | Record a new booking (product or custom) |
 | `/admin/bookings/[id]` | [admin/bookings-detail.md](admin/bookings-detail.md) | Booking detail: item snapshot, 5-phase checklist (design → preparation → loading → installation → teardown), staff + margin, DP + project status + invoice slots |
 | `/admin/bookings/[id]/edit` | [admin/bookings-edit.md](admin/bookings-edit.md) | Edit booking details/status |

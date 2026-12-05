@@ -14,13 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
   { value: "not_started", label: "Belum Mulai" },
@@ -186,26 +179,14 @@ export default function BookingDetailActions({
         <a href={`/admin/bookings/${bookingId}/edit`}>Ubah</a>
       </Button>
 
+      {/* Status is derived from checklist progress by a database trigger;
+          the admin no longer sets it by hand here. */}
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">Status Proyek</span>
-        <Select
-          value={projectStatus}
-          disabled={busy}
-          onValueChange={(value) =>
-            patch({ project_status: value as ProjectStatus })
-          }
-        >
-          <SelectTrigger className="w-44" aria-label="Status proyek">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {projectStatusOptions.map((s) => (
-              <SelectItem key={s.value} value={s.value}>
-                {s.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Badge variant="secondary" className="h-9 px-3">
+          {projectStatusOptions.find((s) => s.value === projectStatus)
+            ?.label ?? projectStatus}
+        </Badge>
       </div>
 
       {dpReceivedAt ? (

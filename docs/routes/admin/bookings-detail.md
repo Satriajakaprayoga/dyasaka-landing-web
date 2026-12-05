@@ -12,7 +12,7 @@
 The operational hub for one booking: the item snapshot (independently
 editable, even for custom bookings), the five-phase DP checklist, helper
 staffing with planned vs actual pay, and the margin per event — around
-the workflow controls (DP received, project status, invoices).
+the workflow controls (DP received, auto-derived project status, invoices).
 
 ## Data
 
@@ -38,7 +38,7 @@ the workflow controls (DP received, project status, invoices).
 Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`:
 
 - **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
-- **Status Proyek** `<select>` (manual) — `PATCH { project_status }` → refresh.
+- **Status Proyek** — read-only badge. The DB trigger `trg_checklist_project_status` derives it from checklist progress on every checklist insert/delete/status change (`not_started` → `preparing` → `ready` → `in_progress` → `returning` → `completed`); the admin no longer chooses it here. The badge updates after `router.refresh()`.
 - **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }`; the final button posts `{ booking_id, invoice_type: 'final' }` (prefilled lines). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
 
 ## Summary card
@@ -74,6 +74,10 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
   `rental_status` through the DB trigger (`checked_out` / `returned`).
   Undo clears `completed_at` but deliberately does not rewind rental status;
   the expanded finished phase says so.
+- Every status change also fires `trg_checklist_project_status`, which
+  recalculates `bookings.project_status` from the checklist (see the
+  [fieldwork page](fieldwork.md) for the full mapping). Admin edits and
+  staff-lapangan RPC edits therefore produce the same status.
 - **Ada kerusakan** opens an inline form (reason → `note`, checkbox
   "Dibebankan ke customer" → `charge_customer`) and saves
   `{ status: done, damaged: true }` in one PATCH. Damaged rows show **Rusak**
@@ -108,7 +112,9 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
   uses today's Jakarta date, an out-category defaulting to the seeded
   helper-pay category, and description `Bayar helper {name} — {booking}`
   → `POST /api/admin/transactions` with `booking_staff_id` + `staff_id`
-  links, so the ledger stays the single money source.
+  links, so the ledger stays the single money source. Submitting while the
+  assignment is still `planned` first `PATCH`es it to `confirmed`, so paying
+  is a single action; the explicit **Konfirmasi** button remains.
 - **Konfirmasi / Batal** status buttons (`PATCH { status }`); **Hapus**
   offered only while nothing has been paid.
 - **Amber double-booking warning** — the same person on another
@@ -141,6 +147,11 @@ Either way, the panel also shows **Transport (bensin + toll)** from the
 booking's `transport_fuel_cost` + `transport_toll_cost` (an explicit cost
 on the invoice's transport line wins); Helper (Σ planned / Σ ledger `out`);
 Total biaya; and the Margin row (actual red when negative).
+
+**Expenses are red.** All cost rows (Bahan, Vendor, Transport, Helper,
+Biaya lain, Total biaya) use the red amount style so a consumable/material
+cost is never mistaken for revenue; a small legend under the table says
+"Angka merah = biaya pengeluaran". Zero cost stays muted.
 
 **Quantity units:** booking items and the recipe catalog select include the
 item's `base_unit`, and the item panel labels quantity inputs with it. Booking

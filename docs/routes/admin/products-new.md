@@ -23,6 +23,7 @@ Create a product and upload its photos in one pass.
 - **Katalog publik** checkbox — "Tampilkan di katalog publik" (checked by default). Checked shows a blue note that the product appears publicly after saving; unchecked shows an amber note that it is saved as a draft.
 - Vendor fields appear only for *Produk vendor*: vendor select (required, "Pilih vendor"; inactive vendors suffixed "(nonaktif)") + **Harga Vendor** (required, cost, Rp). Filling both shows the live computed margin — `Margin: Rp X (Y%)` (red when negative); margin is never stored. Switching back to *Produk sendiri* hides them and the save sends `vendor_id` / `vendor_price` as null.
 - Client validation mirrors the API: vendor source without a vendor or price is blocked inline with the same wording as the API error.
+- **Isi Paket & Template Checklist (opsional)** — draft rows live in the form state and are inserted by the API right after the product exists. Top-level rows are full variant/label rows; each has **+ Tambah sub-item**, which opens a single compact form under that parent. **Simpan** appends the sub-item to a compact indented list with edit (pencil) and delete (trash) icon buttons; only one sub-item form is open at a time. Sub-item changes never add more full rows, so the page does not grow taller while filling them.
 - Photo picker: multi-select with previews via `FilePreview`; upload happens client-side to Supabase Storage bucket `product-images` after the product row is created.
 
 ### Photo pipeline (`ProductForm.uploadImage`)
@@ -36,7 +37,7 @@ Create a product and upload its photos in one pass.
 
 Upload/insert failures do **not** silently redirect: the form stays open with a combined error naming each failed file, and the failed files remain selected so the user can retry without re-picking them.
 
-- Submits `POST /api/admin/products` with `cost_source`, the normalized vendor fields and `is_active` → then uploads images/social links → redirects to `/admin/products/[id]/edit?created=1#isi-paket` + refresh (redirect only when every upload succeeded). The edit page then shows the "Produk berhasil dibuat" banner with the Isi Paket add form open.
+- Submits `POST /api/admin/products` with `cost_source`, the normalized vendor fields, `is_active`, the optional `items` and `checklist_templates` arrays (sub-items carry `parent_index`) → then uploads images/social links → redirects to `/admin/products/[id]/edit?created=1#isi-paket` + refresh (redirect only when every upload succeeded). The edit page then shows the "Produk berhasil dibuat" banner with the Isi Paket add form open.
 
 ## Navigation
 

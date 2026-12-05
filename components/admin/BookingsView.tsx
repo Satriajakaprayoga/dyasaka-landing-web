@@ -58,10 +58,12 @@ export default function BookingsView() {
     status: string;
     period: string;
     dp: string;
-  }>("admin-bookings-filters", {
+  }>("admin-bookings-filters-v2", {
     q: "",
     status: "all",
-    period: "all",
+    // Default to events that have not happened yet, so the queue shows
+    // upcoming work instead of every past booking.
+    period: "upcoming",
     // The list is the transaction queue: unpaid bookings first.
     dp: "unpaid",
   });
@@ -226,7 +228,7 @@ export default function BookingsView() {
   const hasFilters =
     filters.q.trim() !== "" ||
     filters.status !== "all" ||
-    filters.period !== "all" ||
+    filters.period !== "upcoming" ||
     dp !== "unpaid";
 
   const counter = list.loading
@@ -368,16 +370,16 @@ export default function BookingsView() {
             </EmptyState>
           ) : (
             <EmptyState
-              title="Tidak ada booking yang menunggu DP"
-              subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Project."
+              title="Tidak ada booking akan datang yang menunggu DP"
+              subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Project. Booking lama bisa dibuka lewat Semua Periode."
             >
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setFilter({ dp: "all" })}
+                  onClick={() => setFilter({ period: "all", dp: "all" })}
                   className="text-sm font-medium text-foreground underline underline-offset-4"
                 >
-                  Tampilkan semua DP
+                  Tampilkan semua periode
                 </button>
                 <Link
                   href="/admin/bookings/new"

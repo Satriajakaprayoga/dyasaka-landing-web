@@ -15,6 +15,7 @@ Manage all event bookings: schedule overview, status workflow, edits. Works on d
 
 - `GET /api/admin/bookings?page=&limit=&search=&status=&period=&dp=` — paginated server-side, 12 bookings per batch, ordered `event_date asc` with `id` as the deterministic tiebreaker. Returns `{ items, total, hasMore }`; rows embed `products(name)` (null for custom bookings → shown as "Custom").
 - `dp` → `unpaid` (`dp_received_at is null`) / `paid` (`is not null`) / `all` (absent, the API default). The **page** sends `unpaid` by default: the booking list is the transaction queue, while paid jobs live on `/admin/projects`.
+- `period` → `upcoming` / `past` / `all`. The **page** defaults to `upcoming`, so the first screen is the work still ahead rather than historical rows; the API itself treats an absent value as `all`.
 - `search` → case-insensitive `ilike` on customer name, phone, theme, **and** product name. PostgREST's `or=` logic tree cannot mix embedded filters (`products.name`) with plain ones (verified: PGRST100), so matching booking ids are resolved in parallel sub-queries (direct columns + bookings of name-matched products) and the main query narrows with `.in()`.
 - `status` → `pending`/`confirmed`/`done`/`cancelled` (other values ignored); `period` → `upcoming` (`event_date >= today`) / `past` (`< today`), computed in the **Asia/Jakarta** timezone to match the previous client-side filter.
 - Bookings arrive from two sources: manual admin entry (`/admin/bookings/new`) and **self-service booking on the public product page** — the latter insert directly as `pending` / `not_started` via the `"public insert bookings"` RLS policy (`supabase/migrations/20261007120000_public_booking_insert.sql`) and wait here for confirmation.
@@ -46,14 +47,14 @@ White rounded card: event date (link) + booking status badge, customer name (lin
 | Search box (debounced 350 ms) | customer name, phone, theme, product name (via API `search`) |
 | DP select | **Belum DP** (default) / **Sudah DP** / **Semua DP** (API `dp`) |
 | Status select | Pending / Confirmed / Selesai / Dibatalkan |
-| Periode select | **Akan Datang** (`event_date >= today`) / **Sudah Lewat** |
+| Periode select | **Akan Datang** (default, `event_date >= today`) / **Sudah Lewat** / **Semua Periode** |
 | Counter | "X dari Y booking" (X = items loaded, Y = API `total`) |
 
-Any filter change resets to batch 1 and scrolls to top. Empty filter result shows a **Reset Filter** action. With no other filter active, the default view instead shows **"Tidak ada booking yang menunggu DP"** with **Tampilkan semua DP** and **Tambah Booking**.
+Any filter change resets to batch 1 and scrolls to top. Empty filter result shows a **Reset Filter** action. With no other filter active, the default view instead shows **"Tidak ada booking akan datang yang menunggu DP"** with **Tampilkan semua periode** (sets `period=all` and `dp=all`) and **Tambah Booking**.
 
 ### Filter persistence
 
-Filters survive navigation (`usePersistentFilters`): URL params (`?q=&status=&period=&dp=`) are primary; sessionStorage (`admin-bookings-filters`) restores them when returning with a clean URL. **Reset Filter** clears both and returns to the `Belum DP` default. An existing session without a `dp` key starts on `unpaid`, while `?dp=all` / `?dp=paid` in the URL still wins.
+Filters survive navigation (`usePersistentFilters`): URL params (`?q=&status=&period=&dp=`) are primary; sessionStorage (`admin-bookings-filters-v2`) restores them when returning with a clean URL. **Reset Filter** clears both and returns to the defaults (`period=upcoming`, `dp=unpaid`). The storage key was bumped with the new default so a browser that saved the old `period=all` does not keep hiding upcoming-only behaviour. `?period=all` / `?dp=all` in the URL still wins.
 
 ## Infinite scroll
 
@@ -71,7 +72,7 @@ Filters survive navigation (`usePersistentFilters`): URL params (`?q=&status=&pe
 | Error on next batch | inline "Gagal memuat. Coba lagi" + retry | same |
 | End of data | "Semua booking sudah ditampilkan" | same |
 | No filter match | "Tidak ada booking yang cocok" + Reset Filter | same |
-| Default queue empty | "Tidak ada booking yang menunggu DP" + Tampilkan semua DP / Tambah Booking | same |
+| Default queue empty | "Tidak ada booking akan datang yang menunggu DP" + Tampilkan semua periode / Tambah Booking | same |
 
 ## Interactions
 

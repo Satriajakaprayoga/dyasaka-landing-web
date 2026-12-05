@@ -269,20 +269,21 @@ tracked separately. Do not generate `checklist_items` rows for vendors.
 - `bookings.project_status` reflects the overall pipeline state:
   `not_started` → `preparing` → `ready` → `in_progress` → `returning` →
   `completed`
-- Decide and implement one of two approaches (confirm with stakeholder before
-  building):
-  - **Automatic**: status advances on its own as checklist phases are fully
-    completed (e.g. all `stock_check` + `pickup` rows done → `ready`)
-  - **Manual**: admin sets the status directly; the checklist is a supporting
-    tool shown alongside it, not a trigger
-- Regardless of approach, the admin should always be able to see current
-  `project_status` at a glance from the bookings list, not just from inside
-  the booking detail page
+- **Implemented (Dec 2026): automatic.** `bookings.project_status` is
+  recalculated by the DB trigger `trg_checklist_project_status` on every
+  checklist insert/delete/status change: no rows → `not_started`; all rows
+  done → `completed` (a prep-only checklist without install/teardown rows
+  stays `ready` until the event date has passed); a teardown row done or all
+  installation rows done → `returning`; installation started → `in_progress`;
+  design + preparation + loading complete → `ready`; otherwise `preparing`.
+  The admin sees the value as a read-only badge and no longer sets it by hand.
+- The admin should always be able to see current `project_status` at a
+  glance from the bookings list, not just from inside the booking detail page.
 
-**Implemented (Dec 2026):** the admin sets `project_status` manually; the
-project board and dashboard derive readiness from checklist progress, stock
-shortfalls and unconfirmed staff instead of changing the status automatically.
-See [`docs/routes/admin/projects.md`](routes/admin/projects.md).
+Staff lapangan fill the preparation checklist from the dedicated phone-first
+[`/admin/fieldwork`](routes/admin/fieldwork.md) page. The project board still
+derives *readiness blockers* (stock shortfalls, unconfirmed staff) separately —
+see [`docs/routes/admin/projects.md`](routes/admin/projects.md).
 
 ---
 
@@ -596,6 +597,9 @@ the same tables; the decision affects which screen is the main entry point.
   a payment to a booking
 - A list view ranks recent events by margin
 - Cost data is admin-only and never visible on public pages or invoices
+- **Implemented display:** expense rows (materials/consumables, vendor,
+  transport, helpers, other, total cost) are rendered in red with a legend, so
+  an outgoing cost is not mistaken for revenue
 
 ---
 

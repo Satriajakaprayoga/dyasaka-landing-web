@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarIcon,
+  CheckIcon,
   ClipboardIcon,
   DashboardIcon,
   DotsIcon,
@@ -40,6 +41,12 @@ const navItems = [
     icon: ClipboardIcon,
     module: "projects",
   },
+  {
+    href: "/admin/fieldwork",
+    label: "Lapangan",
+    icon: CheckIcon,
+    module: "fieldwork",
+  },
 ];
 
 // Phone-only tab bar. Desktop keeps the sidebar; the last tab opens the
@@ -52,8 +59,13 @@ export default function BottomNav({
   const pathname = usePathname();
   const { openMobile, setOpenMobile } = useSidebar();
 
-  const visibleItems = navItems.filter((item) =>
-    canAccess(permissions[item.module], false),
+  // Staff lapangan gets the preparation checklist in the bar; roles that
+  // already have the Dashboard use the sidebar instead (keeps 5 tabs max).
+  const showFieldworkInBar = !canAccess(permissions.dashboard, false);
+  const visibleItems = navItems.filter(
+    (item) =>
+      canAccess(permissions[item.module], false) &&
+      (item.module !== "fieldwork" || showFieldworkInBar),
   );
 
   const isActive = (href: string) =>

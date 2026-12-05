@@ -22,8 +22,10 @@ A booking appears on this page only when **all** hold:
    unpaid bookings never appear here and are the booking list's default
    queue instead.
 2. `status != 'cancelled'`.
-3. `project_status != 'completed'` — an admin-marked finished project is
-   excluded even if a checklist row is still open.
+3. `project_status != 'completed'` — a finished project is excluded even
+   if a checklist row is still open. Status is derived automatically from
+   the checklist by `trg_checklist_project_status`; the admin does not set
+   it by hand.
 4. Within the selected horizon (default up to today + 30). There is no
    lower bound: overdue projects stay on the board so they cannot be
    forgotten.
@@ -52,6 +54,25 @@ limit 200
 - The horizon end uses `addDaysKey(key, days)` (UTC arithmetic).
 - Embeds make the page one round trip; readiness is computed in JS.
 - 200 rows cap; the summary says when the list is capped.
+
+## Automatic project status
+
+`bookings.project_status` follows the checklist, not a manual admin choice:
+
+| Checklist state | `project_status` |
+| --- | --- |
+| No rows | `not_started` |
+| Every row `done` on a checklist that has `installation`/`return` rows | `completed` |
+| Every `design` + `stock_check` + `pickup` row `done`, checklist has no install/teardown rows, event still ahead | `ready` (becomes `completed` once the event date has passed) |
+| A `return` row is `done`, or every `installation` row is `done` | `returning` |
+| At least one `installation` row is `done` | `in_progress` |
+| Every `design` + `stock_check` + `pickup` row is `done` (and at least one exists) | `ready` |
+| Anything else | `preparing` |
+
+The trigger runs on checklist insert/delete/status changes from both the
+admin booking page and the staff-lapangan RPC. The booking detail shows the
+result as a read-only badge; `supabase/migrations/20261205120000_checklist_project_status.sql`
+also backfilled existing projections.
 
 ## Readiness (`assessProjectReadiness`)
 
@@ -131,7 +152,8 @@ A read-only operational summary; actions stay on the booking page.
 - **Checklist**: progress per non-empty phase (`buildChecklistFlow`) and
   up to 8 open rows with their phase and status (`Menunggu`,
   `Disiapkan`, `Sudah dicetak`, `Perlu pesan`); a **Kerjakan checklist di
-  booking** link opens the interactive panel.
+  booking** link opens the interactive panel, and staff can use
+  [`/admin/fieldwork`](fieldwork.md) for the phone-first preparation form.
 - **Staff**: name, role, planned pay, and status badge; the count of
   `planned` assignments is surfaced.
 - **Pembayaran**: tagihan / dibayar / sisa, plus one row per non-void

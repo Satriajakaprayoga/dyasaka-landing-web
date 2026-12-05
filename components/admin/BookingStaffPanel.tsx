@@ -142,6 +142,14 @@ export default function BookingStaffPanel({
     }
 
     await run(async () => {
+      // Paying implies the assignment is confirmed; avoid asking for two
+      // separate actions. The explicit Konfirmasi button stays available.
+      if (a.status === "planned") {
+        await api("/api/admin/booking-staff", "PATCH", {
+          id: a.id,
+          status: "confirmed",
+        });
+      }
       await api("/api/admin/transactions", "POST", {
         direction: "out",
         amount: amount,
@@ -363,7 +371,7 @@ export default function BookingStaffPanel({
                           type="number"
                           min="1"
                           max={remaining}
-                          step="1000"
+                          step="1"
                           required
                           value={payAmount}
                           onChange={(e) => setPayAmount(e.target.value)}

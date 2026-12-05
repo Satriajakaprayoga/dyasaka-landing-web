@@ -292,12 +292,23 @@ export default function ProductForm({
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  // Live check of the URL being typed: empty input shows no error, anything
-  // else must be an embeddable link for the selected platform.
+  // Live check of the URL being typed. A non-embeddable video/post URL is
+  // only a warning: link-only destinations are still saved and render as a
+  // plain anchor. Only a malformed http(s) URL blocks adding.
   const newSocialCheck = useMemo(
     () => validateSocialEmbed(newSocialMedia, newSocialUrl),
     [newSocialMedia, newSocialUrl],
   );
+  const newSocialIsHttp = useMemo(() => {
+    const raw = newSocialUrl.trim();
+    if (!raw) return false;
+    try {
+      const url = new URL(raw);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, [newSocialUrl]);
 
   // Profiles filled in Settings can be opened in a new tab, so the admin
   // can grab a post URL without leaving the product form.
@@ -311,9 +322,12 @@ export default function ProductForm({
   );
 
   function addSocialLink() {
-    const check = validateSocialEmbed(newSocialMedia, newSocialUrl);
-    if (!check.ok) {
-      setError(check.error);
+    if (!newSocialUrl.trim()) return;
+    // Video/post validation is informational; the link is still saved.
+    // A URL that is not http(s) cannot be a working anchor, so only that
+    // case is blocked.
+    if (!newSocialIsHttp) {
+      setError("URL harus berupa alamat http:// atau https:// yang valid.");
       return;
     }
     setError(null);
@@ -847,9 +861,10 @@ export default function ProductForm({
         <div className="mt-4">
           <label className="text-sm font-semibold">Social Media Links</label>
           <p className="mt-1 text-xs text-muted-foreground">
-            Hanya link video/postingan yang bisa diputar di halaman produk.
-            Link channel/profil/short link ditolak — tempel URL lengkap video
-            atau postingannya. Pratinjau tampil di bawah setiap link.
+            Link video/postingan yang dikenali akan diputar langsung di halaman
+            produk. Link channel/profil/short link tetap bisa disimpan sebagai
+            tautan biasa — peringatan di bawahnya hanya informasi, bukan
+            penghalang.
           </p>
           <div className="mt-2 space-y-3">
             {socialLinks.map((link) => {
@@ -955,7 +970,9 @@ export default function ProductForm({
                       }}
                       placeholder="Tempel URL video/postingan"
                       aria-label="URL social media"
-                      aria-invalid={newSocialUrl.trim() !== "" && !newSocialCheck.ok}
+                      aria-invalid={
+                        newSocialUrl.trim() !== "" && !newSocialIsHttp
+                      }
                     />
                   </Field>
                   <Button
@@ -963,15 +980,21 @@ export default function ProductForm({
                     variant="ghost"
                     size="sm"
                     onClick={addSocialLink}
-                    disabled={submitting || !newSocialCheck.ok}
+                    disabled={submitting || !newSocialUrl.trim()}
                     className="flex-1"
                   >
                     Tambah
                   </Button>
                 </FieldGroup>
-                {newSocialUrl.trim() !== "" && !newSocialCheck.ok && (
+                {newSocialUrl.trim() !== "" && !newSocialIsHttp && (
                   <p className="mt-2 text-xs text-destructive">
-                    {newSocialCheck.error}
+                    URL harus berupa alamat http:// atau https:// yang valid.
+                  </p>
+                )}
+                {newSocialIsHttp && !newSocialCheck.ok && (
+                  <p className="mt-2 text-xs text-amber-600">
+                    {newSocialCheck.error} Link tetap bisa disimpan sebagai
+                    tautan biasa.
                   </p>
                 )}
                 {newSocialCheck.ok && (

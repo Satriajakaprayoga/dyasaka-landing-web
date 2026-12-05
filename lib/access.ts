@@ -60,7 +60,7 @@ export const APP_MODULES: AppModule[] = [
     key: "fieldwork",
     label: "Kerja Lapangan",
     group: "Operasional",
-    href: "/admin/projects",
+    href: "/admin/fieldwork",
     description:
       "Ubah checklist dan status check-out/kembali untuk acara yang ditugaskan.",
   },
@@ -192,6 +192,7 @@ export function moduleForAdminPath(pathname: string): string | null {
   if (pathname.startsWith("/admin/suppliers")) return "suppliers";
   if (pathname.startsWith("/admin/items")) return "inventory";
   if (pathname.startsWith("/admin/products")) return "products";
+  if (pathname.startsWith("/admin/fieldwork")) return "fieldwork";
   if (pathname.startsWith("/admin/projects")) return "projects";
   if (pathname.startsWith("/admin/bookings")) return "bookings";
   if (pathname === "/admin") return "dashboard";
@@ -253,8 +254,6 @@ export function landingPath(
   access: Record<string, AccessLevel>,
 ): string {
   if (role === "owner") return "/admin";
-  const first = APP_MODULES.find(
-    (m) => m.key !== "fieldwork" && canAccess(access[m.key], false),
-  );
+  const first = APP_MODULES.find((m) => canAccess(access[m.key], false));
   return first?.href ?? "/admin/account";
 }

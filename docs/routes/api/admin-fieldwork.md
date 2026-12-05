@@ -26,5 +26,8 @@ Kedua RPC `SECURITY DEFINER` memeriksa:
    pemanggil dan penugasannya tidak `cancelled`.
 
 Karena itu staff tidak perlu akses baca/tulis ke tabel dasar berharga.
+Setiap perubahan status checklist juga menjalankan trigger
+`trg_checklist_project_status`, jadi `bookings.project_status` ikut bergerak
+(lihat [fieldwork.md](../admin/fieldwork.md)).
 Balasan: `{ ok: true }`; `forbidden` → 403, `not found` → 404, status
 tidak valid → 400, lainnya 500.

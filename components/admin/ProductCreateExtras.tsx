@@ -5,7 +5,7 @@ import type { ChecklistPhase } from "@/lib/types";
 import { phaseOrder, phaseTitles } from "@/lib/checklist-phases";
 import type { RecipeCatalogItem } from "./RecipePanel";
 import { Card, formatRupiah, selectClass } from "./ui";
-import { PlusIcon, TrashIcon } from "./icons";
+import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldLabel } from "@/components/ui/field";
@@ -25,6 +25,22 @@ export type TemplateDraftRow = {
   /** Key of the parent draft row; null = top-level checklist row. */
   parentKey: string | null;
   phase: ChecklistPhase;
+  label: string;
+};
+
+type RecipeChildForm = {
+  parentKey: string;
+  /** Existing child being edited; null when adding a new sub-item. */
+  key: string | null;
+  item_variant_id: string;
+  quantity: string;
+  is_included: boolean;
+  is_show_public: boolean;
+};
+
+type TemplateChildForm = {
+  parentKey: string;
+  key: string | null;
   label: string;
 };
 
@@ -102,6 +118,11 @@ export default function ProductCreateExtras({
 }) {
   const [inventoryVariantId, setInventoryVariantId] = useState("");
   const [quickFillNote, setQuickFillNote] = useState<string | null>(null);
+  // One compact sub-item form at a time; saving appends to the parent's list.
+  const [recipeChildForm, setRecipeChildForm] =
+    useState<RecipeChildForm | null>(null);
+  const [templateChildForm, setTemplateChildForm] =
+    useState<TemplateChildForm | null>(null);
 
   const baseUnitByVariant = new Map(
     catalog.flatMap((item) =>
@@ -121,8 +142,17 @@ export default function ProductCreateExtras({
     ),
   );
 
-  const orderedRecipe = orderDraftRows(recipe);
-  const orderedTemplates = orderDraftRows(templates);
+  const recipeRoots = orderDraftRows(recipe).filter(
+    ({ depth }) => depth === 0,
+  );
+  const templateRoots = orderDraftRows(templates).filter(
+    ({ depth }) => depth === 0,
+  );
+
+  const childrenOfRecipe = (parentKey: string) =>
+    recipe.filter((row) => row.parentKey === parentKey);
+  const childrenOfTemplate = (parentKey: string) =>
+    templates.filter((row) => row.parentKey === parentKey);
 
   function patchRecipe(key: string, patch: Partial<RecipeDraftRow>) {
     onRecipeChange(
@@ -134,13 +164,12 @@ export default function ProductCreateExtras({
    *  database's ON DELETE CASCADE. */
   function removeRecipe(key: string) {
     const childKeys = new Set(
-      recipe
-        .filter((row) => row.parentKey === key)
-        .map((row) => row.key),
+      recipe.filter((row) => row.parentKey === key).map((row) => row.key),
     );
     onRecipeChange(
       recipe.filter((row) => row.key !== key && !childKeys.has(row.key)),
     );
+    if (recipeChildForm?.parentKey === key) setRecipeChildForm(null);
   }
 
   function patchTemplate(key: string, patch: Partial<TemplateDraftRow>) {
@@ -165,6 +194,112 @@ export default function ProductCreateExtras({
     onTemplatesChange(
       templates.filter((row) => row.key !== key && !childKeys.has(row.key)),
     );
+    if (templateChildForm?.parentKey === key) setTemplateChildForm(null);
+  }
+
+  function openRecipeChildForm(parentKey: string) {
+    setTemplateChildForm(null);
+    setRecipeChildForm((current) =>
+      current?.parentKey === parentKey && current.key === null
+        ? null
+        : {
+            parentKey,
+            key: null,
+            item_variant_id: "",
+            quantity: "1",
+            is_included: true,
+            is_show_public: true,
+          },
+    );
+  }
+
+  function editRecipeChild(row: RecipeDraftRow) {
+    if (!row.parentKey) return;
+    setTemplateChildForm(null);
+    setRecipeChildForm({
+      parentKey: row.parentKey,
+      key: row.key,
+      item_variant_id: row.item_variant_id,
+      quantity: row.quantity,
+      is_included: row.is_included,
+      is_show_public: row.is_show_public,
+    });
+  }
+
+  function saveRecipeChild() {
+    if (!recipeChildForm || !recipeChildForm.item_variant_id) return;
+    const quantity = String(
+      Math.max(1, Math.floor(Number(recipeChildForm.quantity) || 1)),
+    );
+    const values = {
+      item_variant_id: recipeChildForm.item_variant_id,
+      quantity,
+      is_included: recipeChildForm.is_included,
+      is_show_public: recipeChildForm.is_show_public,
+    };
+
+    if (recipeChildForm.key) {
+      onRecipeChange(
+        recipe.map((row) =>
+          row.key === recipeChildForm.key ? { ...row, ...values } : row,
+        ),
+      );
+    } else {
+      onRecipeChange([
+        ...recipe,
+        {
+          key: newKey(),
+          parentKey: recipeChildForm.parentKey,
+          ...values,
+        },
+      ]);
+    }
+    setRecipeChildForm(null);
+  }
+
+  function openTemplateChildForm(parentKey: string) {
+    setRecipeChildForm(null);
+    setTemplateChildForm((current) =>
+      current?.parentKey === parentKey && current.key === null
+        ? null
+        : { parentKey, key: null, label: "" },
+    );
+  }
+
+  function editTemplateChild(row: TemplateDraftRow) {
+    if (!row.parentKey) return;
+    setRecipeChildForm(null);
+    setTemplateChildForm({
+      parentKey: row.parentKey,
+      key: row.key,
+      label: row.label,
+    });
+  }
+
+  function saveTemplateChild() {
+    if (!templateChildForm || !templateChildForm.label.trim()) return;
+    const label = templateChildForm.label.trim().slice(0, 200);
+
+    if (templateChildForm.key) {
+      onTemplatesChange(
+        templates.map((row) =>
+          row.key === templateChildForm.key ? { ...row, label } : row,
+        ),
+      );
+    } else {
+      const parent = templates.find(
+        (row) => row.key === templateChildForm.parentKey,
+      );
+      onTemplatesChange([
+        ...templates,
+        {
+          ...emptyTemplateRow(parent?.phase ?? "stock_check"),
+          parentKey: templateChildForm.parentKey,
+          label,
+        },
+      ]);
+    }
+    setTemplateChildForm(null);
   }
 
   /** Append checklist rows in Persiapan, skipping labels that already
@@ -213,6 +348,9 @@ export default function ProductCreateExtras({
     );
   }
 
+  const childFormClass =
+    "rounded-lg border-l-2 border-pink-200 bg-muted/20 p-3 pl-4";
+
   return (
     <div className="space-y-5">
       <Card className="space-y-4 p-5">
@@ -224,7 +362,8 @@ export default function ProductCreateExtras({
             <p className="text-sm text-muted-foreground">
               Item yang termasuk dalam paket. Tambahkan sub-item untuk
               mengelompokkan bagian dari satu item, mis. kursi dengan bantal
-              kursinya. Bisa juga dilengkapi nanti di halaman ubah produk.
+              kursinya. Sub-item diisi satu per satu lewat form kecil di bawah
+              induknya. Bisa juga dilengkapi nanti di halaman ubah produk.
             </p>
           </div>
           <Button
@@ -244,25 +383,19 @@ export default function ProductCreateExtras({
           </p>
         ) : (
           <div className="space-y-3">
-            {orderedRecipe.map(({ row, depth }) => {
+            {recipeRoots.map(({ row }) => {
               const baseUnit =
                 baseUnitByVariant.get(row.item_variant_id) ?? "unit";
+              const children = childrenOfRecipe(row.key);
+              const childForm =
+                recipeChildForm?.parentKey === row.key
+                  ? recipeChildForm
+                  : null;
+
               return (
-                <div
-                  key={row.key}
-                  className={
-                    depth > 0
-                      ? "rounded-lg border-l-2 border-pink-200 pl-3"
-                      : undefined
-                  }
-                >
+                <div key={row.key} className="space-y-2">
                   <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
                     <div className="min-w-0">
-                      {depth > 0 && (
-                        <span className="mb-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                          Sub-item
-                        </span>
-                      )}
                       <FieldLabel htmlFor={`recipe-${row.key}`}>
                         Varian
                       </FieldLabel>
@@ -278,10 +411,7 @@ export default function ProductCreateExtras({
                       >
                         <option value="">Pilih varian…</option>
                         {catalog.map((item) => (
-                          <optgroup
-                            key={item.id}
-                            label={item.item_category}
-                          >
+                          <optgroup key={item.id} label={item.item_category}>
                             {item.item_variants.map((v) => (
                               <option key={v.id} value={v.id}>
                                 {variantLabel(item.name, v.color, v.size)} —{" "}
@@ -328,29 +458,17 @@ export default function ProductCreateExtras({
                         )}
                       </div>
                       <div className="mt-2">
-                        {depth === 0 ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onRecipeChange([
-                                ...recipe,
-                                emptyRecipeRow(row.key),
-                              ])
-                            }
-                            className="text-xs font-medium text-pink-600 hover:underline"
-                          >
-                            + Tambah sub-item
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              patchRecipe(row.key, { parentKey: null })
-                            }
-                            className="text-xs font-medium text-muted-foreground hover:underline"
-                          >
-                            Lepas dari induk
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => openRecipeChildForm(row.key)}
+                          className="text-xs font-medium text-pink-600 hover:underline"
+                        >
+                          + Tambah sub-item
+                        </button>
+                        {children.length > 0 && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {children.length} sub-item
+                          </span>
                         )}
                       </div>
                     </div>
@@ -379,6 +497,151 @@ export default function ProductCreateExtras({
                       <TrashIcon className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
+
+                  {children.length > 0 && (
+                    <ul className="ml-3 divide-y divide-border rounded-lg border border-border bg-background">
+                      {children.map((child) => (
+                        <li
+                          key={child.key}
+                          className="flex items-center justify-between gap-2 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <span className="mr-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                              Sub-item
+                            </span>
+                            <span className="text-sm text-foreground">
+                              {labelByVariant.get(child.item_variant_id) ??
+                                "Varian belum dipilih"}
+                            </span>
+                            <span className="ml-2 text-xs text-muted-foreground">
+                              {child.quantity}{" "}
+                              {baseUnitByVariant.get(child.item_variant_id) ??
+                                "unit"}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 gap-1">
+                            <button
+                              type="button"
+                              onClick={() => editRecipeChild(child)}
+                              aria-label="Ubah sub-item"
+                              title="Ubah sub-item"
+                              className="rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            >
+                              <PencilIcon className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onRecipeChange(
+                                  recipe.filter((r) => r.key !== child.key),
+                                )
+                              }
+                              aria-label="Hapus sub-item"
+                              title="Hapus sub-item"
+                              className="rounded-md p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <TrashIcon className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {childForm && (
+                    <div className={childFormClass}>
+                      <p className="mb-2 text-xs font-medium text-foreground">
+                        {childForm.key
+                          ? "Ubah sub-item"
+                          : "Sub-item baru"}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-[1fr_6rem]">
+                        <select
+                          value={childForm.item_variant_id}
+                          onChange={(e) =>
+                            setRecipeChildForm({
+                              ...childForm,
+                              item_variant_id: e.target.value,
+                            })
+                          }
+                          aria-label="Varian sub-item"
+                          className={selectClass}
+                        >
+                          <option value="">Pilih varian…</option>
+                          {catalog.map((item) => (
+                            <optgroup key={item.id} label={item.item_category}>
+                              {item.item_variants.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {variantLabel(item.name, v.color, v.size)}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                        <Input
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={childForm.quantity}
+                          onChange={(e) =>
+                            setRecipeChildForm({
+                              ...childForm,
+                              quantity: e.target.value,
+                            })
+                          }
+                          aria-label="Jumlah sub-item"
+                        />
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+                        <label className="flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={childForm.is_included}
+                            onChange={(e) =>
+                              setRecipeChildForm({
+                                ...childForm,
+                                is_included: e.target.checked,
+                              })
+                            }
+                            className="size-3.5 rounded-sm border-input"
+                          />
+                          Termasuk harga paket
+                        </label>
+                        <label className="flex items-center gap-1.5">
+                          <input
+                            type="checkbox"
+                            checked={childForm.is_show_public}
+                            onChange={(e) =>
+                              setRecipeChildForm({
+                                ...childForm,
+                                is_show_public: e.target.checked,
+                              })
+                            }
+                            className="size-3.5 rounded-sm border-input"
+                          />
+                          Tampil di publik
+                        </label>
+                      </div>
+                      <div className="mt-2 flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setRecipeChildForm(null)}
+                        >
+                          Batal
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={!childForm.item_variant_id}
+                          onClick={saveRecipeChild}
+                        >
+                          Simpan
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -394,8 +657,8 @@ export default function ProductCreateExtras({
             </h2>
             <p className="text-sm text-muted-foreground">
               Baris yang otomatis masuk checklist booking saat DP diterima.
-              Sub-item tampil di bawah induknya dan tetap menjadi baris
-              checklist tersendiri.
+              Sub-item diisi lewat satu form kecil di bawah induknya dan tetap
+              menjadi baris checklist tersendiri.
             </p>
           </div>
           <Button
@@ -463,90 +726,162 @@ export default function ProductCreateExtras({
           </p>
         ) : (
           <div className="space-y-3">
-            {orderedTemplates.map(({ row, depth }) => (
-              <div
-                key={row.key}
-                className={
-                  depth > 0
-                    ? "rounded-lg border-l-2 border-pink-200 pl-3"
-                    : undefined
-                }
-              >
-                <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-[11rem_1fr_auto] sm:items-end">
-                  <div>
-                    <FieldLabel htmlFor={`tpl-phase-${row.key}`}>
-                      Fase
-                    </FieldLabel>
-                    <select
-                      id={`tpl-phase-${row.key}`}
-                      value={row.phase}
-                      disabled={depth > 0}
-                      onChange={(e) =>
-                        patchTemplate(row.key, {
-                          phase: e.target.value as ChecklistPhase,
-                        })
-                      }
-                      className={selectClass}
-                    >
-                      {phaseOrder.map((phase) => (
-                        <option key={phase} value={phase}>
-                          {phaseTitles[phase]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <FieldLabel htmlFor={`tpl-label-${row.key}`}>
-                      {depth > 0 ? "Sub-item" : "Label"}
-                    </FieldLabel>
-                    <Input
-                      id={`tpl-label-${row.key}`}
-                      value={row.label}
-                      maxLength={200}
-                      placeholder="mis. Nama & tanggal lahir"
-                      onChange={(e) =>
-                        patchTemplate(row.key, { label: e.target.value })
-                      }
-                    />
-                    <div className="mt-2">
-                      {depth === 0 ? (
+            {templateRoots.map(({ row }) => {
+              const children = childrenOfTemplate(row.key);
+              const childForm =
+                templateChildForm?.parentKey === row.key
+                  ? templateChildForm
+                  : null;
+
+              return (
+                <div key={row.key} className="space-y-2">
+                  <div className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3 sm:grid-cols-[11rem_1fr_auto] sm:items-end">
+                    <div>
+                      <FieldLabel htmlFor={`tpl-phase-${row.key}`}>
+                        Fase
+                      </FieldLabel>
+                      <select
+                        id={`tpl-phase-${row.key}`}
+                        value={row.phase}
+                        onChange={(e) =>
+                          patchTemplate(row.key, {
+                            phase: e.target.value as ChecklistPhase,
+                          })
+                        }
+                        className={selectClass}
+                      >
+                        {phaseOrder.map((phase) => (
+                          <option key={phase} value={phase}>
+                            {phaseTitles[phase]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`tpl-label-${row.key}`}>
+                        Label
+                      </FieldLabel>
+                      <Input
+                        id={`tpl-label-${row.key}`}
+                        value={row.label}
+                        maxLength={200}
+                        placeholder="mis. Nama & tanggal lahir"
+                        onChange={(e) =>
+                          patchTemplate(row.key, { label: e.target.value })
+                        }
+                      />
+                      <div className="mt-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            onTemplatesChange([
-                              ...templates,
-                              emptyTemplateRow(row.phase, row.key),
-                            ])
-                          }
+                          onClick={() => openTemplateChildForm(row.key)}
                           className="text-xs font-medium text-pink-600 hover:underline"
                         >
                           + Tambah sub-item
                         </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            patchTemplate(row.key, { parentKey: null })
-                          }
-                          className="text-xs font-medium text-muted-foreground hover:underline"
-                        >
-                          Lepas dari induk
-                        </button>
-                      )}
+                        {children.length > 0 && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {children.length} sub-item
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Hapus baris template"
+                      onClick={() => removeTemplate(row.key)}
+                    >
+                      <TrashIcon className="h-4 w-4 text-destructive" />
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Hapus baris template"
-                    onClick={() => removeTemplate(row.key)}
-                  >
-                    <TrashIcon className="h-4 w-4 text-destructive" />
-                  </Button>
+
+                  {children.length > 0 && (
+                    <ul className="ml-3 divide-y divide-border rounded-lg border border-border bg-background">
+                      {children.map((child) => (
+                        <li
+                          key={child.key}
+                          className="flex items-center justify-between gap-2 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <span className="mr-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                              Sub-item
+                            </span>
+                            <span className="text-sm text-foreground">
+                              {child.label || "Belum diisi"}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 gap-1">
+                            <button
+                              type="button"
+                              onClick={() => editTemplateChild(child)}
+                              aria-label="Ubah sub-item"
+                              title="Ubah sub-item"
+                              className="rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            >
+                              <PencilIcon className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onTemplatesChange(
+                                  templates.filter((r) => r.key !== child.key),
+                                )
+                              }
+                              aria-label="Hapus sub-item"
+                              title="Hapus sub-item"
+                              className="rounded-md p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <TrashIcon className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {childForm && (
+                    <div className={childFormClass}>
+                      <p className="mb-2 text-xs font-medium text-foreground">
+                        {childForm.key ? "Ubah sub-item" : "Sub-item baru"}
+                      </p>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          value={childForm.label}
+                          maxLength={200}
+                          placeholder="mis. Bantal kursi"
+                          aria-label="Label sub-item"
+                          onChange={(e) =>
+                            setTemplateChildForm({
+                              ...childForm,
+                              label: e.target.value,
+                            })
+                          }
+                        />
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setTemplateChildForm(null)}
+                          >
+                            Batal
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={!childForm.label.trim()}
+                            onClick={saveTemplateChild}
+                          >
+                            Simpan
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>

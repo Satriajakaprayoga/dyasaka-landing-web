@@ -3,6 +3,9 @@ import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { revalidatePublicCatalog } from '@/lib/revalidate-public';
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Admin-only CRUD for product recipes ("Isi Paket").
  * POST upserts on (product_id, item_variant_id) — adding the same
@@ -144,7 +147,14 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { id, quantity, is_included, is_show_public } = body;
+  const {
+    id,
+    item_variant_id,
+    parent_id,
+    quantity,
+    is_included,
+    is_show_public,
+  } = body;
 
   if (!id) {
     return NextResponse.json(
@@ -154,6 +164,77 @@ export async function PATCH(req: NextRequest) {
   }
 
   const patch: Record<string, unknown> = {};
+
+  // Editing a sub-item can change its variant or move it under another
+  // parent. Both need the current row's product to enforce the same
+  // one-level nesting rules as POST.
+  if (item_variant_id !== undefined || parent_id !== undefined) {
+    const { data: current, error: readError } = await supabase
+      .from('product_items')
+      .select('id, product_id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (readError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(readError) },
+        { status: 500 },
+      );
+    }
+    if (!current) {
+      return NextResponse.json(
+        { error: 'Baris isi paket tidak ditemukan.' },
+        { status: 404 },
+      );
+    }
+
+    if (item_variant_id !== undefined) {
+      if (
+        typeof item_variant_id !== 'string' ||
+        !UUID_RE.test(item_variant_id)
+      ) {
+        return NextResponse.json(
+          { error: 'Varian tidak valid.' },
+          { status: 400 },
+        );
+      }
+      patch.item_variant_id = item_variant_id;
+    }
+
+    if (parent_id !== undefined) {
+      if (parent_id === null || parent_id === '') {
+        patch.parent_id = null;
+      } else if (typeof parent_id !== 'string') {
+        return NextResponse.json({ error: 'Induk tidak valid' }, { status: 400 });
+      } else {
+        if (parent_id === id) {
+          return NextResponse.json(
+            { error: 'Baris tidak bisa menjadi induk dirinya sendiri.' },
+            { status: 400 },
+          );
+        }
+        const { data: parent } = await supabase
+          .from('product_items')
+          .select('id, product_id, parent_id')
+          .eq('id', parent_id)
+          .maybeSingle();
+
+        if (!parent || parent.product_id !== current.product_id) {
+          return NextResponse.json(
+            { error: 'Induk harus item dari paket yang sama' },
+            { status: 400 },
+          );
+        }
+        if (parent.parent_id !== null) {
+          return NextResponse.json(
+            { error: 'Sub-item hanya satu tingkat' },
+            { status: 400 },
+          );
+        }
+        patch.parent_id = parent.id;
+      }
+    }
+  }
 
   if (quantity !== undefined) {
     const qty = Number(quantity);
@@ -184,6 +265,14 @@ export async function PATCH(req: NextRequest) {
     .single();
 
   if (error) {
+    // Two positions in one package cannot use the same variant (unique
+    // index), e.g. when an edit picks a variant already listed.
+    if (error.code === '23505') {
+      return NextResponse.json(
+        { error: 'Varian itu sudah ada di paket ini.' },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
   }
 

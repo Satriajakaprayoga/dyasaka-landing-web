@@ -13,7 +13,7 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Data
 
-- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, quantity, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
+- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
 - Unknown id → `notFound()`.
 
 ## Form (`ProductForm`, edit mode)
@@ -41,15 +41,15 @@ route (RLS gives `authenticated` full access):
   client-generated UUID, `sort_order = socialLinks.length`, and is appended to
   local state. Enter inside the URL field adds the link instead of submitting
   the product form.
-- **Validation** runs as you type via `validateSocialEmbed()`
-  (`lib/social-embed.ts`): the URL must be http(s), must belong to the selected
-  platform (an Instagram reel under YouTube says "URL itu bukan link
-  YouTube"), and must be a single embeddable video/post — channel, profile,
-  playlist and short links (`vm.tiktok.com`, `fb.watch`) are rejected with the
-  accepted URL shape spelled out. **Tambah** stays disabled until it passes, and
-  a live preview appears once it does. Invalid links can therefore not be added
-  at all; the public page's link-only fallback still applies to rows saved
-  before this rule existed.
+- **Validation is warning-only** for video/post shape. Typing a non-http(s)
+  string shows a red "URL harus berupa alamat http:// atau https://" and blocks
+  adding (it cannot become an anchor). Any valid http(s) URL is accepted;
+  `validateSocialEmbed()` (`lib/social-embed.ts`) only supplies an amber note
+  when the URL is not a recognised single video/post (channel, profile,
+  playlist, `vm.tiktok.com`, `fb.watch`). **Tambah** is disabled only while the
+  field is empty, so a warning never stops saving. A live preview appears when
+  the link is playable; otherwise the row is saved as a plain link and the
+  public page renders it as one.
 - The platform options are hardcoded to `youtube`, `instagram`, `tiktok` and
   `facebook` rather than loaded from `social_media_types` — the master table
   exists and the FK accepts any of its names, so a platform added at
@@ -69,15 +69,17 @@ route (RLS gives `authenticated` full access):
 - The panel sits inside `<div id="isi-paket">`. With `?created=1` the page shows a blue "Produk berhasil dibuat" banner above the form and passes `defaultOpen` so the add-item form starts open, then the `#isi-paket` anchor lands on it. Editing a product normally keeps the panel collapsed.
 - `costSource` changes only the header subtitle: a vendor product explains that the recipe is for display & checklist and its material cost is not counted in margin because the product is vendor-sourced.
 - Lists the recipe rows: item/variant label, reference price (`formatRupiah(current_price)`, Sewa/Habis Pakai), inline quantity editor (PATCHes on blur when changed), delete via `ConfirmModal` (plain confirm — recipe rows have no children; existing bookings are unaffected).
-- **Tambah Item** — variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
+- **Tambah Item** — top-level variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
+- **Sub-item** — each top-level row has **+ Sub-item**, which opens one compact form directly under that parent (variant + qty + included/public flags). **Simpan Sub-item** posts the row with `parent_id` and appends it to the child list; only one sub-item form is open at a time. The child list is compact (variant, qty) with **pencil** and **trash** icon buttons.
+- **Edit** — the pencil on any row opens the same form prefilled (“Ubah item”/“Ubah sub-item”). Saving PATCHes `item_variant_id`, `parent_id`, `quantity`, `is_included`, `is_show_public`; parent options exclude the row itself, and the API enforces one-level nesting and the same product.
 - Empty state: "Belum ada item dalam paket." The recipe drives both the public "Paket Termasuk" list and the auto-seeding of new bookings' `booking_items`.
 - Page layout is widened to `max-w-3xl` to fit the panel.
 
 ## Template checklist (`ChecklistTemplatePanel`)
 
 - Sits inside `<div id="template-checklist">`, below the recipe. These rows are copied into a booking's checklist by `generate_booking_checklist()` when the DP is received — the package-specific work that is not an inventory item (e.g. aqiqah: tulisan nama, foto; or tools to load).
-- Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Each row shows its label and a delete button (`ConfirmModal`, plain confirm).
-- **Tambah Baris** — phase `<select>` (default **Persiapan**) + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
+- Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Sub-items render indented under their parent; each row has a delete button (`ConfirmModal`, plain confirm).
+- **Tambah Baris** — phase `<select>` (default **Persiapan**) + optional parent + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
 - Template rows are **booking-wide** (`booking_item_id` null), so they never touch `booking_items.rental_status`.
 - Changes apply to future bookings only: an existing booking's checklist is never rewritten, so finished work cannot reopen.
 - Delete removes the template from the package; existing bookings keep the rows they already received.
