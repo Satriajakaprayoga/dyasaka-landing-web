@@ -2,19 +2,24 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { Product } from '@/lib/types';
+import type { PickerProduct } from '@/components/admin/ProductPicker';
 import BookingForm from '@/components/admin/BookingForm';
 import { BackLink, Breadcrumbs } from '@/components/admin/ui';
 
 export default function NewBookingPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<PickerProduct[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
 
   useEffect(() => {
     supabase
       .from('products')
-      .select('*')
+      .select('*, product_images(image_url, sort_order), categories(name)')
       .eq('is_active', true)
-      .then(({ data }) => setProducts((data ?? []) as Product[]));
+      .order('name')
+      .then(({ data }) => {
+        setProducts((data ?? []) as PickerProduct[]);
+        setProductsLoading(false);
+      });
   }, []);
 
   return (
@@ -38,7 +43,7 @@ export default function NewBookingPage() {
         </p>
       </div>
 
-      <BookingForm products={products} />
+      <BookingForm products={products} productsLoading={productsLoading} />
     </div>
   );
 }

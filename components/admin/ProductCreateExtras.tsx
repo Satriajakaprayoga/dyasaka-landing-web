@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { supabase } from "@/lib/supabase";
 import type { ChecklistPhase } from "@/lib/types";
 import { phaseOrder, phaseTitles } from "@/lib/checklist-phases";
 import type { RecipeCatalogItem } from "./RecipePanel";
@@ -8,6 +9,7 @@ import { Card, formatRupiah, selectClass } from "./ui";
 import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { FieldLabel } from "@/components/ui/field";
 
 export type RecipeDraftRow = {
@@ -26,6 +28,25 @@ export type TemplateDraftRow = {
   parentKey: string | null;
   phase: ChecklistPhase;
   label: string;
+};
+
+/** A saved product offered as a copy source on the create form. */
+export type CopySourceProduct = { id: string; name: string };
+
+type SourceItemRow = {
+  id: string;
+  item_variant_id: string;
+  parent_id: string | null;
+  quantity: number;
+  is_included: boolean;
+  is_show_public: boolean;
+};
+
+type SourceTemplateRow = {
+  id: string;
+  phase: string;
+  label: string;
+  parent_id: string | null;
 };
 
 type RecipeChildForm = {
@@ -105,12 +126,15 @@ export function orderDraftRows<
  */
 export default function ProductCreateExtras({
   catalog,
+  copySources,
   recipe,
   templates,
   onRecipeChange,
   onTemplatesChange,
 }: {
   catalog: RecipeCatalogItem[];
+  /** Saved products whose package and checklist can be copied. */
+  copySources: CopySourceProduct[];
   recipe: RecipeDraftRow[];
   templates: TemplateDraftRow[];
   onRecipeChange: (rows: RecipeDraftRow[]) => void;
@@ -118,6 +142,16 @@ export default function ProductCreateExtras({
 }) {
   const [inventoryVariantId, setInventoryVariantId] = useState("");
   const [quickFillNote, setQuickFillNote] = useState<string | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkPhase, setBulkPhase] = useState<ChecklistPhase>("stock_check");
+  const [bulkText, setBulkText] = useState("");
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
+  const [copySourceId, setCopySourceId] = useState("");
+  const [copyPackage, setCopyPackage] = useState(true);
+  const [copyChecklist, setCopyChecklist] = useState(true);
+  const [copyBusy, setCopyBusy] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
   // One compact sub-item form at a time; saving appends to the parent's list.
   const [recipeChildForm, setRecipeChildForm] =
     useState<RecipeChildForm | null>(null);
@@ -302,9 +336,13 @@ export default function ProductCreateExtras({
     setTemplateChildForm(null);
   }
 
-  /** Append checklist rows in Persiapan, skipping labels that already
-   *  exist in that phase so repeated clicks do not duplicate rows. */
-  function addTemplateLabels(labels: string[]) {
+  /** Append checklist rows to a phase, skipping labels that already exist
+   *  in that phase so repeated input does not duplicate rows. Returns how
+   *  many rows were appended. */
+  function addTemplateLabels(
+    labels: string[],
+    phase: ChecklistPhase = "stock_check",
+  ): number {
     const seen = new Set(
       templates.map(
         (row) => `${row.phase}|${row.label.trim().toLowerCase()}`,
@@ -315,29 +353,189 @@ export default function ProductCreateExtras({
     for (const label of labels) {
       const trimmed = label.trim().slice(0, 200);
       if (!trimmed) continue;
-      const dedupeKey = `stock_check|${trimmed.toLowerCase()}`;
+      const dedupeKey = `${phase}|${trimmed.toLowerCase()}`;
       if (seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
-      additions.push({ ...emptyTemplateRow("stock_check"), label: trimmed });
+      additions.push({ ...emptyTemplateRow(phase), label: trimmed });
     }
 
-    if (additions.length === 0) {
-      setQuickFillNote("Semua baris sudah ada di template.");
+    if (additions.length > 0) {
+      onTemplatesChange([...templates, ...additions]);
+    }
+    return additions.length;
+  }
+
+  /**
+   * Append the package and checklist drafts of a saved product, mapping
+   * saved ids to fresh draft keys. Variants (package) and
+   * phase+label (checklist) already present in the drafts are skipped —
+   * the same package cannot list one variant twice.
+   */
+  async function copyFromProduct() {
+    const source = copySources.find((item) => item.id === copySourceId);
+    if (!source) return;
+    if (!copyPackage && !copyChecklist) {
+      setCopyError("Pilih isi paket, template checklist, atau keduanya.");
       return;
     }
 
-    onTemplatesChange([...templates, ...additions]);
-    setQuickFillNote(`${additions.length} baris ditambahkan ke Persiapan.`);
+    setCopyBusy(true);
+    setCopyError(null);
+    setCopyNote(null);
+
+    try {
+      let sourceItems: SourceItemRow[] = [];
+      let sourceTemplates: SourceTemplateRow[] = [];
+
+      if (copyPackage) {
+        const { data, error } = await supabase
+          .from("product_items")
+          .select(
+            "id, item_variant_id, parent_id, quantity, is_included, is_show_public",
+          )
+          .eq("product_id", source.id);
+        if (error) throw new Error(error.message);
+        sourceItems = (data ?? []) as SourceItemRow[];
+      }
+
+      if (copyChecklist) {
+        const { data, error } = await supabase
+          .from("product_checklist_templates")
+          .select("id, phase, label, parent_id")
+          .eq("product_id", source.id)
+          .order("sort_order");
+        if (error) throw new Error(error.message);
+        sourceTemplates = (data ?? []) as SourceTemplateRow[];
+      }
+
+      // Parents first, so a sub-item can resolve the draft key of its
+      // parent (or of the existing row that already covers it).
+      const parentsFirst = <T extends { parent_id: string | null }>(row: T) =>
+        row.parent_id === null ? 0 : 1;
+
+      const nextRecipe = [...recipe];
+      const recipeKeyBySourceId = new Map<string, string>();
+      const recipeKeyByVariant = new Map(
+        nextRecipe
+          .filter((row) => row.item_variant_id)
+          .map((row) => [row.item_variant_id, row.key] as const),
+      );
+      let copiedItems = 0;
+      let skippedItems = 0;
+
+      for (const row of [...sourceItems].sort(
+        (a, b) => parentsFirst(a) - parentsFirst(b),
+      )) {
+        const existingKey = recipeKeyByVariant.get(row.item_variant_id);
+        if (existingKey) {
+          recipeKeyBySourceId.set(row.id, existingKey);
+          skippedItems++;
+          continue;
+        }
+
+        const draft: RecipeDraftRow = {
+          key: newKey(),
+          parentKey: row.parent_id
+            ? (recipeKeyBySourceId.get(row.parent_id) ?? null)
+            : null,
+          item_variant_id: row.item_variant_id,
+          quantity: String(
+            Math.max(1, Math.floor(Number(row.quantity) || 1)),
+          ),
+          is_included: row.is_included,
+          is_show_public: row.is_show_public,
+        };
+        nextRecipe.push(draft);
+        recipeKeyBySourceId.set(row.id, draft.key);
+        recipeKeyByVariant.set(draft.item_variant_id, draft.key);
+        copiedItems++;
+      }
+
+      const nextTemplates = [...templates];
+      const templateKeyBySourceId = new Map<string, string>();
+      const templateKeyByLabel = new Map<string, string>(
+        nextTemplates.map(
+          (row) =>
+            [
+              `${row.phase}|${row.label.trim().toLowerCase()}`,
+              row.key,
+            ] as const,
+        ),
+      );
+      let copiedTemplates = 0;
+      let skippedTemplates = 0;
+
+      for (const row of [...sourceTemplates].sort(
+        (a, b) => parentsFirst(a) - parentsFirst(b),
+      )) {
+        const label = (row.label ?? "").trim().slice(0, 200);
+        if (!label) continue;
+        const phase = phaseOrder.includes(row.phase as ChecklistPhase)
+          ? (row.phase as ChecklistPhase)
+          : "stock_check";
+        const dedupeKey = `${phase}|${label.toLowerCase()}`;
+        const existingKey = templateKeyByLabel.get(dedupeKey);
+        if (existingKey) {
+          templateKeyBySourceId.set(row.id, existingKey);
+          skippedTemplates++;
+          continue;
+        }
+
+        const draft: TemplateDraftRow = {
+          key: newKey(),
+          parentKey: row.parent_id
+            ? (templateKeyBySourceId.get(row.parent_id) ?? null)
+            : null,
+          phase,
+          label,
+        };
+        nextTemplates.push(draft);
+        templateKeyBySourceId.set(row.id, draft.key);
+        templateKeyByLabel.set(dedupeKey, draft.key);
+        copiedTemplates++;
+      }
+
+      if (copiedItems > 0) onRecipeChange(nextRecipe);
+      if (copiedTemplates > 0) onTemplatesChange(nextTemplates);
+
+      const skipped = skippedItems + skippedTemplates;
+      if (copiedItems + copiedTemplates === 0) {
+        setCopyNote("Tidak ada baris baru — semuanya sudah ada di draf.");
+      } else {
+        const parts: string[] = [];
+        if (copyPackage) parts.push(`${copiedItems} item paket`);
+        if (copyChecklist) parts.push(`${copiedTemplates} baris checklist`);
+        setCopyNote(
+          `${parts.join(" dan ")} disalin dari ${source.name}.` +
+            (skipped > 0
+              ? ` ${skipped} baris dilewati karena sudah ada.`
+              : ""),
+        );
+      }
+    } catch (err) {
+      setCopyError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyalin dari produk lain.",
+      );
+    } finally {
+      setCopyBusy(false);
+    }
   }
 
   function addFromInventory() {
     const label = labelByVariant.get(inventoryVariantId);
     if (!label) return;
-    addTemplateLabels([label]);
+    const added = addTemplateLabels([label]);
+    setQuickFillNote(
+      added > 0
+        ? `${added} baris ditambahkan ke Persiapan.`
+        : "Semua baris sudah ada di template.",
+    );
   }
 
   function fillFromPackage() {
-    addTemplateLabels(
+    const added = addTemplateLabels(
       recipe
         .filter((row) => row.item_variant_id)
         .map((row) => {
@@ -346,6 +544,31 @@ export default function ProductCreateExtras({
           return `${label} x${quantity}`;
         }),
     );
+    setQuickFillNote(
+      added > 0
+        ? `${added} baris ditambahkan ke Persiapan.`
+        : "Semua baris sudah ada di template.",
+    );
+  }
+
+  /** One non-empty line = one draft row in the selected phase. */
+  function addBulkTemplates() {
+    const labels = bulkText
+      .split("\n")
+      .map((line) => line.replace(/^\s*[-*•]\s*/, ""))
+      .filter((line) => line.trim().length > 0);
+    if (labels.length === 0) {
+      setBulkNote("Belum ada baris untuk ditambahkan.");
+      return;
+    }
+
+    const added = addTemplateLabels(labels, bulkPhase);
+    setBulkNote(
+      added > 0
+        ? `${added} baris ditambahkan ke ${phaseTitles[bulkPhase]}.`
+        : `Semua baris sudah ada di fase ${phaseTitles[bulkPhase]}.`,
+    );
+    if (added > 0) setBulkText("");
   }
 
   const childFormClass =
@@ -353,6 +576,86 @@ export default function ProductCreateExtras({
 
   return (
     <div className="space-y-5">
+      {copySources.length > 0 && (
+        <Card className="space-y-3 p-5">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Salin dari Produk Lain (opsional)
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Ambil isi paket dan template checklist dari produk yang sudah
+              ada sebagai titik awal, lalu sesuaikan. Baris yang sudah ada di
+              draf dilewati, jadi menyalin tidak membuat duplikat.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
+              <FieldLabel htmlFor="copy-source-product">
+                Produk sumber
+              </FieldLabel>
+              <select
+                id="copy-source-product"
+                value={copySourceId}
+                disabled={copyBusy}
+                onChange={(e) => {
+                  setCopySourceId(e.target.value);
+                  setCopyNote(null);
+                  setCopyError(null);
+                }}
+                className={selectClass}
+              >
+                <option value="">Pilih produk…</option>
+                {copySources.map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={
+                !copySourceId ||
+                copyBusy ||
+                (!copyPackage && !copyChecklist)
+              }
+              onClick={copyFromProduct}
+            >
+              {copyBusy ? "Menyalin…" : "Salin ke draf"}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <label className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={copyPackage}
+                onChange={(e) => setCopyPackage(e.target.checked)}
+                className="size-3.5 rounded-sm border-input"
+              />
+              Isi paket
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={copyChecklist}
+                onChange={(e) => setCopyChecklist(e.target.checked)}
+                className="size-3.5 rounded-sm border-input"
+              />
+              Template checklist
+            </label>
+          </div>
+          {copyError && (
+            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {copyError}
+            </p>
+          )}
+          {copyNote && (
+            <p className="text-xs font-medium text-pink-600">{copyNote}</p>
+          )}
+        </Card>
+      )}
+
       <Card className="space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -717,6 +1020,69 @@ export default function ProductCreateExtras({
           </p>
           {quickFillNote && (
             <p className="text-xs font-medium text-pink-600">{quickFillNote}</p>
+          )}
+        </div>
+
+        <div className="rounded-lg border border-dashed border-border bg-muted/20 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-foreground">
+                Input massal per fase
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Tempel banyak baris sekaligus — satu baris menjadi satu item
+                checklist.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setBulkOpen((open) => !open)}
+            >
+              {bulkOpen ? "Tutup" : "Buka input massal"}
+            </Button>
+          </div>
+          {bulkOpen && (
+            <div className="mt-3 space-y-2">
+              <select
+                value={bulkPhase}
+                onChange={(e) =>
+                  setBulkPhase(e.target.value as ChecklistPhase)
+                }
+                aria-label="Fase input massal"
+                className={`${selectClass} max-w-64`}
+              >
+                {phaseOrder.map((phase) => (
+                  <option key={phase} value={phase}>
+                    {phaseTitles[phase]}
+                  </option>
+                ))}
+              </select>
+              <Textarea
+                rows={5}
+                value={bulkText}
+                placeholder={"Nama & tanggal lahir\nCetak foto\nSiapkan dekorasi"}
+                aria-label="Baris checklist massal"
+                onChange={(e) => setBulkText(e.target.value)}
+              />
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Baris yang sudah ada di fase ini dilewati.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!bulkText.trim()}
+                  onClick={addBulkTemplates}
+                >
+                  Tambah ke Fase
+                </Button>
+              </div>
+              {bulkNote && (
+                <p className="text-xs font-medium text-pink-600">{bulkNote}</p>
+              )}
+            </div>
           )}
         </div>
 

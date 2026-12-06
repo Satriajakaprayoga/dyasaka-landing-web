@@ -58,6 +58,8 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/projects/[id]` | [admin/projects.md](admin/projects.md) | Project detail: readiness, checklist progress, staff, payment/invoice status |
 | `/admin/fieldwork` | [admin/fieldwork.md](admin/fieldwork.md) | Phone-first Kerja Lapangan list: assigned events + preparation progress |
 | `/admin/fieldwork/[id]` | [admin/fieldwork.md](admin/fieldwork.md) | Preparation checklist form for staff lapangan and admins |
+| `/admin/checklists` | [admin/checklists.md](admin/checklists.md) | Checklist Persiapan workspace: DP-received events, progress, filters |
+| `/admin/checklists/[id]` | [admin/checklists.md](admin/checklists.md) | Phone-first preparation editor: add/bulk paste, status, note, rename, delete |
 | `/admin/bookings/new` | [admin/bookings-new.md](admin/bookings-new.md) | Record a new booking (product or custom) |
 | `/admin/bookings/[id]` | [admin/bookings-detail.md](admin/bookings-detail.md) | Booking detail: item snapshot, 5-phase checklist (design → preparation → loading → installation → teardown), staff + margin, DP + project status + invoice slots |
 | `/admin/bookings/[id]/edit` | [admin/bookings-edit.md](admin/bookings-edit.md) | Edit booking details/status |

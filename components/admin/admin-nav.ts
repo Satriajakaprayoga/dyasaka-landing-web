@@ -10,6 +10,7 @@ import {
   LayersIcon,
   PackageIcon,
   SettingsIcon,
+  TableIcon,
   TruckIcon,
   UserIcon,
   UsersIcon,
@@ -50,6 +51,12 @@ export const adminNavGroups: AdminNavGroup[] = [
         label: "Project",
         icon: ClipboardIcon,
         module: "projects",
+      },
+      {
+        href: "/admin/checklists",
+        label: "Checklist Persiapan",
+        icon: TableIcon,
+        module: "bookings",
       },
       {
         href: "/admin/fieldwork",

@@ -32,11 +32,11 @@ Inventory master list: items (balloons, stands, cards, …) with variant counts 
 
 ### Table
 
-Columns `ITEM | KATEGORI | TIPE | VARIAN | AKSI`. Sticky header (`sticky top-0`), `overflow-x-auto` wrapper, AKSI column has a fixed min-width so Varian/Ubah/Hapus never clip. The name cell shows a muted `Satuan: {base_unit}` (plus `· Beli: {purchase_unit} ({n} {base_unit})` when set); rentables add "Dimiliki: …" via `formatStockWithUnit`. The VARIAN cell shows the variant count plus a red "N stok rendah" badge when applicable.
+Columns `ITEM | KATEGORI | TIPE | VARIAN | AKSI`. Sticky header (`sticky top-0`), `overflow-x-auto` wrapper, AKSI column has a fixed min-width so Varian/Ubah/Hapus never clip. The name cell shows the item photo (or package icon) plus a muted `Satuan: {base_unit}` (plus `· Beli: {purchase_unit} ({n} {base_unit})` when set); rentables add "Dimiliki: …" via `formatStockWithUnit`. The VARIAN cell shows the variant count plus a red "N stok rendah" badge when applicable.
 
 ### Card
 
-White rounded card: item name (link) + type badge ("Sewa" amber / "Habis Pakai" blue), chips for category and variant count, red low-stock badge, a base/purchase-unit line, a `formatStockWithUnit` "Dimiliki" line for rentables, divider, then Varian / Ubah / Hapus — ≥ 44px tall buttons on phones, right-aligned on desktop.
+White rounded card: item photo (or package icon) + item name (link) + type badge ("Sewa" amber / "Habis Pakai" blue), chips for category and variant count, red low-stock badge, a base/purchase-unit line, a `formatStockWithUnit` "Dimiliki" line for rentables, divider, then Varian / Ubah / Hapus — ≥ 44px tall buttons on phones, right-aligned on desktop. Photos need `items.image_url` (migration `20261207100000_item_images.sql`).
 
 ## Search & filters (server-side)
 

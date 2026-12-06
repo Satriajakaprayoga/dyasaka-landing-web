@@ -13,11 +13,13 @@ Record a booking manually — taken from a WhatsApp conversation or a phone call
 
 ## Data
 
-- `products` where `is_active = true` (browser client) for the product select.
+- `products` where `is_active = true` (browser client), with
+  `product_images(image_url, sort_order)` and `categories(name)`, for the
+  searchable product picker.
 
 ## Form (`BookingForm`, create mode)
 
-- Product (select) — **optional**: first option is "— Custom / tanpa paket —" for bookings assembled per-item on the detail page. Choosing a product auto-seeds its recipe as `booking_items` and freezes the product's current price/vendor price onto the booking (`package_price` / `package_vendor_price` via the DB trigger); help text notes items can be edited on the detail page after saving. Later catalog price edits never reprice this booking.
+- Product (`ProductPicker` — searchable by name/description/category, cover photo, category and price per row) — **optional**: "Custom / tanpa paket" is the first option for bookings assembled per-item on the detail page. Search filters locally and Enter picks the top match without submitting the booking form. Choosing a product auto-seeds its recipe as `booking_items` and freezes the product's current price/vendor price onto the booking (`package_price` / `package_vendor_price` via the DB trigger); help text notes items can be edited on the detail page after saving. Later catalog price edits never reprice this booking.
 - Customer name + phone (required), event date + installation date + address (required), theme, message.
 - **Tanggal Pemasangan** defaults to the event date and may be earlier. Changing the event date moves a same-day installation along; an installation already set earlier is kept. The DB trigger also fills it for inserts that omit the field.
 - **Nama yang Dirayakan** (optional, max 100) — the person being celebrated, distinct from the customer/booker.

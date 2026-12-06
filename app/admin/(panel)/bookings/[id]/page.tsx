@@ -106,9 +106,9 @@ export default async function BookingDetailPage(props: {
           ]}
         />
         <div className="flex items-center gap-2">
-          <Link href={`/admin/fieldwork/${b.id}`} className={btnSecondary}>
+          <Link href={`/admin/checklists/${b.id}`} className={btnSecondary}>
             <ClipboardIcon className="size-4" />
-            Kerja Lapangan
+            Checklist Persiapan
           </Link>
           <BackLink href="/admin/bookings" />
         </div>
@@ -350,7 +350,9 @@ async function BookingPanelsSection({
     supabase
       .from("items")
       .select(
-        "id, name, item_category, type, quantity_owned, base_unit, item_variants(id, color, size, current_price)",
+        // `*` keeps the catalog readable before the optional item-image
+        // migration is applied; image_url appears automatically afterwards.
+        "*, item_variants(*)",
       )
       .order("name"),
     supabase.from("staff").select("*").eq("is_active", true).order("name"),

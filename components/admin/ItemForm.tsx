@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import { ITEM_IMAGE_BUCKET, itemImagePath } from "@/lib/item-image";
 import type { Item, ItemType } from "@/lib/types";
 import { parseItemUnits } from "@/lib/units";
 import { Card } from "./ui";
 import { ChevronDownIcon, PlusIcon } from "./icons";
+import ItemImageField from "./ItemImageField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -220,6 +223,7 @@ export default function ItemForm({ itemCategories, item }: Props) {
 
   const [form, setForm] = useState({
     name: item?.name ?? "",
+    image_url: item?.image_url ?? "",
     item_category: item?.item_category ?? "",
     type: (item?.type ?? "consumable") as ItemType,
     base_unit: item?.base_unit ?? "pcs",
@@ -234,6 +238,15 @@ export default function ItemForm({ itemCategories, item }: Props) {
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  // A cancelled form must not leave its just-uploaded file behind. The
+  // persisted photo is untouched (it is still referenced by the row).
+  function discardUnsavedImage() {
+    const url = form.image_url;
+    if (!url || url === item?.image_url) return;
+    const path = itemImagePath(url);
+    if (path) void supabase.storage.from(ITEM_IMAGE_BUCKET).remove([path]);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -254,8 +267,15 @@ export default function ItemForm({ itemCategories, item }: Props) {
         return;
       }
 
+      // Omit an empty image unless the item already has one, so saving on a
+      // database that has not run the item-images migration still works.
+      const imagePayload =
+        form.image_url || item?.image_url
+          ? { image_url: form.image_url || null }
+          : {};
       const payload = {
         name: form.name,
+        ...imagePayload,
         item_category: form.item_category,
         type: form.type,
         ...units.fields,
@@ -312,6 +332,17 @@ export default function ItemForm({ itemCategories, item }: Props) {
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
             id="nama-item"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel>Foto Item (opsional)</FieldLabel>
+          <ItemImageField
+            value={form.image_url || null}
+            onChange={(url) => update("image_url", url)}
+            prefix={isEdit ? `items/${item!.id}` : "items/new"}
+            label="Foto item"
+            hint="Dipakai sebagai fallback saat varian belum punya foto sendiri."
           />
         </Field>
 
@@ -434,7 +465,10 @@ export default function ItemForm({ itemCategories, item }: Props) {
           <Button
             type="button"
             variant="ghost"
-            onClick={() => router.push("/admin/items")}
+            onClick={() => {
+              discardUnsavedImage();
+              router.push("/admin/items");
+            }}
           >
             Batal
           </Button>

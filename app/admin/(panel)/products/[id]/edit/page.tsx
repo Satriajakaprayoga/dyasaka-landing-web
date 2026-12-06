@@ -12,6 +12,8 @@ import RecipePanel, {
   type RecipeRow,
 } from "@/components/admin/RecipePanel";
 import ChecklistTemplatePanel from "@/components/admin/ChecklistTemplatePanel";
+import ProductCopyPanel from "@/components/admin/ProductCopyPanel";
+import type { CopySourceProduct } from "@/components/admin/ProductCreateExtras";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
 export default async function EditProductPage(props: {
@@ -29,6 +31,7 @@ export default async function EditProductPage(props: {
     { data: catalog },
     { data: vendors },
     { data: templates },
+    { data: copySources },
     { data: profile },
   ] = await Promise.all([
     supabase
@@ -51,6 +54,11 @@ export default async function EditProductPage(props: {
       .select("*")
       .eq("product_id", params.id)
       .order("sort_order"),
+    supabase
+      .from("products")
+      .select("id, name")
+      .neq("id", params.id)
+      .order("name"),
     supabase.from("company_profile").select("*").limit(1).maybeSingle(),
   ]);
 
@@ -95,6 +103,22 @@ export default async function EditProductPage(props: {
           vendors={(vendors ?? []) as Vendor[]}
           profile={(profile ?? null) as CompanyProfile | null}
           product={product}
+        />
+
+        <ProductCopyPanel
+          productId={product.id}
+          existingItems={recipe.map((row) => ({
+            id: row.id,
+            item_variant_id: row.item_variant_id,
+          }))}
+          existingTemplates={(
+            (templates ?? []) as unknown as ProductChecklistTemplate[]
+          ).map((row) => ({
+            id: row.id,
+            phase: row.phase,
+            label: row.label,
+          }))}
+          copySources={(copySources ?? []) as CopySourceProduct[]}
         />
 
         <div id="isi-paket">

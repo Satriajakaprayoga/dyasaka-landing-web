@@ -34,16 +34,19 @@ lapangan; admins can open the same list to help. Other phases remain on
 
 - Header: back to the list, “Semua fase” link to `/admin/projects/[id]`,
   customer/celebrant, product, event & installation dates, project status.
-- Progress card: large `done/total`, percentage, progress bar;
-  a green “Persiapan selesai” line when every row is done, otherwise the note
-  that project status updates from this checklist automatically.
-- One card per preparation row. The round 44 px toggle marks **Selesai**
-  (`done`) and undoes it; the whole row is readable at a glance.
-- Below each open row: full-width **Selesai** button plus **Perlu pesan**
-  (`need_order` when pending) or **Stok tiba** (`in_stock` when need_order).
-  A done row offers **Batalkan centang**.
-- Every row has an inline note input saved on blur; `completed_at` is shown
-  under the status when set.
+- Progress card: `done dari total`, percentage, shadcn `Progress` bar
+  (emerald when everything is done); a green “Persiapan selesai” line when
+  every row is done, otherwise the note that project status updates from this
+  checklist automatically.
+- Compact task-list rows (shadcn `Checkbox` + label) in one divided card:
+  tapping the checkbox or label marks **Selesai** (`done`) and undoes it. Each
+  row shows a status badge, `completed_at`, and a truncated note at a glance;
+  done labels are struck through.
+- A chevron per row expands only what is needed: the note input (saved on
+  blur/Enter) and secondary status shortcuts — **Stok siap**/**Perlu pesan**
+  when pending, **Stok tiba** when `need_order`, **Sudah dicetak** when
+  `in_stock`, **Reset status**, or **Batalkan centang** when done. The list
+  itself stays free of forms and repeated buttons.
 - Empty state says the checklist is generated when DP is received.
 
 ## Writes
@@ -67,3 +70,6 @@ lapangan; admins can open the same list to help. Other phases remain on
   Kerja Lapangan for the preparation list.
 - Reached from the sidebar **Kerja Lapangan** and the phone bar **Lapangan**;
   the fieldwork detail links back to the project detail for all phases.
+- Admins write preparation rows in the separate [Checklist Persiapan
+  workspace](checklists.md) (booking header button and the booking's
+  checklist panel link there); fieldwork stays the staff status/note form.

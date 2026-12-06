@@ -4,7 +4,7 @@ import Link from "next/link";
 import { lowStockCount, type ItemRow } from "./ItemsTable";
 import { formatStockWithUnit } from "@/lib/units";
 import { Badge, Card, Skeleton } from "./ui";
-import { LayersIcon, PencilIcon, TrashIcon } from "./icons";
+import { LayersIcon, PackageIcon, PencilIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 
 type Props = {
@@ -34,12 +34,26 @@ export default function ItemCardList({
             className="flex flex-col p-4 transition hover:shadow-md"
           >
             <div className="flex items-center gap-2">
-              <Link
-                href={`/admin/items/${item.id}`}
-                className="min-w-0 flex-1 truncate text-sm font-medium text-foreground hover:underline underline-offset-2"
-              >
-                {item.name}
-              </Link>
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {item.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.image_url}
+                    alt=""
+                    className="h-9 w-9 shrink-0 rounded-lg border border-border object-cover"
+                  />
+                ) : (
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <PackageIcon className="h-3.5 w-3.5" />
+                  </span>
+                )}
+                <Link
+                  href={`/admin/items/${item.id}`}
+                  className="min-w-0 flex-1 truncate text-sm font-medium text-foreground hover:underline underline-offset-2"
+                >
+                  {item.name}
+                </Link>
+              </div>
               <Badge tone={item.type === "rentable" ? "amber" : "blue"}>
                 {item.type === "rentable" ? "Sewa" : "Habis Pakai"}
               </Badge>

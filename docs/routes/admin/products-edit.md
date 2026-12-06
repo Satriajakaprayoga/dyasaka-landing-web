@@ -4,8 +4,8 @@
 | --- | --- |
 | **URL** | `/admin/products/[id]/edit` |
 | **Access** | Admin (session required) |
-| **Rendering** | Dynamic Server Component (`ƒ`) + client `ProductForm`, `RecipePanel`, `ChecklistTemplatePanel` |
-| **Source** | `app/admin/(panel)/products/[id]/edit/page.tsx`, `components/admin/ProductForm.tsx`, `components/admin/RecipePanel.tsx`, `components/admin/ChecklistTemplatePanel.tsx` |
+| **Rendering** | Dynamic Server Component (`ƒ`) + client `ProductForm`, `ProductCopyPanel`, `RecipePanel`, `ChecklistTemplatePanel` |
+| **Source** | `app/admin/(panel)/products/[id]/edit/page.tsx`, `components/admin/ProductForm.tsx`, `components/admin/ProductCopyPanel.tsx`, `components/admin/RecipePanel.tsx`, `components/admin/ChecklistTemplatePanel.tsx` |
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Data
 
-- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
+- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), the other products (`id, name`, ordered by name) for the copy-source picker, and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
 - Unknown id → `notFound()`.
 
 ## Form (`ProductForm`, edit mode)
@@ -64,6 +64,13 @@ route (RLS gives `authenticated` full access):
 - After the writes, `revalidatePublicCatalog()` purges the cached public product
   page; link changes therefore show up on `/product/[id]` after revalidation.
 
+## Copy from another product (`ProductCopyPanel`)
+
+- A **Salin dari Produk Lain (opsional)** card sits between the product form and Isi Paket, shown only when another product exists. It offers the same two checkboxes as the create page (**Isi paket**, **Template checklist**, both default on).
+- Unlike the create page, copying here writes immediately through the existing admin API routes (`POST /api/admin/product-items`, `POST /api/admin/product-checklist-templates`), so new rows get real ids and the recipe/template panels refresh with `router.refresh()`.
+- The source's rows are read with the browser Supabase client. Duplicates are skipped: package variants by `item_variant_id` (also required by `uniq_product_items_product_variant`), checklist rows by `phase` + lowercased label. Parents are inserted first; a sub-item attaches to the newly created parent id, or to the existing row id when its parent was already present.
+- The current product is excluded from the source list. The note reports copied and skipped counts; if an insert fails mid-way the error names how many rows were already saved.
+
 ## Recipe ("Isi Paket", `RecipePanel`)
 
 - The panel sits inside `<div id="isi-paket">`. With `?created=1` the page shows a blue "Produk berhasil dibuat" banner above the form and passes `defaultOpen` so the add-item form starts open, then the `#isi-paket` anchor lands on it. Editing a product normally keeps the panel collapsed.
@@ -80,6 +87,7 @@ route (RLS gives `authenticated` full access):
 - Sits inside `<div id="template-checklist">`, below the recipe. These rows are copied into a booking's checklist by `generate_booking_checklist()` when the DP is received — the package-specific work that is not an inventory item (e.g. aqiqah: tulisan nama, foto; or tools to load).
 - Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Sub-items render indented under their parent; each row has a delete button (`ConfirmModal`, plain confirm).
 - **Tambah Baris** — phase `<select>` (default **Persiapan**) + optional parent + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
+- **Input Massal** — a separate card with a phase `<select>` and a textarea; one non-empty line (leading `-`, `*` or `•` stripped) becomes one top-level row in that phase, posted sequentially. Lines already present in the phase (case-insensitive) and duplicates inside the paste are skipped, so the note can report both added and skipped counts. If a request fails mid-way the error says how many rows were already saved; any saved rows are refreshed into the panel.
 - Template rows are **booking-wide** (`booking_item_id` null), so they never touch `booking_items.rental_status`.
 - Changes apply to future bookings only: an existing booking's checklist is never rewritten, so finished work cannot reopen.
 - Delete removes the template from the package; existing bookings keep the rows they already received.

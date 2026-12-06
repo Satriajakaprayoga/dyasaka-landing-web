@@ -230,7 +230,7 @@ export default async function ProjectDetailPage(props: {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <Breadcrumbs
           items={[
             { label: "Dashboard", href: "/admin" },
@@ -240,15 +240,16 @@ export default async function ProjectDetailPage(props: {
         />
         <Link
           href="/admin/projects"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+          aria-label="Kembali ke daftar project"
+          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeftIcon className="h-4 w-4" />
-          Project
+          <span className="hidden sm:inline">Project</span>
         </Link>
       </div>
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold text-foreground">
               {booking.customer_name}
@@ -271,7 +272,7 @@ export default async function ProjectDetailPage(props: {
             · {formatDate(booking.event_date)}
           </p>
         </div>
-        <Button asChild>
+        <Button asChild className="w-full sm:w-auto">
           <Link href={`/admin/bookings/${booking.id}`}>Buka Booking</Link>
         </Button>
       </div>
@@ -283,8 +284,8 @@ export default async function ProjectDetailPage(props: {
               Kesiapan
             </p>
             {readiness.ready ? (
-              <p className="mt-1 flex items-center gap-2 text-sm font-medium text-emerald-700">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <p className="mt-1 flex items-start gap-2 text-sm font-medium text-emerald-700">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                   ✓
                 </span>
                 Siap dikerjakan — desain, persiapan, dan loading selesai.
@@ -331,7 +332,7 @@ export default async function ProjectDetailPage(props: {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Checklist progress */}
         <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-foreground">Checklist</h2>
             <span className="text-xs text-muted-foreground">
               {flow.phases.reduce((n, p) => n + p.done, 0)}/
@@ -400,7 +401,7 @@ export default async function ProjectDetailPage(props: {
                       <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                         {row.label}
                       </span>
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
                           {phaseTitles[row.phase]}
                         </span>
@@ -422,12 +423,20 @@ export default async function ProjectDetailPage(props: {
                   +{openRows.length - 8} baris lain
                 </p>
               )}
-              <Link
-                href={`/admin/bookings/${booking.id}`}
-                className="mt-3 inline-block text-xs font-medium text-foreground underline underline-offset-4"
-              >
-                Kerjakan checklist di booking →
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Link
+                  href={`/admin/bookings/${booking.id}`}
+                  className="text-xs font-medium text-foreground underline underline-offset-4"
+                >
+                  Kerjakan checklist di booking →
+                </Link>
+                <Link
+                  href={`/admin/checklists/${booking.id}`}
+                  className="text-xs font-medium text-foreground underline underline-offset-4"
+                >
+                  Checklist persiapan di HP →
+                </Link>
+              </div>
             </>
           )}
         </Card>
@@ -475,20 +484,20 @@ export default async function ProjectDetailPage(props: {
           <Card className="p-4">
             <h2 className="mb-3 font-semibold text-foreground">Pembayaran</h2>
 
-            <dl className="mb-3 grid grid-cols-3 gap-2 text-xs">
-              <div>
+            <dl className="mb-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 sm:gap-2">
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">Tagihan</dt>
                 <dd className="mt-0.5 font-semibold tabular-nums text-foreground">
                   {formatRupiah(totalBilled)}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-muted-foreground">Dibayar</dt>
                 <dd className="mt-0.5 font-semibold tabular-nums text-emerald-700">
                   {formatRupiah(bookingPaid)}
                 </dd>
               </div>
-              <div>
+              <div className="col-span-2 min-w-0 sm:col-span-1">
                 <dt className="text-muted-foreground">Sisa</dt>
                 <dd
                   className={

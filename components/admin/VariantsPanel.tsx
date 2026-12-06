@@ -9,6 +9,7 @@ import type {
   StockMovementType,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { ITEM_IMAGE_BUCKET, itemImagePath } from "@/lib/item-image";
 import { formatStockWithUnit } from "@/lib/units";
 import { Card, formatDateTime, formatRupiah } from "./ui";
 import ConfirmModal, {
@@ -17,7 +18,8 @@ import ConfirmModal, {
   type ImpactBookingRef,
   type ImpactProductRef,
 } from "./ConfirmModal";
-import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
+import { PackageIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
+import ItemImageField from "./ItemImageField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -76,6 +78,7 @@ function variantTitle(v: ItemVariant) {
 // ---------- Variant create/edit form ----------
 
 function VariantForm({
+  itemId,
   initial,
   baseUnit,
   busy,
@@ -83,6 +86,7 @@ function VariantForm({
   onSubmit,
   onCancel,
 }: {
+  itemId: string;
   initial?: ItemVariant;
   baseUnit: string;
   busy: boolean;
@@ -96,6 +100,7 @@ function VariantForm({
     size: initial?.size ?? "",
     sku: initial?.sku ?? "",
     stock_quantity: initial ? String(initial.stock_quantity) : "0",
+    image_url: initial?.image_url ?? "",
     current_price: initial ? String(initial.current_price) : "",
     cost_price:
       initial?.cost_price != null ? String(initial.cost_price) : "",
@@ -107,12 +112,28 @@ function VariantForm({
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  // Remove an upload that was never saved; the existing variant photo
+  // stays untouched when the edit is cancelled.
+  function handleCancel() {
+    const url = form.image_url;
+    if (url && url !== initial?.image_url) {
+      const path = itemImagePath(url);
+      if (path) void supabase.storage.from(ITEM_IMAGE_BUCKET).remove([path]);
+    }
+    onCancel();
+  }
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({
           ...(isEdit ? {} : { stock_quantity: Number(form.stock_quantity) }),
+          // Only send the photo when it exists (or is being cleared), so
+          // variant saves keep working before the migration is applied.
+          ...(form.image_url || (isEdit && initial?.image_url)
+            ? { image_url: form.image_url || null }
+            : {}),
           color: form.color,
           size: form.size,
           sku: form.sku,
@@ -154,6 +175,17 @@ function VariantForm({
           />
         </Field>
       </FieldGroup>
+
+      <Field>
+        <FieldLabel>Foto Varian (opsional)</FieldLabel>
+        <ItemImageField
+          value={form.image_url || null}
+          onChange={(url) => update("image_url", url)}
+          prefix={`items/${itemId}/variants`}
+          label="Foto varian"
+          hint="Menimpa foto item di pemilih item booking."
+        />
+      </Field>
 
       <FieldGroup className="grid gap-4 sm:grid-cols-3">
         <Field>
@@ -229,7 +261,7 @@ function VariantForm({
       )}
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={handleCancel}>
           Batal
         </Button>
         <Button type="submit" disabled={busy}>
@@ -337,6 +369,7 @@ type Props = {
   variants: ItemVariant[];
   movements: StockMovement[];
   priceHistory: ItemPriceHistory[];
+  itemImageUrl?: string | null;
   baseUnit: string;
   purchaseUnit: string | null;
   unitsPerPurchase: number;
@@ -347,6 +380,7 @@ export default function VariantsPanel({
   variants,
   movements,
   priceHistory,
+  itemImageUrl,
   baseUnit,
   purchaseUnit,
   unitsPerPurchase,
@@ -568,6 +602,7 @@ export default function VariantsPanel({
       {creating && (
         <Card className="p-4">
           <VariantForm
+            itemId={itemId}
             baseUnit={baseUnit}
             busy={busy}
             error={error}
@@ -593,11 +628,13 @@ export default function VariantsPanel({
               (p) => p.item_variant_id === v.id,
             );
             const hasHistory = vMovements.length > 0 || vPrices.length > 0;
+            const thumbUrl = v.image_url ?? itemImageUrl;
 
             return (
               <Card key={v.id} className="p-4">
                 {editingId === v.id ? (
                   <VariantForm
+                    itemId={itemId}
                     initial={v}
                     baseUnit={baseUnit}
                     busy={busy}
@@ -608,21 +645,35 @@ export default function VariantsPanel({
                 ) : (
                   <>
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-foreground">
-                            {variantTitle(v)}
+                      <div className="flex min-w-0 items-start gap-3">
+                        {thumbUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={thumbUrl}
+                            alt=""
+                            className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                            <PackageIcon className="h-4 w-4" />
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-foreground">
+                              {variantTitle(v)}
+                            </p>
+                            {isLowStock(v) && (
+                              <Badge variant="destructive">Stok rendah</Badge>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {v.sku ? `SKU: ${v.sku} · ` : ""}
+                            {v.reorder_point != null
+                              ? `Reorder point: ${v.reorder_point} ${baseUnit}`
+                              : "Tanpa reorder point"}
                           </p>
-                          {isLowStock(v) && (
-                            <Badge variant="destructive">Stok rendah</Badge>
-                          )}
                         </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {v.sku ? `SKU: ${v.sku} · ` : ""}
-                          {v.reorder_point != null
-                            ? `Reorder point: ${v.reorder_point} ${baseUnit}`
-                            : "Tanpa reorder point"}
-                        </p>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">

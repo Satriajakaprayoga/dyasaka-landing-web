@@ -1,6 +1,6 @@
 import { createServerSupabase } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
-import type { Product } from "@/lib/types";
+import type { PickerProduct } from "@/components/admin/ProductPicker";
 import BookingForm from "@/components/admin/BookingForm";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
@@ -16,7 +16,10 @@ export default async function EditBookingPage(props: {
       .select("*")
       .eq("id", params.id)
       .single(),
-    supabase.from("products").select("*").order("name"),
+    supabase
+      .from("products")
+      .select("*, product_images(image_url, sort_order), categories(name)")
+      .order("name"),
   ]);
 
   if (!booking) {
@@ -45,7 +48,10 @@ export default async function EditBookingPage(props: {
         </p>
       </div>
 
-      <BookingForm booking={booking} products={(products ?? []) as Product[]} />
+      <BookingForm
+        booking={booking}
+        products={(products ?? []) as PickerProduct[]}
+      />
     </div>
   );
 }

@@ -27,7 +27,12 @@ the workflow controls (DP received, auto-derived project status, invoices).
   - `booking_items` + `item_variants(color, size, cost_price, items(name, type, quantity_owned))` (cast `as unknown as` — child→parent embeds return objects; `cost_price` is the margin's material fallback).
   - `checklist_items` ordered by `sort_order`.
   - Same-date confirmed demand: `bookings` ids on the same `event_date` (`neq` self, `status = 'confirmed'`) → their `booking_items`, reduced in JS to `Record<variantId, qty>`.
-  - Variant catalog (`items` + `item_variants`) for the add-item picker.
+  - Variant catalog (`items` + `item_variants`) for the add-item picker. The
+    picker also lazily fetches `products(id, name, price, is_active,
+    categories(name), product_images, product_items(item_variant_id, quantity))`
+    (browser client) for the product-source step, bulk add, and cover photos.
+    The variant catalog is read as `*, item_variants(*)` so optional
+    `image_url` columns appear when the item-images migration is applied.
   - Active `staff` and the booking's `booking_staff` + `staff(name)`.
   - Active `out` `transaction_categories` (helper-pay form) and the booking's `transactions` (direction, amount, purchase_order_id, booking_staff_id).
   - The live final invoice's `total` (`invoice_type 'final'`, status issued/paid) — the margin's expected revenue when present.
@@ -35,7 +40,7 @@ the workflow controls (DP received, auto-derived project status, invoices).
 
 ## Header
 
-Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`:
+Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`. The top bar also has a **Checklist Persiapan** button linking to `/admin/checklists/[id]` — the phone-first writing workspace (staff lapangan use `/admin/fieldwork/[id]`).
 
 - **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
 - **Status Proyek** — read-only badge. The DB trigger `trg_checklist_project_status` derives it from checklist progress on every checklist insert/delete/status change (`not_started` → `preparing` → `ready` → `in_progress` → `returning` → `completed`); the admin no longer chooses it here. The badge updates after `router.refresh()`.
@@ -47,7 +52,28 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
 
 ## Item Booking panel (`BookingItemsPanel`)
 
-- **Tambah Item** — optgroup variant picker (grouped by `item_category`), qty, price prefilled from `current_price` → `POST /api/admin/booking-items` (server freezes `unit_cost` from `cost_price` for consumables). Rows added after DP got matching catch-up checklist rows.
+- **Tambah Item** — `BookingItemPicker` starts with a source choice:
+  **Dari inventori** (default) or **Dari produk**. Inventory shows a
+  **Rentable** (default) / **Consumable** filter. Product flow searches
+  products (cover, price, item count), then lists only that package's recipe
+  items. Both paths end on the same searchable variant list
+  (name/category/color/size, grouped by `item_category`) with price and stock.
+  Photo priority is variant `image_url` → item `image_url` → a product cover;
+  rows without any use a package icon. Enter picks the top match instead of
+  submitting the form. Qty and price prefilled from `current_price` → `POST
+  /api/admin/booking-items` (server freezes `unit_cost` from `cost_price` for
+  consumables). Rows added after DP got matching catch-up checklist rows.
+- **Tambah semua** (after choosing a product) — adds every recipe item not
+  already on the booking, using `product_items.quantity`. Rows are POSTed
+  sequentially through the same single-add API (stock guard + checklist
+  catch-up per row). Existing variants are skipped; if some rows fail, the
+  successes stay and the form closes with a summary in the panel-level error
+  slot. The zero-success case keeps the form open with its inline error. While
+  running, the picker shows the current item plus a `done/total` progress bar.
+- The chosen source (`inventory`/`product`) and inventory type
+  (`rentable`/`consumable`) persist in `localStorage`
+  (`dyasaka.booking-item-source`, `dyasaka.booking-item-type`) and are restored
+  the next time the form opens; defaults remain inventory + rentable.
 - Rows: item/variant label, inline qty + unit price edits (`PATCH` on blur), subtotal, `RentalStatusBadge` + keluar/kembali timestamps for rentables.
 - **Amber non-blocking warning** when a rentable's qty exceeds `quantity_owned − same-date confirmed demand`.
 - **Hapus** — `ConfirmModal` with impact check (counts the booking item's `checklist_items` cascade) → `DELETE ?id=`; checklist rows cascade via FK.
@@ -87,8 +113,14 @@ Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), prod
   The panel never creates or pays invoices.
 - Inline note (saved on blur), `completed_at` timestamp, rental badge on rows
   tied to a `booking_item`.
+- The panel header links to the standalone
+  [Checklist Persiapan workspace](checklists.md) for phone-first writing
+  (add/paste rows, rename, delete).
 - **Baris bebas** — free-text row in the current phase → `POST`
-  (`booking_item_id` null, sorted last; no rental side effects).
+  (`booking_item_id` null, sorted last; no rental side effects). Only for
+  non-preparation phases: the `stock_check` section is read-only here and
+  points to the [Checklist Persiapan workspace](checklists.md), which owns
+  add/paste/rename/delete for preparation.
 - Row delete (X, current phase only) — `ConfirmModal` plain confirm → `DELETE ?id=`.
 - All rows deleted → the card stays usable with a **Baris bebas** form bound to
   the first phase.

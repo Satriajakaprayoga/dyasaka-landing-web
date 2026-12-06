@@ -11,13 +11,14 @@ import {
 } from "./ui";
 import { supabase } from "@/lib/supabase";
 import ConfirmModal from "./ConfirmModal";
+import BookingItemPicker, {
+  type BookingItemBatchRow,
+  type BookingItemBulkProgress,
+} from "./BookingItemPicker";
 import { PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 type Impact = { blocked: boolean; lines: { text: string; danger: boolean }[] };
 
@@ -43,6 +44,7 @@ export type BookingCatalogVariant = {
   id: string;
   color: string | null;
   size: string | null;
+  image_url?: string | null;
   current_price: number;
   /** Internal cost per unit, used as the invoice line's cost snapshot. */
   cost_price: number | null;
@@ -67,6 +69,9 @@ function AddBookingItemForm({
   bookingId,
   catalog,
   includedVariantIds,
+  existingVariantIds,
+  onAddAll,
+  bulkProgress,
   busy,
   error,
   onSubmit,
@@ -76,6 +81,9 @@ function AddBookingItemForm({
   catalog: BookingCatalogItem[];
   /** Variants that are part of the booking's product package — they default to Rp 0. */
   includedVariantIds: Set<string>;
+  existingVariantIds: Set<string>;
+  onAddAll: (rows: BookingItemBatchRow[]) => void;
+  bulkProgress: BookingItemBulkProgress | null;
   busy: boolean;
   error: string | null;
   onSubmit: (payload: {
@@ -89,7 +97,6 @@ function AddBookingItemForm({
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [price, setPrice] = useState("");
-
   const variantById = new Map(
     catalog.flatMap((item) =>
       item.item_variants.map((v) => [
@@ -117,18 +124,6 @@ function AddBookingItemForm({
     );
   }
 
-  const groups = new Map<string, { id: string; label: string }[]>();
-  for (const item of catalog) {
-    for (const v of item.item_variants) {
-      const list = groups.get(item.item_category) ?? [];
-      list.push({
-        id: v.id,
-        label: `${variantTitle(item.name, v.color, v.size)} — ${formatRupiah(v.current_price)}`,
-      });
-      groups.set(item.item_category, list);
-    }
-  }
-
   return (
     <form
       onSubmit={(e) => {
@@ -143,27 +138,21 @@ function AddBookingItemForm({
       }}
       className="space-y-4 rounded-lg border border-border bg-muted/40 p-4"
     >
-      <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_100px_140px]">
-        <Field>
-          <FieldLabel htmlFor="varian">Varian</FieldLabel>
-          <select
-            value={variantId}
-            onChange={(e) => selectVariant(e.target.value)}
-            className={selectClass}
-            id="varian"
-          >
-            <option value="">Pilih varian…</option>
-            {[...groups.entries()].map(([category, variants]) => (
-              <optgroup key={category} label={category}>
-                {variants.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </Field>
+      <Field>
+        <FieldLabel>Item</FieldLabel>
+        <BookingItemPicker
+          catalog={catalog}
+          includedVariantIds={includedVariantIds}
+          existingVariantIds={existingVariantIds}
+          variantId={variantId}
+          onSelect={selectVariant}
+          onAddAll={onAddAll}
+          bulkProgress={bulkProgress}
+          busy={busy}
+        />
+      </Field>
+
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="jumlah">Jumlah ({baseUnit})</FieldLabel>
           <Input
@@ -234,21 +223,14 @@ export default function BookingItemsPanel({
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
+  const [bulkProgress, setBulkProgress] =
+    useState<BookingItemBulkProgress | null>(null);
   // Per-row editable drafts (qty/price), persisted on blur when changed.
   const [drafts, setDrafts] = useState<
     Record<string, { quantity?: string; unit_price?: string }>
   >({});
   const [confirmRow, setConfirmRow] = useState<BookingItemRow | null>(null);
   const [impact, setImpact] = useState<Impact | null>(null);
-
-  const catalogById = new Map(
-    catalog.flatMap((item) =>
-      item.item_variants.map((v) => [
-        v.id,
-        { item, variant: v },
-      ]),
-    ),
-  );
 
   function setDraft(id: string, key: "quantity" | "unit_price", value: string) {
     setDrafts((d) => ({
@@ -276,6 +258,75 @@ export default function BookingItemsPanel({
 
     setCreating(false);
     router.refresh();
+  }
+
+  async function handleAddAll(rows: BookingItemBatchRow[]) {
+    if (rows.length === 0) return;
+
+    setBusy(true);
+    setFormError(null);
+    setRowError(null);
+
+    let added = 0;
+    const failures: string[] = [];
+    const labels = new Map(
+      catalog.flatMap((item) =>
+        item.item_variants.map((variant) => [
+          variant.id,
+          variantTitle(item.name, variant.color, variant.size),
+        ]),
+      ),
+    );
+
+    // Sequential on purpose: each POST also does the stock guard and the
+    // checklist catch-up in the same order the single-add path uses.
+    for (const [index, row] of rows.entries()) {
+      const label = labels.get(row.item_variant_id) ?? "Item";
+      setBulkProgress({ done: index, total: rows.length, current: label });
+      try {
+        const res = await fetch("/api/admin/booking-items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            booking_id: bookingId,
+            item_variant_id: row.item_variant_id,
+            quantity: row.quantity,
+          }),
+        });
+
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          failures.push(body?.error ?? "Gagal menambah item");
+          continue;
+        }
+        added += 1;
+        setBulkProgress({
+          done: index + 1,
+          total: rows.length,
+          current: label,
+        });
+      } catch {
+        failures.push("Koneksi ke server terputus.");
+      }
+    }
+
+    setBulkProgress(null);
+    setBusy(false);
+
+    if (added > 0) {
+      setCreating(false);
+      router.refresh();
+    }
+
+    if (failures.length > 0) {
+      const summary = `${failures.length} item gagal ditambahkan${
+        added > 0 ? ` (${added} berhasil)` : ""
+      }. ${failures[0]}`;
+      if (added > 0) setRowError(summary);
+      else setFormError(summary);
+    }
   }
 
   async function handleBlurCommit(
@@ -387,6 +438,11 @@ export default function BookingItemsPanel({
             bookingId={bookingId}
             catalog={catalog}
             includedVariantIds={includedVariantIds}
+            existingVariantIds={
+              new Set(items.map((item) => item.item_variant_id))
+            }
+            onAddAll={handleAddAll}
+            bulkProgress={bulkProgress}
             busy={busy}
             error={formError}
             onSubmit={handleAdd}

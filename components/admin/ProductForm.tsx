@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import ProductCreateExtras, {
   orderDraftRows,
+  type CopySourceProduct,
   type RecipeDraftRow,
   type TemplateDraftRow,
 } from "./ProductCreateExtras";
@@ -230,6 +231,8 @@ type Props = {
   vendors: Vendor[];
   /** Item catalog for the optional package editor on the create form. */
   catalog?: RecipeCatalogItem[];
+  /** Saved products offered as copy sources on the create form. */
+  copySources?: CopySourceProduct[];
   /** Social profile URLs from Settings, offered as quick-open buttons. */
   profile?: CompanyProfile | null;
   product?: Product & {
@@ -242,6 +245,7 @@ export default function ProductForm({
   categories,
   vendors,
   catalog = [],
+  copySources = [],
   profile = null,
   product,
 }: Props) {
@@ -1064,6 +1068,7 @@ export default function ProductForm({
           <>
             <ProductCreateExtras
               catalog={catalog}
+              copySources={copySources}
               recipe={draftRecipe}
               templates={draftTemplates}
               onRecipeChange={setDraftRecipe}

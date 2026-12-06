@@ -173,12 +173,12 @@ export default async function ProjectsPage(props: {
                 <Link
                   key={row.id}
                   href={`/admin/projects/${row.id}`}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-muted/40"
+                  className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
                 >
-                  <span className="w-20 shrink-0 text-xs text-muted-foreground">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     {formatDate(row.event_date)}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 sm:flex-1">
                     <p className="truncate text-sm font-medium text-foreground">
                       {row.customer_name}
                       {row.celebrant_name && (
@@ -192,7 +192,7 @@ export default async function ProjectsPage(props: {
                       {row.product_name ?? "Booking custom"}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:ml-auto sm:justify-end">
                     <ProjectStatusBadge status={row.project_status} />
                     <Badge tone={p.done === p.total && p.total > 0 ? "green" : "amber"}>
                       Checklist {p.done}/{p.total}
@@ -288,7 +288,7 @@ export default async function ProjectsPage(props: {
             key={h.value}
             href={hrefFor(h.value, showReady)}
             className={
-              "rounded-full border px-3 py-1.5 text-xs font-medium transition " +
+              "inline-flex min-h-9 items-center rounded-full border px-3 py-2 text-xs font-medium transition " +
               (horizon === h.value
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-background text-muted-foreground hover:border-input hover:text-foreground")
@@ -301,7 +301,7 @@ export default async function ProjectsPage(props: {
         <Link
           href={hrefFor(horizon, !showReady)}
           className={
-            "ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition " +
+            "inline-flex w-full items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition sm:ml-auto sm:w-auto " +
             (showReady
               ? "border-emerald-600 bg-emerald-600 text-white"
               : "border-border bg-background text-muted-foreground hover:border-input hover:text-foreground")
@@ -366,12 +366,12 @@ export default async function ProjectsPage(props: {
                   <Link
                     key={p.id}
                     href={`/admin/projects/${p.id}`}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-muted/40"
+                    className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
                   >
-                    <span className="w-20 shrink-0 text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {formatDate(p.event_date)}
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 sm:flex-1">
                       <p className="truncate text-sm font-medium text-foreground">
                         {p.customer_name}
                         {p.celebrant_name && (
@@ -385,7 +385,7 @@ export default async function ProjectsPage(props: {
                         {p.products?.name ?? "Booking custom"}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:ml-auto sm:justify-end">
                       <ProjectStatusBadge status={p.project_status} />
                       {p.ready ? (
                         <Badge tone="green">Siap</Badge>

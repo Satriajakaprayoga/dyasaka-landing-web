@@ -127,6 +127,8 @@ export type Item = {
   id: string;
   item_category: string;
   name: string;
+  // Optional fallback photo; a variant photo takes precedence.
+  image_url?: string | null;
   type: ItemType;
   // Smallest unit: stock, recipes, bookings and costs all use this.
   base_unit: string;
@@ -139,6 +141,8 @@ export type Item = {
 export type ItemVariant = {
   id: string;
   item_id: string;
+  // Optional photo specific to this color/size variant.
+  image_url?: string | null;
   color: string | null;
   size: string | null;
   sku: string | null;

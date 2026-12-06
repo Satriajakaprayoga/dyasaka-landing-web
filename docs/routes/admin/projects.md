@@ -152,8 +152,9 @@ A read-only operational summary; actions stay on the booking page.
 - **Checklist**: progress per non-empty phase (`buildChecklistFlow`) and
   up to 8 open rows with their phase and status (`Menunggu`,
   `Disiapkan`, `Sudah dicetak`, `Perlu pesan`); a **Kerjakan checklist di
-  booking** link opens the interactive panel, and staff can use
-  [`/admin/fieldwork`](fieldwork.md) for the phone-first preparation form.
+  booking** link opens the interactive panel, **Checklist persiapan di HP**
+  opens the [standalone preparation workspace](checklists.md), and staff can
+  use [`/admin/fieldwork`](fieldwork.md) for the phone-first form.
 - **Staff**: name, role, planned pay, and status badge; the count of
   `planned` assignments is surfaced.
 - **Pembayaran**: tagihan / dibayar / sisa, plus one row per non-void

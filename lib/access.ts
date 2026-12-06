@@ -193,6 +193,9 @@ export function moduleForAdminPath(pathname: string): string | null {
   if (pathname.startsWith("/admin/items")) return "inventory";
   if (pathname.startsWith("/admin/products")) return "products";
   if (pathname.startsWith("/admin/fieldwork")) return "fieldwork";
+  // The admin checklist workspace writes booking checklist rows, so it
+  // follows the bookings module (staff lapangan has none and keeps fieldwork).
+  if (pathname.startsWith("/admin/checklists")) return "bookings";
   if (pathname.startsWith("/admin/projects")) return "projects";
   if (pathname.startsWith("/admin/bookings")) return "bookings";
   if (pathname === "/admin") return "dashboard";

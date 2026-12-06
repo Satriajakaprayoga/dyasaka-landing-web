@@ -9,6 +9,7 @@ import ConfirmModal from "./ConfirmModal";
 import { PlusIcon, TrashIcon, XIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
 
 const selectClass =
@@ -52,6 +53,12 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
   const [confirmRow, setConfirmRow] = useState<ProductChecklistTemplate | null>(
     null,
   );
+  const [bulkCreating, setBulkCreating] = useState(false);
+  const [bulkPhase, setBulkPhase] = useState<ChecklistPhase>("stock_check");
+  const [bulkText, setBulkText] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
 
   const grouped = phaseOrder
     .map((key) => ({
@@ -99,6 +106,81 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
     router.refresh();
   }
 
+  /** One non-empty line = one top-level row in the chosen phase. Lines
+   *  that already exist there (case-insensitive) are skipped. */
+  async function handleBulkAdd(e: React.FormEvent) {
+    e.preventDefault();
+    const lines = bulkText
+      .split("\n")
+      .map((line) => line.replace(/^\s*[-*•]\s*/, "").trim().slice(0, 200))
+      .filter(Boolean);
+    if (lines.length === 0) return;
+
+    const existing = new Set(
+      templates
+        .filter((t) => t.phase === bulkPhase)
+        .map((t) => t.label.trim().toLowerCase()),
+    );
+    const seen = new Set<string>();
+    const labels: string[] = [];
+    for (const label of lines) {
+      const key = label.toLowerCase();
+      if (existing.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      labels.push(label);
+    }
+
+    if (labels.length === 0) {
+      setBulkError(null);
+      setBulkNote(
+        `Semua baris sudah ada di fase ${phaseTitles[bulkPhase]}.`,
+      );
+      return;
+    }
+
+    setBulkBusy(true);
+    setBulkError(null);
+    setBulkNote(null);
+
+    let added = 0;
+    try {
+      for (const label of labels) {
+        const res = await fetch("/api/admin/product-checklist-templates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            product_id: productId,
+            phase: bulkPhase,
+            label,
+          }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error ?? "Gagal menambah baris");
+        }
+        added++;
+      }
+
+      const skipped = lines.length - labels.length;
+      setBulkText("");
+      setBulkNote(
+        `${added} baris ditambahkan ke ${phaseTitles[bulkPhase]}.` +
+          (skipped > 0
+            ? ` ${skipped} baris dilewati karena sudah ada.`
+            : ""),
+      );
+      router.refresh();
+    } catch (err) {
+      if (added > 0) router.refresh();
+      setBulkError(
+        (err instanceof Error ? err.message : "Gagal menambah baris") +
+          (added > 0 ? ` ${added} baris sudah tersimpan.` : ""),
+      );
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   async function performDelete() {
     if (!confirmRow) return;
 
@@ -137,16 +219,30 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
           </p>
         </div>
         {!creating && (
-          <Button
-            type="button"
-            onClick={() => {
-              setParentId("");
-              setCreating(true);
-            }}
-          >
-            <PlusIcon className="h-4 w-4" />
-            Tambah Baris
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setBulkCreating((open) => !open);
+                setBulkError(null);
+                setBulkNote(null);
+              }}
+            >
+              Input Massal
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setParentId("");
+                setBulkCreating(false);
+                setCreating(true);
+              }}
+            >
+              <PlusIcon className="h-4 w-4" />
+              Tambah Baris
+            </Button>
+          </div>
         )}
       </div>
 
@@ -230,6 +326,80 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
               </Button>
               <Button type="submit" disabled={busy || !label.trim()}>
                 {busy ? "Menyimpan…" : "Tambah"}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {bulkCreating && (
+        <Card className="p-4">
+          <form onSubmit={handleBulkAdd} className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  Input massal checklist
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Tempel banyak baris sekaligus — satu baris menjadi satu item
+                  checklist. Baris yang sudah ada di fase ini dilewati.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Tutup input massal"
+                onClick={() => setBulkCreating(false)}
+              >
+                <XIcon className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+              <Field>
+                <FieldLabel htmlFor="bulk-phase">Fase</FieldLabel>
+                <select
+                  id="bulk-phase"
+                  value={bulkPhase}
+                  onChange={(e) =>
+                    setBulkPhase(e.target.value as ChecklistPhase)
+                  }
+                  className={selectClass}
+                >
+                  {phaseOrder.map((key) => (
+                    <option key={key} value={key}>
+                      {phaseTitles[key]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="bulk-labels">
+                  Baris checklist
+                </FieldLabel>
+                <Textarea
+                  id="bulk-labels"
+                  rows={6}
+                  value={bulkText}
+                  placeholder={"Nama & tanggal lahir\nCetak foto\nSiapkan dekorasi"}
+                  onChange={(e) => setBulkText(e.target.value)}
+                />
+              </Field>
+            </div>
+            {bulkError && (
+              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {bulkError}
+              </p>
+            )}
+            {bulkNote && (
+              <p className="text-xs font-medium text-pink-600">{bulkNote}</p>
+            )}
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={bulkBusy || !bulkText.trim()}
+              >
+                {bulkBusy ? "Menyimpan…" : "Tambah Semua"}
               </Button>
             </div>
           </form>

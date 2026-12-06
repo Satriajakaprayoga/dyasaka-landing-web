@@ -9,7 +9,7 @@ import type {
 } from "@/lib/types";
 import VariantsPanel from "@/components/admin/VariantsPanel";
 import { BackLink, Badge, Breadcrumbs } from "@/components/admin/ui";
-import { PencilIcon } from "@/components/admin/icons";
+import { PackageIcon, PencilIcon } from "@/components/admin/icons";
 import { VariantsPanelSkeleton } from "@/components/admin/skeletons";
 
 export default async function ItemDetailPage(props: {
@@ -43,24 +43,38 @@ export default async function ItemDetailPage(props: {
         <BackLink href="/admin/items" />
       </div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold text-foreground">
-              {item.name}
-            </h1>
-            <Badge tone={item.type === "rentable" ? "amber" : "blue"}>
-              {item.type === "rentable" ? "Sewa" : "Habis Pakai"}
-            </Badge>
+        <div className="flex items-center gap-3">
+          {item.image_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.image_url}
+              alt=""
+              className="h-16 w-16 shrink-0 rounded-xl border border-border object-cover"
+            />
+          ) : (
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <PackageIcon className="h-5 w-5" />
+            </span>
+          )}
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-semibold text-foreground">
+                {item.name}
+              </h1>
+              <Badge tone={item.type === "rentable" ? "amber" : "blue"}>
+                {item.type === "rentable" ? "Sewa" : "Habis Pakai"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {item.item_category}
+              {item.type === "rentable" &&
+                ` · Dimiliki: ${item.quantity_owned} ${item.base_unit}`}
+              {` · Satuan: ${item.base_unit}`}
+              {item.purchase_unit
+                ? ` · Beli: ${item.purchase_unit} (${item.units_per_purchase} ${item.base_unit})`
+                : " · Tanpa satuan beli"}
+            </p>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {item.item_category}
-            {item.type === "rentable" &&
-              ` · Dimiliki: ${item.quantity_owned} ${item.base_unit}`}
-            {` · Satuan: ${item.base_unit}`}
-            {item.purchase_unit
-              ? ` · Beli: ${item.purchase_unit} (${item.units_per_purchase} ${item.base_unit})`
-              : " · Tanpa satuan beli"}
-          </p>
         </div>
         <Link
           href={`/admin/items/${item.id}/edit`}
@@ -75,6 +89,7 @@ export default async function ItemDetailPage(props: {
         <VariantsSection
           itemId={item.id}
           variants={variants}
+          itemImageUrl={item.image_url}
           baseUnit={item.base_unit}
           purchaseUnit={item.purchase_unit}
           unitsPerPurchase={item.units_per_purchase}
@@ -87,12 +102,14 @@ export default async function ItemDetailPage(props: {
 async function VariantsSection({
   itemId,
   variants,
+  itemImageUrl,
   baseUnit,
   purchaseUnit,
   unitsPerPurchase,
 }: {
   itemId: string;
   variants: ItemVariant[];
+  itemImageUrl?: string | null;
   baseUnit: string;
   purchaseUnit: string | null;
   unitsPerPurchase: number;
@@ -126,6 +143,7 @@ async function VariantsSection({
       variants={variants}
       movements={movements}
       priceHistory={priceHistory}
+      itemImageUrl={itemImageUrl}
       baseUnit={baseUnit}
       purchaseUnit={purchaseUnit}
       unitsPerPurchase={unitsPerPurchase}

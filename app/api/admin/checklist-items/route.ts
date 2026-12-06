@@ -39,7 +39,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { id, status, note, damaged, charge_customer } = body;
+  const { id, status, note, label, damaged, charge_customer } = body;
 
   if (!id) {
     return NextResponse.json(
@@ -60,6 +60,19 @@ export async function PATCH(req: NextRequest) {
   }
   if (note !== undefined) {
     patch.note = note === '' ? null : note;
+  }
+  if (label !== undefined) {
+    const trimmed = typeof label === 'string' ? label.trim() : '';
+    if (!trimmed) {
+      return NextResponse.json({ error: 'Label is required' }, { status: 400 });
+    }
+    if (trimmed.length > 200) {
+      return NextResponse.json(
+        { error: 'Label must be 200 characters or less' },
+        { status: 400 },
+      );
+    }
+    patch.label = trimmed;
   }
   if (damaged !== undefined) {
     patch.damaged = Boolean(damaged);

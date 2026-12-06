@@ -13,12 +13,13 @@ Edit any booking field or its status.
 
 ## Data
 
-- `bookings` where `id = [id]` (`.single()`) and `products` ordered by name — parallel.
+- `bookings` where `id = [id]` (`.single()`) and `products` (with
+  `product_images` + `categories(name)`) ordered by name — parallel.
 - Unknown id → `notFound()`.
 
 ## Form (`BookingForm`, edit mode)
 
-- All create-mode fields prefilled — including **Tanggal Pemasangan**, **Nama yang Dirayakan** and **Sumber Booking** — plus the full status select (pending / confirmed / done / cancelled), the optional **Biaya Transport Ditagih** field, and the internal **Bensin** / **Toll / Parkir** cost fields. Product can be switched or cleared to "— Custom / tanpa paket —".
+- All create-mode fields prefilled — including **Tanggal Pemasangan**, **Nama yang Dirayakan** and **Sumber Booking** — plus the full status select (pending / confirmed / done / cancelled), the optional **Biaya Transport Ditagih** field, and the internal **Bensin** / **Toll / Parkir** cost fields. Product uses the same searchable, photo-backed `ProductPicker` and can be switched or cleared to "Custom / tanpa paket"; inactive products show a **Nonaktif** badge.
 - Changing the event date moves the installation date only when it was still the same day; an earlier installation is preserved. Installation after the event is refused.
 - Submits `PATCH /api/admin/bookings` with `{ id, …changes }` (API applies an allow-list); changing `event_date` re-triggers the capacity guard (a full date is refused with the trigger's message). Note: switching the product here re-snapshots `package_price` / `package_vendor_price` from the new product but does **not** re-seed `booking_items` — edit items on the detail page.
 - On success redirects back to `/admin/bookings`.

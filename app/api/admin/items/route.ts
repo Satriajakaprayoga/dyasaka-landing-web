@@ -3,6 +3,7 @@ import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { revalidatePublicCatalog } from '@/lib/revalidate-public';
 import { parseItemUnits } from '@/lib/units';
+import { ITEM_IMAGE_BUCKET, itemImagePath } from '@/lib/item-image';
 import type { ItemType } from '@/lib/types';
 
 const itemTypes: ItemType[] = ['consumable', 'rentable'];
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { item_category, name, type, quantity_owned } = body;
+  const { item_category, name, type, quantity_owned, image_url } = body;
 
   if (!item_category || !name || !itemTypes.includes(type)) {
     return NextResponse.json(
@@ -155,6 +156,14 @@ export async function POST(req: NextRequest) {
     .insert({
       item_category,
       name,
+      ...(image_url !== undefined
+        ? {
+            image_url:
+              typeof image_url === 'string' && image_url.trim()
+                ? image_url.trim()
+                : null,
+          }
+        : {}),
       type,
       ...units.fields,
       quantity_owned: type === 'rentable' ? (quantity_owned ?? 0) : 0,
@@ -241,6 +250,24 @@ export async function PATCH(req: NextRequest) {
   }
   if (body.quantity_owned !== undefined)
     patch.quantity_owned = body.quantity_owned;
+  if (body.image_url !== undefined) {
+    patch.image_url =
+      typeof body.image_url === 'string' && body.image_url.trim()
+        ? body.image_url.trim()
+        : null;
+  }
+
+  // Remember the old file so it can be removed only after the row no
+  // longer references it (a cancelled form must keep its current photo).
+  let previousImage: string | null = null;
+  if (body.image_url !== undefined) {
+    const { data: imageRow } = await supabase
+      .from('items')
+      .select('image_url')
+      .eq('id', id)
+      .maybeSingle();
+    previousImage = imageRow?.image_url ?? null;
+  }
 
   const { data, error } = await supabase
     .from('items')
@@ -251,6 +278,13 @@ export async function PATCH(req: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+  }
+
+  if (previousImage && previousImage !== data.image_url) {
+    const path = itemImagePath(previousImage);
+    if (path) {
+      await supabase.storage.from(ITEM_IMAGE_BUCKET).remove([path]);
+    }
   }
 
   await revalidatePublicCatalog();

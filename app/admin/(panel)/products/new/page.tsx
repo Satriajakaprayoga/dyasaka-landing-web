@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Category, CompanyProfile, Vendor } from "@/lib/types";
 import type { RecipeCatalogItem } from "@/components/admin/RecipePanel";
+import type { CopySourceProduct } from "@/components/admin/ProductCreateExtras";
 import ProductForm from "@/components/admin/ProductForm";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
@@ -11,6 +12,7 @@ export default function NewProductPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [catalog, setCatalog] = useState<RecipeCatalogItem[]>([]);
+  const [copySources, setCopySources] = useState<CopySourceProduct[]>([]);
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
 
   useEffect(() => {
@@ -31,6 +33,13 @@ export default function NewProductPage() {
       .order("name")
       .then(({ data }) =>
         setCatalog((data ?? []) as unknown as RecipeCatalogItem[]),
+      );
+    supabase
+      .from("products")
+      .select("id, name")
+      .order("name")
+      .then(({ data }) =>
+        setCopySources((data ?? []) as CopySourceProduct[]),
       );
     supabase
       .from("company_profile")
@@ -67,6 +76,7 @@ export default function NewProductPage() {
         categories={categories}
         vendors={vendors}
         catalog={catalog}
+        copySources={copySources}
         profile={profile}
       />
     </div>

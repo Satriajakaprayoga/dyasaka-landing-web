@@ -19,7 +19,14 @@ import {
   RentalStatusBadge,
   formatDateTime,
 } from "./ui";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, XIcon } from "./icons";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ExternalLinkIcon,
+  PlusIcon,
+  XIcon,
+} from "./icons";
 import ConfirmModal from "./ConfirmModal";
 import type { BookingItemRow } from "./BookingItemsPanel";
 
@@ -593,6 +600,13 @@ export default function ChecklistPanel({
             <p className="text-xs text-muted-foreground">
               Satu fase aktif; fase berikutnya terbuka setelah fase ini selesai.
             </p>
+            <Link
+              href={`/admin/checklists/${bookingId}`}
+              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-foreground underline decoration-border underline-offset-2 transition hover:decoration-foreground"
+            >
+              Buka halaman checklist persiapan
+              <ExternalLinkIcon className="h-3 w-3" />
+            </Link>
           </div>
           <span className="text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">{sumDone}</span> dari{" "}
@@ -737,6 +751,15 @@ export default function ChecklistPanel({
                         Membatalkan hanya mengubah checklist; status sewa yang
                         sudah tercatat tidak berubah.
                       </p>
+                      {phase.key === "stock_check" && (
+                        <Link
+                          href={`/admin/checklists/${bookingId}`}
+                          className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-foreground underline underline-offset-2"
+                        >
+                          Ubah item di halaman Checklist Persiapan
+                          <ExternalLinkIcon className="h-3 w-3" />
+                        </Link>
+                      )}
                     </div>
                   )}
                 </div>
@@ -760,7 +783,7 @@ export default function ChecklistPanel({
                     <span className="text-xs text-muted-foreground">
                       {phase.done}/{phase.total}
                     </span>
-                    {!adding && (
+                    {phase.key !== "stock_check" && !adding && (
                       <button
                         type="button"
                         onClick={() => setAdding(true)}
@@ -775,9 +798,13 @@ export default function ChecklistPanel({
                   </div>
                 </div>
 
-                <p className="mb-3 text-[11px] text-muted-foreground">{meta.hint}</p>
+                <p className="mb-3 text-[11px] text-muted-foreground">
+                  {phase.key === "stock_check"
+                    ? "Baris persiapan ditulis di halaman Checklist Persiapan (tautan di atas). Status dan catatan tetap terlihat di sini."
+                    : meta.hint}
+                </p>
 
-                {adding && (
+                {adding && phase.key !== "stock_check" && (
                   <form
                     onSubmit={handleAddRow}
                     className="mb-3 flex gap-2 rounded-lg border border-border bg-muted/40 p-3"
@@ -811,7 +838,9 @@ export default function ChecklistPanel({
                 )}
 
                 <ul className="divide-y divide-border">
-                  {rows.map((row) => renderRow(row, false))}
+                  {rows.map((row) =>
+                    renderRow(row, phase.key === "stock_check"),
+                  )}
                 </ul>
 
                 {phase.key === "return" && (

@@ -3,23 +3,29 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BOOKING_SOURCES } from '@/lib/attribution';
-import type { Booking, BookingStatus, Product } from '@/lib/types';
+import type { Booking, BookingStatus } from '@/lib/types';
 import { Card } from './ui';
 import { PlusIcon } from './icons';
+import ProductPicker, { type PickerProduct } from './ProductPicker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 
 type Props = {
-  products: Product[];
+  products: PickerProduct[];
+  productsLoading?: boolean;
   booking?: Booking;
 };
 
 const selectClass =
   'h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
-export default function BookingForm({ products, booking }: Props) {
+export default function BookingForm({
+  products,
+  productsLoading = false,
+  booking,
+}: Props) {
   const router = useRouter();
   const isEdit = Boolean(booking);
 
@@ -104,20 +110,13 @@ export default function BookingForm({ products, booking }: Props) {
     <Card className="p-6">
       <form onSubmit={handleSubmit} className="space-y-5">
         <Field>
-          <FieldLabel htmlFor="produk">Produk</FieldLabel>
-          <select
+          <FieldLabel>Produk</FieldLabel>
+          <ProductPicker
+            products={products}
             value={form.product_id}
-            onChange={(e) => update('product_id', e.target.value)}
-            className={selectClass}
-            id="produk"
-          >
-            <option value="">— Custom / tanpa paket —</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={(productId) => update('product_id', productId)}
+            loading={productsLoading}
+          />
           <p className="text-xs text-muted-foreground">
             {form.product_id
               ? 'Item paket diisi otomatis. Item dapat diubah di halaman detail booking setelah disimpan.'

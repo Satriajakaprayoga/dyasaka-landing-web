@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { apiErrorMessage } from "@/lib/api-error";
 import { revalidatePublicCatalog } from "@/lib/revalidate-public";
+import { ITEM_IMAGE_BUCKET, itemImagePath } from "@/lib/item-image";
 
 export async function POST(req: NextRequest) {
   const supabase = await createServerSupabase();
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
     current_price,
     cost_price,
     reorder_point,
+    image_url,
   } = await req.json();
 
   console.log({ item_id, current_price });
@@ -52,6 +54,14 @@ export async function POST(req: NextRequest) {
     .from("item_variants")
     .insert({
       item_id,
+      ...(image_url !== undefined
+        ? {
+            image_url:
+              typeof image_url === "string" && image_url.trim()
+                ? image_url.trim()
+                : null,
+          }
+        : {}),
       color: color || null,
       size: size || null,
       sku: sku || null,
@@ -114,6 +124,12 @@ export async function PATCH(req: NextRequest) {
   if (body.sku !== undefined) patch.sku = body.sku || null;
   if (body.reorder_point !== undefined)
     patch.reorder_point = body.reorder_point;
+  if (body.image_url !== undefined) {
+    patch.image_url =
+      typeof body.image_url === "string" && body.image_url.trim()
+        ? body.image_url.trim()
+        : null;
+  }
   if (body.cost_price !== undefined) {
     if (body.cost_price === null || body.cost_price === "") {
       patch.cost_price = null;
@@ -127,6 +143,19 @@ export async function PATCH(req: NextRequest) {
       }
       patch.cost_price = cost;
     }
+  }
+
+  // Remember the old photo so cleanup runs only after the row stops
+  // referencing it. Fetched separately to keep this route working before
+  // the optional item-images migration is applied.
+  let previousImage: string | null = null;
+  if (body.image_url !== undefined) {
+    const { data: imageRow } = await supabase
+      .from("item_variants")
+      .select("image_url")
+      .eq("id", id)
+      .maybeSingle();
+    previousImage = imageRow?.image_url ?? null;
   }
 
   const { data: existing, error: fetchError } = await supabase
@@ -173,6 +202,13 @@ export async function PATCH(req: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+  }
+
+  if (previousImage && previousImage !== data.image_url) {
+    const path = itemImagePath(previousImage);
+    if (path) {
+      await supabase.storage.from(ITEM_IMAGE_BUCKET).remove([path]);
+    }
   }
 
   await revalidatePublicCatalog();

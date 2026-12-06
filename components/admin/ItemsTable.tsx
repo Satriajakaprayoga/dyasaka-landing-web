@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Item, ItemVariant } from "@/lib/types";
 import { formatStockWithUnit } from "@/lib/units";
 import { Badge, Card, Skeleton } from "./ui";
-import { LayersIcon, PencilIcon, TrashIcon } from "./icons";
+import { LayersIcon, PackageIcon, PencilIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -69,29 +69,45 @@ export default function ItemsTable({
             return (
               <TableRow key={item.id}>
                 <TableCell className="px-4 py-3">
-                  <Link
-                    href={`/admin/items/${item.id}`}
-                    className="font-medium text-foreground hover:underline underline-offset-4"
-                  >
-                    {item.name}
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    Satuan: {item.base_unit}
-                    {item.purchase_unit
-                      ? ` · Beli: ${item.purchase_unit} (${item.units_per_purchase} ${item.base_unit})`
-                      : ""}
-                  </p>
-                  {item.type === "rentable" && (
-                    <p className="text-xs text-muted-foreground">
-                      Dimiliki:{" "}
-                      {formatStockWithUnit(
-                        item.quantity_owned,
-                        item.base_unit,
-                        item.purchase_unit,
-                        item.units_per_purchase,
+                  <div className="flex items-start gap-3">
+                    {item.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.image_url}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <PackageIcon className="h-4 w-4" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/items/${item.id}`}
+                        className="font-medium text-foreground hover:underline underline-offset-4"
+                      >
+                        {item.name}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        Satuan: {item.base_unit}
+                        {item.purchase_unit
+                          ? ` · Beli: ${item.purchase_unit} (${item.units_per_purchase} ${item.base_unit})`
+                          : ""}
+                      </p>
+                      {item.type === "rentable" && (
+                        <p className="text-xs text-muted-foreground">
+                          Dimiliki:{" "}
+                          {formatStockWithUnit(
+                            item.quantity_owned,
+                            item.base_unit,
+                            item.purchase_unit,
+                            item.units_per_purchase,
+                          )}
+                        </p>
                       )}
-                    </p>
-                  )}
+                    </div>
+                  </div>
                 </TableCell>
                 <TableCell className="px-4 py-3 text-muted-foreground">
                   {item.item_category}
