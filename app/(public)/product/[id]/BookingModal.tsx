@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import LocationPickerMap from "@/components/LocationPickerMap";
 import { buildWhatsAppInquiryLink } from "@/lib/booking-helpers";
+import { publicBookingErrorMessage } from "@/lib/booking-errors";
 import { clearAttribution, readAttribution } from "@/lib/attribution";
 import { formatDateID, todayKey } from "@/lib/date";
+import {
+  isHttpUrl,
+  mapEmbedUrl,
+  parseMapCoordinates,
+  toMapPoint,
+  type MapPoint,
+} from "@/lib/map-location";
 
 const BUSINESS_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_BUSINESS_WA_NUMBER ?? "";
 
@@ -37,12 +46,24 @@ export default function BookingModal({
   const [phone, setPhone] = useState("");
   const [date, setDate] = useState("");
   const [address, setAddress] = useState("");
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [mapUrl, setMapUrl] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [addressFromMap, setAddressFromMap] = useState(false);
   const [theme, setTheme] = useState("");
   const [message, setMessage] = useState("");
 
   const nameRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Latest address + whether the customer typed it themselves. The map's
+  // reverse geocoder may only fill a blank or still-untouched auto-filled
+  // address; it must never overwrite text the customer wrote.
+  const addressRef = useRef("");
+  const addressEditedRef = useRef(false);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -52,6 +73,14 @@ export default function BookingModal({
     setPhone("");
     setDate("");
     setAddress("");
+    setLatitude(null);
+    setLongitude(null);
+    setMapUrl("");
+    setLocationError(null);
+    setPickerOpen(false);
+    setAddressFromMap(false);
+    addressRef.current = "";
+    addressEditedRef.current = false;
     setTheme("");
     setMessage("");
   }, []);
@@ -96,6 +125,72 @@ export default function BookingModal({
     };
   }, [open, close]);
 
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationError("Browser ini tidak mendukung pengambilan lokasi.");
+      return;
+    }
+
+    setLocating(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        setLatitude(lat);
+        setLongitude(lng);
+        setMapUrl(
+          `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`,
+        );
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        setLocationError(
+          err.code === 1
+            ? "Izin lokasi ditolak. Isi alamat manual atau tempel link peta."
+            : err.code === 3
+              ? "Pengambilan lokasi terlalu lama. Coba lagi atau isi alamat manual."
+              : "Lokasi tidak bisa diambil. Isi alamat manual atau tempel link peta.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
+
+  function changeMapUrl(value: string) {
+    setMapUrl(value);
+    const point = parseMapCoordinates(value);
+    setLatitude(point?.latitude ?? null);
+    setLongitude(point?.longitude ?? null);
+    setLocationError(null);
+  }
+
+  /** A point tapped or searched on the picker map. */
+  function handlePickOnMap(point: MapPoint) {
+    setLatitude(point.latitude);
+    setLongitude(point.longitude);
+    setMapUrl(
+      `https://www.google.com/maps?q=${point.latitude.toFixed(6)},${point.longitude.toFixed(6)}`,
+    );
+    setLocationError(null);
+  }
+
+  /** Address resolved from the map point — fills Alamat Acara when it is safe. */
+  function handleMapAddress(found: string) {
+    if (addressEditedRef.current || addressRef.current.trim() !== "") return;
+    addressRef.current = found;
+    setAddress(found);
+    setAddressFromMap(true);
+  }
+
+  function clearLocation() {
+    setLatitude(null);
+    setLongitude(null);
+    setMapUrl("");
+    setLocationError(null);
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -108,7 +203,12 @@ export default function BookingModal({
     if (!date) return setError("Tanggal acara wajib dipilih.");
     if (date < todayKey()) return setError("Tanggal acara tidak boleh sudah lewat.");
     if (address.trim().length === 0) return setError("Alamat acara wajib diisi.");
+    const cleanMapUrl = mapUrl.trim();
+    if (cleanMapUrl && !isHttpUrl(cleanMapUrl)) {
+      return setError("Link peta harus diawali http:// atau https://.");
+    }
 
+    const locationPoint = toMapPoint(latitude, longitude);
     setSubmitting(true);
     const attribution = readAttribution();
     const { error: insertError } = await supabase.from("bookings").insert({
@@ -121,16 +221,28 @@ export default function BookingModal({
       source: attribution?.source ?? "direct",
       utm_campaign: attribution?.utm_campaign ?? null,
       event_address: address.trim(),
+      ...(locationPoint
+        ? {
+            event_latitude: locationPoint.latitude,
+            event_longitude: locationPoint.longitude,
+          }
+        : {}),
+      ...(cleanMapUrl ? { event_map_url: cleanMapUrl } : {}),
       theme: theme.trim() || null,
       message: message.trim() || null,
     });
     setSubmitting(false);
 
     if (insertError) {
-      setError(
-        "Booking gagal terkirim. Periksa kembali data Anda, lalu coba lagi " +
-          "atau hubungi admin via WhatsApp."
-      );
+      // Keep the raw error for debugging; the database rejects the row for
+      // reasons (duplicate phone+date, full date, throttle) the customer can
+      // act on, so surface a specific message instead of one generic line.
+      console.error("[booking] insert failed", {
+        code: insertError.code,
+        message: insertError.message,
+        details: insertError.details,
+      });
+      setError(publicBookingErrorMessage(insertError, { eventDate: date }));
       return;
     }
     clearAttribution();
@@ -148,6 +260,7 @@ export default function BookingModal({
     productName,
     preferredDate: date || undefined,
   });
+  const locationPoint = toMapPoint(latitude, longitude);
 
   return (
     <>
@@ -328,13 +441,128 @@ export default function BookingModal({
                     <textarea
                       id="bk-address"
                       value={address}
-                      onChange={(e) => setAddress(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setAddress(next);
+                        addressRef.current = next;
+                        addressEditedRef.current = true;
+                        setAddressFromMap(false);
+                      }}
                       maxLength={500}
                       required
                       rows={2}
                       placeholder="Nama gedung/rumah, jalan, kota"
                       className={`${inputClass} resize-none`}
                     />
+                    {addressFromMap && (
+                      <p className="mt-1 text-xs text-gray-500">
+                        Alamat terisi otomatis dari peta. Cek dan lengkapi nomor
+                        rumah atau patokan bila perlu.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-medium text-gray-700">
+                          Lokasi Presisi{" "}
+                          <span className="font-normal text-gray-500">
+                            (opsional)
+                          </span>
+                        </p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-gray-500">
+                          Bagikan titik peta agar tim datang ke lokasi yang tepat.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={useCurrentLocation}
+                          disabled={locating}
+                          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {locating ? "Mengambil lokasi…" : "Gunakan lokasi saat ini"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPickerOpen((open) => !open)}
+                          aria-expanded={pickerOpen}
+                          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+                        >
+                          {pickerOpen ? "Tutup peta" : "Pilih di peta"}
+                        </button>
+                        {(locationPoint || mapUrl.trim()) && (
+                          <button
+                            type="button"
+                            onClick={clearLocation}
+                            className="rounded-lg px-2 py-2 text-xs font-medium text-gray-500 transition hover:bg-white hover:text-gray-700"
+                          >
+                            Hapus
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {locationError && (
+                      <p role="alert" className="mt-2 text-xs text-red-600">
+                        {locationError}
+                      </p>
+                    )}
+
+                    {pickerOpen && (
+                      <div className="mt-3">
+                        <LocationPickerMap
+                          initialPoint={locationPoint}
+                          onPick={handlePickOnMap}
+                          onAddress={handleMapAddress}
+                        />
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500">
+                          Cari nama tempat atau geser peta, lalu tap titik lokasi
+                          acara. Alamat acara terisi otomatis dari titik itu.
+                        </p>
+                      </div>
+                    )}
+
+                    <label
+                      htmlFor="bk-map-url"
+                      className="mt-3 block text-[11px] font-medium text-gray-600"
+                    >
+                      Atau tempel link Google Maps
+                    </label>
+                    <input
+                      id="bk-map-url"
+                      type="url"
+                      inputMode="url"
+                      value={mapUrl}
+                      onChange={(e) => changeMapUrl(e.target.value)}
+                      maxLength={1000}
+                      placeholder="https://maps.google.com/…"
+                      className={`${inputClass} mt-1`}
+                    />
+
+                    {!pickerOpen && locationPoint && (
+                      <div className="mt-2 overflow-hidden rounded-lg border border-gray-200 bg-white">
+                        <iframe
+                          src={mapEmbedUrl(locationPoint)}
+                          title="Pratinjau lokasi acara"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          className="h-36 w-full border-0"
+                        />
+                      </div>
+                    )}
+
+                    {!locationPoint && mapUrl.trim() && isHttpUrl(mapUrl) && (
+                      <a
+                        href={mapUrl.trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-block text-xs font-medium text-pink-600 underline underline-offset-2"
+                      >
+                        Buka link lokasi
+                      </a>
+                    )}
                   </div>
 
                   <div>
