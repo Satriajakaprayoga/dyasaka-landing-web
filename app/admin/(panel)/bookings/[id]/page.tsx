@@ -33,15 +33,18 @@ import {
   formatRupiah,
 } from "@/components/admin/ui";
 import { ClipboardIcon } from "@/components/admin/icons";
+import BookingLocationMap from "@/components/admin/BookingLocationMap";
+import BookingDesignPanel from "@/components/admin/BookingDesignPanel";
 import { BookingPanelsSkeleton } from "@/components/admin/skeletons";
 import { summarizeInvoiceCosts } from "@/lib/invoice-costs";
 import { packageMarginCosts } from "@/lib/product-source";
 
 type BookingWithProduct = Booking & {
-  products: Pick<
-    Product,
-    "name" | "price" | "vendor_price" | "cost_source"
-  > | null;
+  products:
+    | (Pick<Product, "name" | "price" | "vendor_price" | "cost_source"> & {
+        product_images: { image_url: string; sort_order: number }[] | null;
+      })
+    | null;
 };
 
 export default async function BookingDetailPage(props: {
@@ -52,7 +55,9 @@ export default async function BookingDetailPage(props: {
 
   const { data: booking } = await supabase
     .from("bookings")
-    .select("*, products(name, price, vendor_price, cost_source)")
+    .select(
+      "*, products(name, price, vendor_price, cost_source, product_images(image_url, sort_order))",
+    )
     .eq("id", params.id)
     .single();
 
@@ -94,6 +99,10 @@ export default async function BookingDetailPage(props: {
 
   const b = booking as BookingWithProduct;
   const needsConfirmation = b.status !== "confirmed" && b.status !== "done";
+  const productDesignUrl =
+    b.products?.product_images
+      ?.slice()
+      .sort((a, z) => a.sort_order - z.sort_order)[0]?.image_url ?? null;
 
   return (
     <div>
@@ -237,6 +246,12 @@ export default async function BookingDetailPage(props: {
             <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground">
               {b.event_address}
             </dd>
+            <BookingLocationMap
+              address={b.event_address}
+              latitude={b.event_latitude ?? null}
+              longitude={b.event_longitude ?? null}
+              mapUrl={b.event_map_url ?? null}
+            />
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -274,6 +289,11 @@ export default async function BookingDetailPage(props: {
           transportFuelCost={b.transport_fuel_cost}
           transportTollCost={b.transport_toll_cost}
           productId={b.product_id ?? null}
+          productName={b.products?.name ?? null}
+          productDesignUrl={productDesignUrl}
+          designSource={b.design_source ?? null}
+          designReferenceUrl={b.design_reference_url ?? null}
+          designResultUrl={b.design_result_url ?? null}
           productPrice={b.package_price ?? b.products?.price ?? null}
           productVendorPrice={
             b.package_vendor_price ?? b.products?.vendor_price ?? null
@@ -297,6 +317,11 @@ async function BookingPanelsSection({
   transportFuelCost,
   transportTollCost,
   productId,
+  productName,
+  productDesignUrl,
+  designSource,
+  designReferenceUrl,
+  designResultUrl,
   productPrice,
   productVendorPrice,
   packageCostSource,
@@ -310,6 +335,11 @@ async function BookingPanelsSection({
   transportFuelCost: number | null;
   transportTollCost: number | null;
   productId: string | null;
+  productName: string | null;
+  productDesignUrl: string | null;
+  designSource: "product" | "custom" | null;
+  designReferenceUrl: string | null;
+  designResultUrl: string | null;
   productPrice: number | null;
   productVendorPrice: number | null;
   packageCostSource: ProductCostSource | null;
@@ -634,6 +664,16 @@ async function BookingPanelsSection({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <BookingDesignPanel
+          bookingId={bookingId}
+          productName={productName}
+          productImageUrl={productDesignUrl}
+          initialSource={designSource}
+          initialReferenceUrl={designReferenceUrl}
+          initialResultUrl={designResultUrl}
+        />
+      </div>
       <BookingItemsPanel
         bookingId={bookingId}
         items={items}

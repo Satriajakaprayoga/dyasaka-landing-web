@@ -11,6 +11,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import {
+  mapEmbedUrl,
+  parseMapCoordinates,
+  toMapPoint,
+} from '@/lib/map-location';
 
 type Props = {
   products: PickerProduct[];
@@ -38,6 +43,11 @@ export default function BookingForm({
     installation_date:
       booking?.installation_date ?? booking?.event_date ?? '',
     event_address: booking?.event_address ?? '',
+    event_map_url: booking?.event_map_url ?? '',
+    event_latitude:
+      booking?.event_latitude != null ? String(booking.event_latitude) : '',
+    event_longitude:
+      booking?.event_longitude != null ? String(booking.event_longitude) : '',
     theme: booking?.theme ?? '',
     message: booking?.message ?? '',
     status: booking?.status ?? 'confirmed',
@@ -60,13 +70,46 @@ export default function BookingForm({
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  const locationPoint = toMapPoint(
+    form.event_latitude,
+    form.event_longitude,
+  );
+  const hasLat = form.event_latitude.trim() !== '';
+  const hasLng = form.event_longitude.trim() !== '';
+  const coordinatesPaired = hasLat === hasLng;
+  const parsedLinkPoint = parseMapCoordinates(form.event_map_url);
+
+  function fillCoordinatesFromLink() {
+    if (!parsedLinkPoint) return;
+    setForm((f) => ({
+      ...f,
+      event_latitude: String(parsedLinkPoint.latitude),
+      event_longitude: String(parsedLinkPoint.longitude),
+    }));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+
+    if (!coordinatesPaired) {
+      setError('Latitude dan longitude harus diisi bersama.');
+      return;
+    }
+    if (form.event_latitude.trim() || form.event_longitude.trim()) {
+      if (!locationPoint) {
+        setError('Koordinat lokasi tidak valid.');
+        return;
+      }
+    }
+
+    setSubmitting(true);
 
     const payload = {
       ...form,
+      event_latitude: locationPoint ? locationPoint.latitude : null,
+      event_longitude: locationPoint ? locationPoint.longitude : null,
+      event_map_url: form.event_map_url.trim(),
       product_id: form.product_id || null,
       celebrant_name: form.celebrant_name.trim() || null,
       installation_date: form.installation_date || null,
@@ -310,6 +353,93 @@ export default function BookingForm({
             id="alamat-acara"
           />
         </Field>
+
+        <div className="space-y-4 rounded-lg border border-border p-4">
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Lokasi Presisi{' '}
+              <span className="font-normal text-muted-foreground">
+                (opsional)
+              </span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Tempel link Google Maps customer, atau isi koordinat manual agar
+              tim menuju titik yang tepat.
+            </p>
+          </div>
+
+          <Field>
+            <FieldLabel htmlFor="link-google-maps">
+              Link Google Maps
+            </FieldLabel>
+            <Input
+              type="url"
+              inputMode="url"
+              maxLength={1000}
+              placeholder="https://maps.google.com/…"
+              value={form.event_map_url}
+              onChange={(e) => update('event_map_url', e.target.value)}
+              id="link-google-maps"
+            />
+            {parsedLinkPoint &&
+              (form.event_latitude === String(parsedLinkPoint.latitude) &&
+              form.event_longitude === String(parsedLinkPoint.longitude) ? (
+                <p className="text-xs text-muted-foreground">
+                  Koordinat terisi dari link.
+                </p>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={fillCoordinatesFromLink}
+                >
+                  Isi koordinat dari link
+                </Button>
+              ))}
+          </Field>
+
+          <FieldGroup className="grid gap-5 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="latitude">Latitude</FieldLabel>
+              <Input
+                type="number"
+                step="any"
+                min={-90}
+                max={90}
+                placeholder="mis. -6.200000"
+                value={form.event_latitude}
+                onChange={(e) => update('event_latitude', e.target.value)}
+                id="latitude"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="longitude">Longitude</FieldLabel>
+              <Input
+                type="number"
+                step="any"
+                min={-180}
+                max={180}
+                placeholder="mis. 106.816666"
+                value={form.event_longitude}
+                onChange={(e) => update('event_longitude', e.target.value)}
+                id="longitude"
+              />
+            </Field>
+          </FieldGroup>
+
+          {hasLat && hasLng && locationPoint && (
+            <div className="overflow-hidden rounded-lg border border-border bg-muted">
+              <iframe
+                src={mapEmbedUrl(locationPoint)}
+                title="Pratinjau lokasi acara"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-40 w-full border-0"
+              />
+            </div>
+          )}
+        </div>
 
         <Field>
           <FieldLabel htmlFor="pesan-catatan">Pesan / Catatan</FieldLabel>

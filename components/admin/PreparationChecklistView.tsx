@@ -35,6 +35,12 @@ export type PrepBooking = {
   project_status: ProjectStatus;
   dp_received_at: string | null;
   product_name: string | null;
+  // Design reference (product cover or uploaded model) and the built
+  // result photo, so the crew prepares the right design.
+  design_source?: "product" | "custom" | null;
+  design_reference_url?: string | null;
+  design_result_url?: string | null;
+  product_design_url?: string | null;
 };
 
 export type PrepRow = {
@@ -80,6 +86,13 @@ export default function PreparationChecklistView({
   const [error, setError] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // 'product' bookings keep the reference on the product cover.
+  const designReference =
+    booking.design_source === "custom"
+      ? booking.design_reference_url ?? null
+      : booking.product_design_url ?? booking.design_reference_url ?? null;
+  const designResult = booking.design_result_url ?? null;
 
   const done = localRows.filter((row) => row.status === "done").length;
   const total = localRows.length;
@@ -247,6 +260,61 @@ export default function PreparationChecklistView({
           {booking.event_address}
         </p>
       </Card>
+
+      {(designReference || designResult) && (
+        <Card className="mb-4 p-4">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Desain</h2>
+            <span className="text-xs text-muted-foreground">
+              {booking.design_source === "custom"
+                ? "Model upload"
+                : booking.design_source === "product"
+                  ? "Sesuai produk"
+                  : "Referensi"}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {designReference && (
+              <figure>
+                <a
+                  href={designReference}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block overflow-hidden rounded-lg border border-border bg-muted"
+                >
+                  <img
+                    src={designReference}
+                    alt="Model desain acara"
+                    className="h-32 w-full object-cover"
+                  />
+                </a>
+                <figcaption className="mt-1.5 text-xs text-muted-foreground">
+                  Model desain
+                </figcaption>
+              </figure>
+            )}
+            {designResult && (
+              <figure>
+                <a
+                  href={designResult}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block overflow-hidden rounded-lg border border-border bg-muted"
+                >
+                  <img
+                    src={designResult}
+                    alt="Foto hasil desain"
+                    className="h-32 w-full object-cover"
+                  />
+                </a>
+                <figcaption className="mt-1.5 text-xs text-muted-foreground">
+                  Hasil desain
+                </figcaption>
+              </figure>
+            )}
+          </div>
+        </Card>
+      )}
 
       {error && (
         <p

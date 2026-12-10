@@ -25,8 +25,12 @@ lapangan; admins can open the same list to help. Other phases remain on
 - **Detail (staff)** — one `staff_assigned_bookings` row (`maybeSingle`,
   unknown id → `notFound()`) + `staff_checklist_items` for the booking and
   `phase = 'stock_check'`, ordered by `sort_order`.
-- **Detail (admin/owner)** — `bookings("*, products(name)")` + the same
-  `checklist_items` filter.
+- **Detail (admin/owner)** — `bookings("*, products(name,
+  product_images(image_url, sort_order))")` + the same `checklist_items`
+  filter.
+- The view exposes `design_source`, `design_reference_url`,
+  `design_result_url` and `product_design_url` (the selected product's cover)
+  so staff see the design without reading the base table.
 - The safe `staff_*` views exclude prices, margin, invoices and payroll; the
   staff branch never reads the base tables directly.
 
@@ -34,6 +38,11 @@ lapangan; admins can open the same list to help. Other phases remain on
 
 - Header: back to the list, “Semua fase” link to `/admin/projects/[id]`,
   customer/celebrant, product, event & installation dates, project status.
+- **Desain** card (when a reference or result photo exists): side-by-side
+  thumbnails of **Model desain** and **Hasil desain**, each opening the full
+  photo in a new tab. A product-sourced reference shows the product cover;
+  a custom one shows the uploaded model. The label reads *Sesuai produk*,
+  *Model upload*, or *Referensi*.
 - Progress card: `done dari total`, percentage, shadcn `Progress` bar
   (emerald when everything is done); a green “Persiapan selesai” line when
   every row is done, otherwise the note that project status updates from this

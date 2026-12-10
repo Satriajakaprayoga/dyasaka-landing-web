@@ -123,6 +123,16 @@ attach to (`booking_items`, `checklist_items`,
   same-day installation along when `event_date` changes; an installation
   deliberately set earlier stays put
 - `event_address`
+- `event_latitude`, `event_longitude` — nullable pair; exact customer pin from
+  geolocation or a parsed Maps link. Both are null or both set, with lat
+  `-90..90` and lng `-180..180` (`20261209100000`)
+- `event_map_url` — nullable, max 1000, `http(s)` only; keeps a shared Google
+  Maps link (including short links without parseable coordinates)
+- `design_source` — nullable `product` / `custom`; custom requires
+  `design_reference_url`. `product` uses the product's first cover image
+- `design_reference_url` — nullable photo reference for the model to build
+- `design_result_url` — nullable photo of the actual result when it differs
+  from the product/reference
 - `theme`
 - `message`
 - `status` — one of: `pending`, `confirmed`, `done`, `cancelled`. Only

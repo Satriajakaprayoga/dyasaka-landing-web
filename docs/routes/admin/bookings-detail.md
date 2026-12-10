@@ -5,7 +5,7 @@
 | **URL** | `/admin/bookings/[id]` |
 | **Access** | Admin (session required) |
 | **Rendering** | Dynamic Server Component (`ƒ`) + client panels |
-| **Source** | `app/admin/(panel)/bookings/[id]/page.tsx`, `components/admin/BookingItemsPanel.tsx`, `components/admin/ChecklistPanel.tsx`, `components/admin/BookingStaffPanel.tsx`, `components/admin/BookingDetailActions.tsx` |
+| **Source** | `app/admin/(panel)/bookings/[id]/page.tsx`, `components/admin/BookingItemsPanel.tsx`, `components/admin/ChecklistPanel.tsx`, `components/admin/BookingStaffPanel.tsx`, `components/admin/BookingDetailActions.tsx`, `components/admin/BookingDesignPanel.tsx`, `components/admin/BookingLocationMap.tsx` |
 
 ## Purpose
 
@@ -16,8 +16,8 @@ the workflow controls (DP received, auto-derived project status, invoices).
 
 ## Data
 
-- `bookings("*, products(name, price, vendor_price, cost_source)")` single —
-  unknown id → `notFound()`. Margin uses the booking's frozen `package_price`
+- `bookings("*, products(name, price, vendor_price, cost_source, product_images(image_url, sort_order))")` single —
+  unknown id → `notFound()`. The first product image is the default design reference. Margin uses the booking's frozen `package_price`
   / `package_vendor_price` and `package_cost_source`, falling back to the
   product's live values only for rows created before the snapshot; the
   product name still comes from the embed.
@@ -25,6 +25,7 @@ the workflow controls (DP received, auto-derived project status, invoices).
   first) — the action buttons render one slot per type.
 - Async section under `<Suspense fallback={<BookingPanelsSkeleton />}>` fetches in parallel:
   - `booking_items` + `item_variants(color, size, cost_price, items(name, type, quantity_owned))` (cast `as unknown as` — child→parent embeds return objects; `cost_price` is the margin's material fallback).
+  - Design fields (`design_source`, `design_reference_url`, `design_result_url`) arrive through the main `bookings.*` read; the product cover comes from the embedded `product_images` sorted by `sort_order`.
   - `checklist_items` ordered by `sort_order`.
   - Same-date confirmed demand: `bookings` ids on the same `event_date` (`neq` self, `status = 'confirmed'`) → their `booking_items`, reduced in JS to `Record<variantId, qty>`.
   - Variant catalog (`items` + `item_variants`) for the add-item picker. The
@@ -48,7 +49,19 @@ Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green ti
 
 ## Summary card
 
-Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), produk (or "— Custom / tanpa paket —") with the frozen package price underneath (or "Harga paket belum tercatat"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan.
+Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), produk (or "— Custom / tanpa paket —") with the frozen package price underneath (or "Harga paket belum tercatat"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan. **Alamat Acara** now includes `BookingLocationMap`: a 176px Google Maps embed when the customer shared coordinates, plus **Buka di Google Maps** (stored link → coordinates → address search, in that order). A link without parseable coordinates still renders the external link and a note.
+
+## Model Desain panel (`BookingDesignPanel`)
+
+Always visible above the item/checklist grid (full width). Two source choices:
+**Sama dengan produk** uses the selected product's first cover photo; **Upload
+model sendiri** stores `design_reference_url` in the public `booking-designs`
+bucket under `{bookingId}/`. Uploads are immediate (`PATCH
+/api/admin/bookings`), compressed client-side, and replacing/removing a photo
+deletes the old object after the row update succeeds. **Hasil desain
+(opsional)** stores `design_result_url` for the built result when it differs
+from the selected model/product. The DB requires `design_source='custom'` to
+have a reference URL; choosing the product clears the custom reference.
 
 ## Item Booking panel (`BookingItemsPanel`)
 

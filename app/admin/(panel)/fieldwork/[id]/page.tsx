@@ -8,7 +8,11 @@ import PreparationChecklistView, {
 import type { Booking, Product } from "@/lib/types";
 
 type BookingWithProduct = Booking & {
-  products: Pick<Product, "name"> | null;
+  products:
+    | (Pick<Product, "name"> & {
+        product_images: { image_url: string; sort_order: number }[] | null;
+      })
+    | null;
 };
 
 export default async function FieldworkDetailPage(props: {
@@ -49,7 +53,7 @@ export default async function FieldworkDetailPage(props: {
   const [bookingRes, checklistRes] = await Promise.all([
     supabase
       .from("bookings")
-      .select("*, products(name)")
+      .select("*, products(name, product_images(image_url, sort_order))")
       .eq("id", params.id)
       .single(),
     supabase
@@ -74,6 +78,13 @@ export default async function FieldworkDetailPage(props: {
     project_status: booking.project_status,
     dp_received_at: booking.dp_received_at,
     product_name: booking.products?.name ?? null,
+    design_source: booking.design_source,
+    design_reference_url: booking.design_reference_url,
+    design_result_url: booking.design_result_url,
+    product_design_url:
+      booking.products?.product_images
+        ?.slice()
+        .sort((a, z) => a.sort_order - z.sort_order)[0]?.image_url ?? null,
   };
 
   return (

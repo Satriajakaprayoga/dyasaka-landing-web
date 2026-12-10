@@ -89,6 +89,15 @@ export type Booking = {
   source: BookingSource | null;
   utm_campaign: string | null;
   event_address: string;
+  // Optional exact pin shared by the customer (geolocation or Maps link).
+  event_latitude: number | null;
+  event_longitude: number | null;
+  event_map_url: string | null;
+  // Design reference: the selected product cover or an uploaded model.
+  design_source: 'product' | 'custom' | null;
+  design_reference_url: string | null;
+  // Filled when the built result differs from the reference/product.
+  design_result_url: string | null;
   theme: string | null;
   message: string | null;
   status: BookingStatus;

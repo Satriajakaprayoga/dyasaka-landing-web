@@ -49,7 +49,7 @@ const phaseMeta: Record<ChecklistPhase, PhaseMeta> = {
     title: "Desain",
     short: "Desain",
     description: "Pilih desain yang dipakai atau buat desain baru.",
-    hint: "Tambah baris bila customer minta desain ulang atau revisi.",
+    hint: "Upload model acuan di panel Model Desain; tambah baris bila customer minta revisi.",
   },
   stock_check: {
     title: "Persiapan",

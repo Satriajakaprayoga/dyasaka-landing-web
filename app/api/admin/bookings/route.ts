@@ -3,6 +3,8 @@ import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { checkRentableAvailability } from '@/lib/booking-availability';
 import { BOOKING_SOURCES } from '@/lib/attribution';
+import { BOOKING_DESIGN_BUCKET, bookingDesignPath } from '@/lib/booking-design';
+import { isHttpUrl, toMapPoint } from '@/lib/map-location';
 
 const BOOKING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled'] as const;
 
@@ -186,6 +188,9 @@ export async function POST(req: NextRequest) {
     source,
     utm_campaign,
     event_address,
+    event_latitude,
+    event_longitude,
+    event_map_url,
     theme,
     message,
     status, // 'pending' | 'confirmed' | 'done' | 'cancelled'
@@ -237,6 +242,37 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const hasLat = event_latitude !== undefined && event_latitude !== '' && event_latitude !== null;
+  const hasLng =
+    event_longitude !== undefined &&
+    event_longitude !== '' &&
+    event_longitude !== null;
+  if (hasLat !== hasLng) {
+    return NextResponse.json(
+      { error: 'Latitude dan longitude harus diisi bersama' },
+      { status: 400 },
+    );
+  }
+  const locationPoint = hasLat
+    ? toMapPoint(event_latitude, event_longitude)
+    : null;
+  if (hasLat && !locationPoint) {
+    return NextResponse.json(
+      { error: 'Koordinat lokasi tidak valid' },
+      { status: 400 },
+    );
+  }
+  const cleanMapUrl =
+    typeof event_map_url === 'string' && event_map_url.trim()
+      ? event_map_url.trim()
+      : null;
+  if (cleanMapUrl && !isHttpUrl(cleanMapUrl)) {
+    return NextResponse.json(
+      { error: 'Link peta harus diawali http:// atau https://' },
+      { status: 400 },
+    );
+  }
+
   const { data, error } = await supabase
     .from('bookings')
     .insert({
@@ -249,6 +285,13 @@ export async function POST(req: NextRequest) {
       source: cleanSource,
       utm_campaign: cleanCampaign || null,
       event_address,
+      ...(locationPoint
+        ? {
+            event_latitude: locationPoint.latitude,
+            event_longitude: locationPoint.longitude,
+          }
+        : {}),
+      ...(cleanMapUrl ? { event_map_url: cleanMapUrl } : {}),
       theme: theme ?? null,
       message: message ?? null,
       status: status ?? 'confirmed',
@@ -383,6 +426,12 @@ export async function PATCH(req: NextRequest) {
     'source',
     'utm_campaign',
     'event_address',
+    'event_latitude',
+    'event_longitude',
+    'event_map_url',
+    'design_source',
+    'design_reference_url',
+    'design_result_url',
     'theme',
     'message',
     'status',
@@ -408,6 +457,12 @@ export async function PATCH(req: NextRequest) {
   if (updates.transport_fee === '') updates.transport_fee = null;
   if (updates.transport_fuel_cost === '') updates.transport_fuel_cost = null;
   if (updates.transport_toll_cost === '') updates.transport_toll_cost = null;
+  if (updates.event_map_url === '') updates.event_map_url = null;
+  if (updates.event_latitude === '') updates.event_latitude = null;
+  if (updates.event_longitude === '') updates.event_longitude = null;
+  if (updates.design_source === '') updates.design_source = null;
+  if (updates.design_reference_url === '') updates.design_reference_url = null;
+  if (updates.design_result_url === '') updates.design_result_url = null;
 
   if (
     typeof updates.celebrant_name === 'string' &&
@@ -447,6 +502,90 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
+  const hasLat = updates.event_latitude !== undefined;
+  const hasLng = updates.event_longitude !== undefined;
+  if (hasLat !== hasLng) {
+    return NextResponse.json(
+      { error: 'Latitude dan longitude harus diisi bersama' },
+      { status: 400 },
+    );
+  }
+  if (hasLat && hasLng) {
+    const bothCleared =
+      (updates.event_latitude === null || updates.event_latitude === '') &&
+      (updates.event_longitude === null || updates.event_longitude === '');
+    if (bothCleared) {
+      updates.event_latitude = null;
+      updates.event_longitude = null;
+    } else {
+      const point = toMapPoint(updates.event_latitude, updates.event_longitude);
+      if (!point) {
+        return NextResponse.json(
+          { error: 'Koordinat lokasi tidak valid' },
+          { status: 400 },
+        );
+      }
+      updates.event_latitude = point.latitude;
+      updates.event_longitude = point.longitude;
+    }
+  }
+  if (
+    typeof updates.event_map_url === 'string' &&
+    !isHttpUrl(updates.event_map_url)
+  ) {
+    return NextResponse.json(
+      { error: 'Link peta harus diawali http:// atau https://' },
+      { status: 400 },
+    );
+  }
+  if (
+    typeof updates.design_source === 'string' &&
+    updates.design_source !== 'product' &&
+    updates.design_source !== 'custom'
+  ) {
+    return NextResponse.json(
+      { error: 'Sumber desain tidak valid' },
+      { status: 400 },
+    );
+  }
+
+  for (const key of [
+    'design_reference_url',
+    'design_result_url',
+  ] as const) {
+    const value = updates[key];
+    if (typeof value !== 'string') continue;
+    const path = bookingDesignPath(value);
+    if (!path || !path.startsWith(`${id}/`)) {
+      return NextResponse.json(
+        { error: 'Foto desain tidak valid untuk booking ini' },
+        { status: 400 },
+      );
+    }
+  }
+
+  // Choosing the product cover must not leave the custom upload behind.
+  if (updates.design_source === 'product') {
+    updates.design_reference_url = null;
+  }
+
+  const touchesDesign =
+    updates.design_source !== undefined ||
+    updates.design_reference_url !== undefined ||
+    updates.design_result_url !== undefined;
+  let previousDesign: {
+    design_reference_url: string | null;
+    design_result_url: string | null;
+  } | null = null;
+  if (touchesDesign) {
+    const { data: currentDesign } = await supabase
+      .from('bookings')
+      .select('design_reference_url, design_result_url')
+      .eq('id', id)
+      .maybeSingle();
+    previousDesign = currentDesign ?? null;
+  }
+
   const { data, error } = await supabase
     .from('bookings')
     .update(updates)
@@ -456,6 +595,20 @@ export async function PATCH(req: NextRequest) {
 
   if (error) {
     return bookingWriteError(error);
+  }
+
+  if (previousDesign) {
+    for (const key of [
+      'design_reference_url',
+      'design_result_url',
+    ] as const) {
+      const oldUrl = previousDesign[key];
+      if (!oldUrl || oldUrl === data[key]) continue;
+      const path = bookingDesignPath(oldUrl);
+      if (path) {
+        await supabase.storage.from(BOOKING_DESIGN_BUCKET).remove([path]);
+      }
+    }
   }
 
   return NextResponse.json({ booking: data });
