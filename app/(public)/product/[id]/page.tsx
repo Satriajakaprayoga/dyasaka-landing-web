@@ -1,6 +1,10 @@
 import { supabase } from '@/lib/supabase';
 import { buildWhatsAppInquiryLink } from '@/lib/booking-helpers';
-import { resolveSocialEmbed } from '@/lib/social-embed';
+import {
+  SOCIAL_PLATFORM_LABELS,
+  resolveSocialEmbed,
+  type SocialEmbed,
+} from '@/lib/social-embed';
 import SocialEmbedFrame from '@/components/SocialEmbedFrame';
 import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
 import ProductGallery from './ProductGallery';
@@ -134,6 +138,57 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
+type SocialEntry = {
+  id: string;
+  url: string;
+  label: string;
+  embed: SocialEmbed | null;
+};
+
+type EmbeddableEntry = SocialEntry & { embed: SocialEmbed };
+
+/** Narrows to links that can play inline, so cards take a real embed. */
+function hasEmbed(link: SocialEntry): link is EmbeddableEntry {
+  return link.embed !== null;
+}
+
+/** Kartu satu tautan sosial: pemutar (bila media) + label platform. */
+function SocialCard({
+  label,
+  url,
+  embed,
+  productName,
+}: {
+  label: string;
+  url: string;
+  embed: SocialEmbed;
+  productName: string;
+}) {
+  return (
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-gray-100 bg-white p-2.5">
+      <SocialEmbedFrame
+        embed={embed}
+        title={`${label} untuk ${productName}`}
+        className="mx-auto"
+      />
+      <div className="mt-auto flex items-center justify-between gap-2 px-0.5 pb-0.5">
+        <span className="truncate text-xs font-semibold text-gray-700">
+          {label}
+        </span>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Buka ${label} di tab baru`}
+          className="shrink-0 text-xs font-medium text-pink-600 transition hover:underline"
+        >
+          Buka <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function toRecipeItems(recipe: RecipeRow[]): RecipeItem[] {
   return recipe
     .map((row) => {
@@ -172,6 +227,25 @@ export default async function ProductPage(props: {
   if (socialError) {
     console.error('Gagal memuat link sosial:', socialError.message);
   }
+
+  // Group by what the customer can actually do with each link: a landscape
+  // video, a vertical clip/post, or a plain account link that cannot embed.
+  // Keeping the three apart stops the "why is this one only a link?" mix-up.
+  const socialEntries: SocialEntry[] = (socialLinks ?? []).map((link) => {
+    const platform = link.social_media.trim().toLowerCase();
+    const label = SOCIAL_PLATFORM_LABELS[platform] ?? link.social_media.trim();
+    return {
+      id: link.id,
+      url: link.url,
+      label,
+      embed: resolveSocialEmbed(platform, link.url),
+    };
+  });
+  const embeddable = socialEntries.filter(hasEmbed);
+  const socialVideos = embeddable.filter((link) => link.embed.layout === 'video');
+  const socialClips = embeddable.filter((link) => link.embed.layout !== 'video');
+  const socialProfiles = socialEntries.filter((link) => !link.embed);
+  const hasSocialMedia = socialEntries.length > 0;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -275,63 +349,85 @@ export default async function ProductPage(props: {
         </div>
       </div>
 
-      {/* Social Media Links. A single video/post/reel plays inline; a
-          channel or profile link cannot be embedded, so it stays a link.
-          resolveSocialEmbed() decides which, by URL (lib/social-embed.ts). */}
-      {socialLinks && socialLinks.length > 0 && (
-        <div className="mt-8">
-          <h2 className="font-semibold text-gray-900 mb-3">Sosial Media</h2>
-          <ul className="space-y-5">
-            {socialLinks.map((link) => {
-              const platform = link.social_media.trim().toLowerCase();
-              const displayName =
-                platform === 'youtube'
-                  ? 'YouTube'
-                  : platform === 'instagram'
-                    ? 'Instagram'
-                    : platform === 'tiktok'
-                      ? 'TikTok'
-                      : platform === 'facebook'
-                        ? 'Facebook'
-                        : link.social_media;
-              const embed = resolveSocialEmbed(platform, link.url);
+      {/* Social media, grouped by what each link does: landscape videos,
+          vertical reels/posts, and account links that cannot embed.
+          resolveSocialEmbed() decides the group by URL (lib/social-embed.ts). */}
+      {hasSocialMedia && (
+        <section
+          className="mt-10 border-t border-gray-100 pt-8"
+          aria-labelledby="sosial-media-heading"
+        >
+          <h2
+            id="sosial-media-heading"
+            className="text-lg font-semibold text-gray-900"
+          >
+            Sosial Media
+          </h2>
+          <p className="mt-1 max-w-xl text-sm text-gray-500">
+            Hasil dekorasi dari akun kami — putar langsung di sini atau buka
+            akunnya.
+          </p>
 
-              return (
-                <li key={link.id} className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-medium text-gray-700">
-                      {displayName}
-                    </span>
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-pink-600 hover:underline text-sm"
-                    >
-                      {['youtube', 'instagram', 'tiktok', 'facebook'].includes(
-                        platform,
-                      )
-                        ? `Buka ${displayName}`
-                        : 'Buka link'}
-                    </a>
-                    {embed && (
-                      <span className="text-xs text-gray-400">
-                        · dapat diputar di sini
-                      </span>
-                    )}
-                  </div>
+          {socialVideos.length > 0 && (
+            <div className="mt-6">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Video
+              </h3>
+              <div className="grid gap-4 items-start sm:grid-cols-2">
+                {socialVideos.map((link) => (
+                  <SocialCard
+                    key={link.id}
+                    label={link.label}
+                    url={link.url}
+                    embed={link.embed}
+                    productName={product.name}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-                  {embed && (
-                    <SocialEmbedFrame
-                      embed={embed}
-                      title={`${displayName} untuk ${product.name}`}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+          {socialClips.length > 0 && (
+            <div className="mt-6">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Reels &amp; postingan
+              </h3>
+              <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {socialClips.map((link) => (
+                  <SocialCard
+                    key={link.id}
+                    label={link.label}
+                    url={link.url}
+                    embed={link.embed}
+                    productName={product.name}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {socialProfiles.length > 0 && (
+            <div className="mt-6">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Akun &amp; tautan
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {socialProfiles.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-sm text-gray-700 transition hover:border-pink-300 hover:text-pink-600"
+                  >
+                    {link.label}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Availability */}
