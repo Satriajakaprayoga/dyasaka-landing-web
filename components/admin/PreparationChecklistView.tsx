@@ -23,6 +23,8 @@ import {
   ChevronUpIcon,
   ExternalLinkIcon,
 } from "./icons";
+import BookingDesignViewer from "./BookingDesignViewer";
+import BookingLocationMap from "./BookingLocationMap";
 
 export type PrepBooking = {
   id: string;
@@ -41,6 +43,10 @@ export type PrepBooking = {
   design_reference_url?: string | null;
   design_result_url?: string | null;
   product_design_url?: string | null;
+  // Optional precise pin/link from the customer, so the crew can navigate.
+  event_latitude?: number | null;
+  event_longitude?: number | null;
+  event_map_url?: string | null;
 };
 
 export type PrepRow = {
@@ -93,6 +99,12 @@ export default function PreparationChecklistView({
       ? booking.design_reference_url ?? null
       : booking.product_design_url ?? booking.design_reference_url ?? null;
   const designResult = booking.design_result_url ?? null;
+  const designSourceLabel =
+    booking.design_source === "custom"
+      ? "Model upload"
+      : booking.design_source === "product"
+        ? "Sesuai produk"
+        : "Referensi";
 
   const done = localRows.filter((row) => row.status === "done").length;
   const total = localRows.length;
@@ -256,65 +268,27 @@ export default function PreparationChecklistView({
             </p>
           )}
         </div>
-        <p className="border-t border-border bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
-          {booking.event_address}
-        </p>
       </Card>
 
-      {(designReference || designResult) && (
-        <Card className="mb-4 p-4">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-foreground">Desain</h2>
-            <span className="text-xs text-muted-foreground">
-              {booking.design_source === "custom"
-                ? "Model upload"
-                : booking.design_source === "product"
-                  ? "Sesuai produk"
-                  : "Referensi"}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {designReference && (
-              <figure>
-                <a
-                  href={designReference}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block overflow-hidden rounded-lg border border-border bg-muted"
-                >
-                  <img
-                    src={designReference}
-                    alt="Model desain acara"
-                    className="h-32 w-full object-cover"
-                  />
-                </a>
-                <figcaption className="mt-1.5 text-xs text-muted-foreground">
-                  Model desain
-                </figcaption>
-              </figure>
-            )}
-            {designResult && (
-              <figure>
-                <a
-                  href={designResult}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block overflow-hidden rounded-lg border border-border bg-muted"
-                >
-                  <img
-                    src={designResult}
-                    alt="Foto hasil desain"
-                    className="h-32 w-full object-cover"
-                  />
-                </a>
-                <figcaption className="mt-1.5 text-xs text-muted-foreground">
-                  Hasil desain
-                </figcaption>
-              </figure>
-            )}
-          </div>
-        </Card>
-      )}
+      <Card className="mb-4 p-4">
+        <h2 className="text-sm font-semibold text-foreground">Lokasi Acara</h2>
+        <p className="mt-1 whitespace-pre-line text-sm text-foreground">
+          {booking.event_address}
+        </p>
+        <BookingLocationMap
+          address={booking.event_address}
+          latitude={booking.event_latitude ?? null}
+          longitude={booking.event_longitude ?? null}
+          mapUrl={booking.event_map_url ?? null}
+        />
+      </Card>
+
+      <BookingDesignViewer
+        className="mb-4 p-4"
+        referenceUrl={designReference}
+        resultUrl={designResult}
+        sourceLabel={designSourceLabel}
+      />
 
       {error && (
         <p

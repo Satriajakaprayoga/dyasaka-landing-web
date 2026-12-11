@@ -711,6 +711,18 @@ export default function InvoiceManager({
                     Terbitkan
                   </Button>
                 </div>
+                {!busy && (lines.length === 0 || !bankId || hasLineIssues) && (
+                  <p
+                    className="w-full text-right text-xs text-muted-foreground"
+                    role="status"
+                  >
+                    {lines.length === 0
+                      ? "Tambahkan minimal satu baris sebelum menerbitkan."
+                      : !bankId
+                        ? "Pilih rekening bank sebelum menerbitkan."
+                        : "Lengkapi baris invoice yang belum valid sebelum menerbitkan."}
+                  </p>
+                )}
               </div>
             </Card>
           )}

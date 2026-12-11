@@ -24,6 +24,7 @@ Record a booking manually — taken from a WhatsApp conversation or a phone call
 - **Tanggal Pemasangan** defaults to the event date and may be earlier. Changing the event date moves a same-day installation along; an installation already set earlier is kept. The DB trigger also fills it for inserts that omit the field.
 - **Nama yang Dirayakan** (optional, max 100) — the person being celebrated, distinct from the customer/booker.
 - **Sumber Booking** — optional dropdown (Instagram, Facebook, TikTok, WhatsApp, Referral, Lainnya, Direct); the first option leaves it unrecorded. Public bookings get this from the browser attribution tracker instead.
+- **Lokasi Presisi** (optional, shared with the edit form): **Gunakan lokasi saat ini**, **Pilih di peta** (the catalog's `LocationPickerMap` — OpenStreetMap tiles + Nominatim place search, tap/drag a pin, reverse-geocoded address fills a blank **Alamat Acara**), paste a Google Maps link, or type latitude/longitude by hand. A picked point stores 6-decimal coordinates and a matching `https://www.google.com/maps?q=lat,lng` link; **Hapus** clears them. The link alone is still saved for the crew.
 - **Biaya Transport Ditagih** (numeric, optional — empty saves as null): the amount added to the customer's invoice, not a cost.
 - **Bensin** and **Toll / Parkir** (numeric, optional): the real trip cost, split into the two ways it is paid. Feeds the event margin; never billed.
 - Status select defaults to `confirmed` (admin records an already-agreed booking; `pending` available for holds).

@@ -28,6 +28,7 @@ import {
   TrashIcon,
 } from "./icons";
 import ConfirmModal from "./ConfirmModal";
+import BookingDesignViewer from "./BookingDesignViewer";
 
 export type PrepBooking = {
   id: string;
@@ -40,6 +41,12 @@ export type PrepBooking = {
   theme: string | null;
   project_status: ProjectStatus;
   product_name: string | null;
+  // Read-only design reference for the crew (product cover or uploaded
+  // model) plus the built result photo when one was recorded.
+  design_source?: "product" | "custom" | null;
+  design_reference_url?: string | null;
+  design_result_url?: string | null;
+  product_design_url?: string | null;
 };
 
 export type PrepRow = {
@@ -128,6 +135,16 @@ export default function PreparationWorkspace({
   const total = rows.length;
   const done = rows.filter((row) => row.status === "done").length;
   const open = total - done;
+  const designReference =
+    booking.design_source === "custom"
+      ? booking.design_reference_url ?? null
+      : booking.product_design_url ?? booking.design_reference_url ?? null;
+  const designSourceLabel =
+    booking.design_source === "custom"
+      ? "Model upload"
+      : booking.design_source === "product"
+        ? "Sesuai produk"
+        : "Referensi";
   const needOrder = rows.filter((row) => row.status === "need_order").length;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const allDone = total > 0 && done === total;
@@ -446,6 +463,13 @@ export default function PreparationWorkspace({
           </div>
         </div>
       </Card>
+
+      <BookingDesignViewer
+        className="mb-4 p-4"
+        referenceUrl={designReference}
+        resultUrl={booking.design_result_url ?? null}
+        sourceLabel={designSourceLabel}
+      />
 
       <Card className="mb-4 p-4">
         <div className="flex items-end justify-between gap-3">

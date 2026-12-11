@@ -59,6 +59,9 @@ export default function BookingDetailActions({
   const [dpOpen, setDpOpen] = useState(false);
   const [dpAmount, setDpAmount] = useState("");
   const [dpNote, setDpNote] = useState("");
+  // window.confirm is suppressed in some phone in-app browsers, which made
+  // this button look dead on mobile. Use the in-page dialog instead.
+  const [dpConfirmOpen, setDpConfirmOpen] = useState(false);
 
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
@@ -138,13 +141,7 @@ export default function BookingDetailActions({
   }
 
   function markDpReceived() {
-    if (
-      !confirm(
-        "Tandai DP diterima? Checklist 5 fase (desain, persiapan, loading, instalasi, bongkar) akan dibuat otomatis.",
-      )
-    )
-      return;
-
+    setDpConfirmOpen(false);
     void patch({ dp_received_at: new Date().toISOString() });
   }
 
@@ -194,7 +191,11 @@ export default function BookingDetailActions({
           DP Diterima
         </Badge>
       ) : (
-        <Button type="button" onClick={markDpReceived} disabled={busy}>
+        <Button
+          type="button"
+          onClick={() => setDpConfirmOpen(true)}
+          disabled={busy}
+        >
           Tandai DP Diterima
         </Button>
       )}
@@ -209,9 +210,17 @@ export default function BookingDetailActions({
         <Button
           type="button"
           variant="outline"
-          onClick={openDpInvoice}
-          disabled={busy || !canInvoice}
+          onClick={() => {
+            if (!canInvoice) {
+              setError(invoiceLockHint);
+              return;
+            }
+            openDpInvoice();
+          }}
+          disabled={busy}
+          aria-disabled={!canInvoice || undefined}
           title={canInvoice ? "Invoice DP hanya menagih uang muka" : invoiceLockHint}
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         >
           + Invoice DP
         </Button>
@@ -226,17 +235,51 @@ export default function BookingDetailActions({
       ) : (
         <Button
           type="button"
-          onClick={() => createInvoice("final")}
-          disabled={busy || !canInvoice}
+          onClick={() => {
+            if (!canInvoice) {
+              setError(invoiceLockHint);
+              return;
+            }
+            void createInvoice("final");
+          }}
+          disabled={busy}
+          aria-disabled={!canInvoice || undefined}
           title={
             canInvoice
               ? "Invoice final menagih seluruh paket, add-on, dan ongkir"
               : invoiceLockHint
           }
+          className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
         >
           {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
         </Button>
       )}
+
+      {!canInvoice && (
+        <p className="w-full text-xs text-muted-foreground">
+          {invoiceLockHint}. Tombol invoice tetap terlihat agar alurnya jelas,
+          tetapi baru bisa dipakai setelah status booking sesuai.
+        </p>
+      )}
+
+      <ConfirmModal
+        open={dpConfirmOpen}
+        title="Tandai DP diterima?"
+        description="Checklist 5 fase (desain, persiapan, loading, instalasi, bongkar) akan dibuat otomatis."
+        confirmLabel="Tandai DP Diterima"
+        busyLabel="Menyimpan…"
+        tone="primary"
+        busy={busy}
+        onConfirm={markDpReceived}
+        onClose={() => {
+          if (!busy) setDpConfirmOpen(false);
+        }}
+      >
+        <p className="text-muted-foreground">
+          Setelah ditandai, checklist persiapan langsung dibuat dan tim bisa
+          mulai bekerja.
+        </p>
+      </ConfirmModal>
 
       <ConfirmModal
         open={dpOpen}

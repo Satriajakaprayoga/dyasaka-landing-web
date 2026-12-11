@@ -41,6 +41,11 @@ Only the `stock_check` phase lives here. The other phases remain on
   package/celebrant/event date.
 - Event card: event and installation dates, address, and two thumb-sized
   actions — **Telepon** (`tel:`) and **Buka peta** (Google Maps).
+- **Desain** card (read-only, when a reference or result photo exists):
+  `BookingDesignViewer` shows **Model desain** (product cover or uploaded
+  model) and **Hasil desain** thumbnails; tapping one opens the catalog's
+  fullscreen zoom/swipe lightbox. No upload/remove controls here — design
+  edits stay on the booking detail page.
 - Progress card: `done dari total`, percentage, shadcn `Progress` (emerald
   when everything is done), a "Persiapan selesai" line, or the hint that the
   checkbox completes an item and the chevron opens details.

@@ -38,6 +38,7 @@ import {
   formatRupiah,
 } from "@/components/admin/ui";
 import { ArrowLeftIcon } from "@/components/admin/icons";
+import BookingLocationMap from "@/components/admin/BookingLocationMap";
 import { Button } from "@/components/ui/button";
 
 type BookingWithProduct = Booking & {
@@ -589,7 +590,15 @@ export default async function ProjectDetailPage(props: {
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
               <dt className="text-xs text-muted-foreground">Lokasi</dt>
-              <dd className="mt-0.5 text-foreground">{booking.event_address}</dd>
+              <dd className="mt-0.5 whitespace-pre-line text-foreground">
+                {booking.event_address}
+              </dd>
+              <BookingLocationMap
+                address={booking.event_address}
+                latitude={booking.event_latitude ?? null}
+                longitude={booking.event_longitude ?? null}
+                mapUrl={booking.event_map_url ?? null}
+              />
             </div>
             {booking.message && (
               <div className="sm:col-span-2 lg:col-span-4">

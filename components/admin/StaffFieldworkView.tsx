@@ -22,6 +22,7 @@ import {
   formatDateTime,
 } from "./ui";
 import { ArrowLeftIcon } from "./icons";
+import BookingLocationMap from "./BookingLocationMap";
 
 export type StaffBooking = {
   id: string;
@@ -31,6 +32,9 @@ export type StaffBooking = {
   event_date: string;
   installation_date: string;
   event_address: string;
+  event_latitude: number | null;
+  event_longitude: number | null;
+  event_map_url: string | null;
   theme: string | null;
   message: string | null;
   status: "pending" | "confirmed" | "done" | "cancelled";
@@ -221,18 +225,15 @@ export default function StaffFieldworkView({
           </div>
           <div className="sm:col-span-2 lg:col-span-4">
             <dt className="text-xs text-muted-foreground">Lokasi</dt>
-            <dd className="mt-0.5 text-foreground">
-              <a
-                href={`https://maps.google.com/?q=${encodeURIComponent(
-                  booking.event_address,
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2"
-              >
-                {booking.event_address}
-              </a>
+            <dd className="mt-0.5 whitespace-pre-line text-foreground">
+              {booking.event_address}
             </dd>
+            <BookingLocationMap
+              address={booking.event_address}
+              latitude={booking.event_latitude ?? null}
+              longitude={booking.event_longitude ?? null}
+              mapUrl={booking.event_map_url ?? null}
+            />
           </div>
           {booking.message && (
             <div className="sm:col-span-2 lg:col-span-4">

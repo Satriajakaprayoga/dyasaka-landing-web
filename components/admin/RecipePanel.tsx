@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Item, ProductCostSource } from "@/lib/types";
 import { Card, formatRupiah } from "./ui";
@@ -9,6 +9,13 @@ import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export type RecipeVariant = {
   color: string | null;
@@ -281,16 +288,18 @@ export default function RecipePanel({
   costSource,
 }: Props) {
   const router = useRouter();
-  const [creatingTop, setCreatingTop] = useState(Boolean(defaultOpen));
-  // Only one composer is open at a time: a new sub-item under this parent,
-  // or an existing row being edited.
-  const [composerParentId, setComposerParentId] = useState<string | null>(null);
-  const [editingRow, setEditingRow] = useState<RecipeRow | null>(null);
+  // One modal at a time: add a top-level item, add a sub-item under a
+  // parent, or edit an existing row. Keeping the form in a dialog means a
+  // long package never pushes the row list down or forces scrolling.
+  type Composer =
+    | { mode: "create"; parentId: string | null }
+    | { mode: "edit"; row: RecipeRow };
+  const [composer, setComposer] = useState<Composer | null>(
+    defaultOpen ? { mode: "create", parentId: null } : null,
+  );
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
-  // Local editable quantity per row; persisted on blur when changed.
-  const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
   const [confirmRow, setConfirmRow] = useState<RecipeRow | null>(null);
 
   const catalogById = new Map(
@@ -308,31 +317,23 @@ export default function RecipePanel({
   );
 
   function closeForms() {
-    setCreatingTop(false);
-    setComposerParentId(null);
-    setEditingRow(null);
+    setComposer(null);
     setFormError(null);
   }
 
   function openTopForm() {
-    setComposerParentId(null);
-    setEditingRow(null);
     setFormError(null);
-    setCreatingTop((open) => !open);
+    setComposer({ mode: "create", parentId: null });
   }
 
   function openSubItemForm(parentId: string) {
-    setCreatingTop(false);
-    setEditingRow(null);
     setFormError(null);
-    setComposerParentId((current) => (current === parentId ? null : parentId));
+    setComposer({ mode: "create", parentId });
   }
 
   function openEditForm(row: RecipeRow) {
-    setCreatingTop(false);
-    setComposerParentId(null);
     setFormError(null);
-    setEditingRow(row);
+    setComposer({ mode: "edit", row });
   }
 
   async function handleCreate(payload: RecipePayload) {
@@ -374,38 +375,6 @@ export default function RecipePanel({
     }
 
     closeForms();
-    router.refresh();
-  }
-
-  async function handleQuantityCommit(row: RecipeRow) {
-    const current = qtyDrafts[row.id];
-    if (current === undefined) return;
-
-    const qty = Number(current);
-    setQtyDrafts((d) => {
-      const next = { ...d };
-      delete next[row.id];
-      return next;
-    });
-
-    if (!Number.isInteger(qty) || qty <= 0 || qty === row.quantity) return;
-
-    setBusy(true);
-    setRowError(null);
-
-    const res = await fetch("/api/admin/product-items", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: row.id, quantity: qty }),
-    });
-    setBusy(false);
-
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setRowError(body.error ?? "Gagal menyimpan jumlah");
-      return;
-    }
-
     router.refresh();
   }
 
@@ -469,8 +438,9 @@ export default function RecipePanel({
   };
 
   // Only top-level rows can be parents: nesting is one level deep.
+  const editingId = composer?.mode === "edit" ? composer.row.id : null;
   const parentOptions = productItems
-    .filter((row) => !row.parent_id && row.id !== editingRow?.id)
+    .filter((row) => !row.parent_id && row.id !== editingId)
     .map((row) => ({ id: row.id, label: rowLabel(row) }));
 
   const orderedRows = orderRecipeRows(productItems);
@@ -485,9 +455,20 @@ export default function RecipePanel({
     };
   }
 
+  const composerRow = composer?.mode === "edit" ? composer.row : null;
+  const composerParentId =
+    composer?.mode === "create" ? composer.parentId : null;
+  const composerTitle = composerRow
+    ? composerRow.parent_id
+      ? "Ubah sub-item"
+      : "Ubah item paket"
+    : composerParentId
+      ? "Tambah sub-item"
+      : "Tambah item paket";
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-foreground">Isi Paket</h2>
           <p className="text-sm text-muted-foreground">
@@ -496,29 +477,11 @@ export default function RecipePanel({
               : "Item yang termasuk dalam paket ini (tampil di halaman publik dan menjadi isi otomatis setiap booking)."}
           </p>
         </div>
-        {!creatingTop && (
-          <Button type="button" onClick={openTopForm}>
-            <PlusIcon className="h-4 w-4" />
-            Tambah Item
-          </Button>
-        )}
+        <Button type="button" onClick={openTopForm}>
+          <PlusIcon className="h-4 w-4" />
+          Tambah Item
+        </Button>
       </div>
-
-      {creatingTop && (
-        <Card className="p-4">
-          <RecipeForm
-            key="top"
-            catalog={catalog}
-            parentOptions={parentOptions}
-            initialParentId={null}
-            submitLabel="Tambah ke Paket"
-            busy={busy}
-            error={formError}
-            onSubmit={handleCreate}
-            onCancel={closeForms}
-          />
-        </Card>
-      )}
 
       {rowError && (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -526,15 +489,20 @@ export default function RecipePanel({
         </p>
       )}
 
-      {productItems.length === 0 && !creatingTop ? (
+      {productItems.length === 0 ? (
         <Card>
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            Belum ada item dalam paket.
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+            Belum ada item dalam paket. Ketuk Tambah Item untuk mulai.
           </div>
         </Card>
       ) : (
-        productItems.length > 0 && (
-          <Card className="divide-y divide-border">
+        <Card className="overflow-hidden">
+          <div className="border-b border-border bg-muted/40 px-4 py-2">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {productItems.length} baris · ketuk ikon untuk ubah atau hapus
+            </p>
+          </div>
+          <ul className="divide-y divide-border">
             {orderedRows.map(({ row, depth }) => {
               const meta = catalogById.get(row.item_variant_id);
               const name = rowLabel(row);
@@ -543,168 +511,160 @@ export default function RecipePanel({
                 meta?.variant.current_price ??
                 0;
               const isRentable = meta?.type === "rentable";
-              const draft = qtyDrafts[row.id];
-              const isEditing = editingRow?.id === row.id;
-              const isComposingChild =
-                depth === 0 && composerParentId === row.id;
+              const unit =
+                meta?.base_unit ??
+                row.item_variants?.items?.base_unit ??
+                "unit";
 
               return (
-                <Fragment key={row.id}>
-                  <div
-                    className={
-                      depth > 0
-                        ? "flex flex-wrap items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 p-4 pl-6"
-                        : "flex flex-wrap items-center justify-between gap-3 p-4"
-                    }
-                  >
-                    <div className="min-w-0">
+                <li
+                  key={row.id}
+                  className={
+                    depth > 0
+                      ? "flex items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 px-4 py-2.5 pl-6"
+                      : "flex items-center justify-between gap-3 px-4 py-2.5"
+                  }
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       {depth > 0 && (
-                        <span className="mb-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                           Sub-item
                         </span>
                       )}
-                      <p className="truncate font-medium text-foreground">
+                      <p className="truncate text-sm font-medium text-foreground">
                         {name}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        Harga ref: {formatRupiah(price)}
-                        {isRentable ? " · Sewa" : " · Habis Pakai"}
-                      </p>
-                      <div className="mt-1.5 flex gap-1.5">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleToggle(row, "is_included")}
-                          title="Termasuk dalam paket — harga booking otomatis Rp 0"
-                          className={
-                            "rounded-full px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 " +
-                            (row.is_included
-                              ? "bg-green-100 text-emerald-700 hover:bg-green-200"
-                              : "bg-muted text-muted-foreground hover:bg-muted")
-                          }
-                        >
-                          {row.is_included ? "Termasuk" : "Add-on"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleToggle(row, "is_show_public")}
-                          title="Tampil di halaman produk publik"
-                          className={
-                            "rounded-full px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 " +
-                            (row.is_show_public
-                              ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                              : "bg-muted text-muted-foreground hover:bg-muted")
-                          }
-                        >
-                          {row.is_show_public ? "Tampil" : "Sembunyi"}
-                        </button>
-                      </div>
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {row.quantity} {unit}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1.5 sm:gap-3">
-                      <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                        Jumlah (
-                        {meta?.base_unit ??
-                          row.item_variants?.items?.base_unit ??
-                          "unit"}
-                        )
-                        <input
-                          type="number"
-                          min={1}
-                          value={draft ?? String(row.quantity)}
-                          onChange={(e) =>
-                            setQtyDrafts((d) => ({
-                              ...d,
-                              [row.id]: e.target.value,
-                            }))
-                          }
-                          onBlur={() => handleQuantityCommit(row)}
-                          className="w-16 rounded-lg border border-input px-2 py-1.5 text-sm tabular-nums text-foreground focus:outline-hidden focus:ring-2 focus-visible:ring-ring sm:w-20"
-                        />
-                      </label>
-                      {depth === 0 ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => openSubItemForm(row.id)}
-                          title="Tambah sub-item di bawah item ini"
-                        >
-                          <PlusIcon className="h-3.5 w-3.5" />
-                          <span className="hidden sm:inline">Sub-item</span>
-                        </Button>
-                      ) : null}
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Harga ref: {formatRupiah(price)}
+                      {isRentable ? " · Sewa" : " · Habis Pakai"}
+                    </p>
+                    <div className="mt-1.5 flex gap-1.5">
                       <button
                         type="button"
-                        onClick={() => openEditForm(row)}
                         disabled={busy}
-                        title="Ubah baris"
-                        aria-label={`Ubah ${name}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
+                        onClick={() => handleToggle(row, "is_included")}
+                        title="Termasuk dalam paket — harga booking otomatis Rp 0"
+                        className={
+                          "rounded-full px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 " +
+                          (row.is_included
+                            ? "bg-green-100 text-emerald-700 hover:bg-green-200"
+                            : "bg-muted text-muted-foreground hover:bg-muted")
+                        }
                       >
-                        <PencilIcon className="h-3.5 w-3.5" />
+                        {row.is_included ? "Termasuk" : "Add-on"}
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteClick(row)}
                         disabled={busy}
-                        title="Hapus baris"
-                        aria-label={`Hapus ${name}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
+                        onClick={() => handleToggle(row, "is_show_public")}
+                        title="Tampil di halaman produk publik"
+                        className={
+                          "rounded-full px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 " +
+                          (row.is_show_public
+                            ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
+                            : "bg-muted text-muted-foreground hover:bg-muted")
+                        }
                       >
-                        <TrashIcon className="h-3.5 w-3.5" />
+                        {row.is_show_public ? "Tampil" : "Sembunyi"}
                       </button>
                     </div>
                   </div>
-
-                  {isComposingChild && (
-                    <div className="border-l-2 border-pink-200 bg-muted/10 p-3 pl-6 sm:p-4">
-                      <RecipeForm
-                        key={`new-child-${row.id}`}
-                        catalog={catalog}
-                        parentOptions={parentOptions}
-                        initialParentId={row.id}
-                        fixedParentId={row.id}
-                        title={`Sub-item baru di bawah ${name}`}
-                        submitLabel="Simpan Sub-item"
-                        busy={busy}
-                        error={formError}
-                        onSubmit={handleCreate}
-                        onCancel={closeForms}
-                      />
-                    </div>
-                  )}
-
-                  {isEditing && (
-                    <div
-                      className={
-                        depth > 0
-                          ? "border-l-2 border-pink-200 bg-muted/10 p-3 pl-6 sm:p-4"
-                          : "bg-muted/10 p-3 sm:p-4"
-                      }
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {depth === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openSubItemForm(row.id)}
+                        disabled={busy}
+                        title="Tambah sub-item di bawah item ini"
+                        aria-label={`Tambah sub-item untuk ${name}`}
+                        className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
+                      >
+                        <PlusIcon className="h-4 w-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(row)}
+                      disabled={busy}
+                      title="Ubah baris"
+                      aria-label={`Ubah ${name}`}
+                      className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
                     >
-                      <RecipeForm
-                        key={`edit-${row.id}`}
-                        catalog={catalog}
-                        parentOptions={parentOptions}
-                        initialParentId={row.parent_id}
-                        initial={initialPayload(row)}
-                        title={`Ubah ${depth > 0 ? "sub-item" : "item"}`}
-                        submitLabel="Simpan Perubahan"
-                        busy={busy}
-                        error={formError}
-                        onSubmit={(payload) => handleUpdate(row, payload)}
-                        onCancel={closeForms}
-                      />
-                    </div>
-                  )}
-                </Fragment>
+                      <PencilIcon className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteClick(row)}
+                      disabled={busy}
+                      title="Hapus baris"
+                      aria-label={`Hapus ${name}`}
+                      className="rounded-lg p-2 text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                </li>
               );
             })}
-          </Card>
-        )
+          </ul>
+        </Card>
       )}
+
+      <Dialog
+        open={composer !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) closeForms();
+        }}
+      >
+        <DialogContent showCloseButton={false} className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{composerTitle}</DialogTitle>
+            <DialogDescription>
+              {composerRow
+                ? "Perubahan langsung dipakai untuk booking berikutnya."
+                : "Pilih varian dan jumlah. Varian yang sama akan memperbarui baris yang sudah ada."}
+            </DialogDescription>
+          </DialogHeader>
+          {composer && (
+            <RecipeForm
+              key={
+                composerRow
+                  ? `edit-${composerRow.id}`
+                  : `create-${composerParentId ?? "top"}`
+              }
+              catalog={catalog}
+              parentOptions={parentOptions}
+              initialParentId={
+                composerRow ? composerRow.parent_id : composerParentId
+              }
+              fixedParentId={
+                composerParentId ? composerParentId : undefined
+              }
+              initial={composerRow ? initialPayload(composerRow) : undefined}
+              submitLabel={
+                composerRow
+                  ? "Simpan Perubahan"
+                  : composerParentId
+                    ? "Simpan Sub-item"
+                    : "Tambah ke Paket"
+              }
+              busy={busy}
+              error={formError}
+              onSubmit={
+                composerRow
+                  ? (payload) => handleUpdate(composerRow, payload)
+                  : handleCreate
+              }
+              onCancel={closeForms}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmModal
         open={confirmRow !== null}

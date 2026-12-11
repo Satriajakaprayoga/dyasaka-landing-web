@@ -164,9 +164,16 @@ A read-only operational summary; actions stay on the booking page.
   `out` reversals); the final invoice counts the DP already paid via
   `effectivePaid`. Before a final invoice exists, the DP invoice is the
   only bill on record.
-- **Acara**: event/installation date, phone, theme, address, message.
+- **Acara**: event/installation date, phone, theme, address, message. The
+  address is followed by `BookingLocationMap` — a Google Maps embed when the
+  booking has a pin, plus **Buka di Google Maps** (stored link → coordinates
+  → address search).
 - Unknown id → `notFound()`. The page opens for any booking, so a booking
   without DP shows the `DP Belum` badge instead of disappearing.
+- **Staff** get `StaffFieldworkView` instead of this summary: their assigned
+  booking from `staff_assigned_bookings`, the checklist, and the item list,
+  with the same `BookingLocationMap` under **Lokasi** (the view exposes
+  `event_latitude`, `event_longitude`, `event_map_url`).
 
 ## Not built
 

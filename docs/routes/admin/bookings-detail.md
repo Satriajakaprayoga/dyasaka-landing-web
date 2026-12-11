@@ -43,9 +43,9 @@ the workflow controls (DP received, auto-derived project status, invoices).
 
 Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`. The top bar also has a **Checklist Persiapan** button linking to `/admin/checklists/[id]` — the phone-first writing workspace (staff lapangan use `/admin/fieldwork/[id]`).
 
-- **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
+- **Tandai DP Diterima** (hidden once set) — opens `ConfirmModal` (not `window.confirm`, which some phone in-app browsers suppress, making the button look dead) → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
 - **Status Proyek** — read-only badge. The DB trigger `trg_checklist_project_status` derives it from checklist progress on every checklist insert/delete/status change (`not_started` → `preparing` → `ready` → `in_progress` → `returning` → `completed`); the admin no longer chooses it here. The badge updates after `router.refresh()`.
-- **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }`; the final button posts `{ booking_id, invoice_type: 'final' }` (prefilled lines). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
+- **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. Those creation buttons use `aria-disabled` while the booking is not `confirmed`/`done`: they look locked but stay tappable, and a tap writes the reason inline (plus a visible hint under the action row), so mobile users never get a silent no-op from a `title` tooltip they cannot see. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }`; the final button posts `{ booking_id, invoice_type: 'final' }` (prefilled lines). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
 
 ## Summary card
 
@@ -58,7 +58,9 @@ Always visible above the item/checklist grid (full width). Two source choices:
 model sendiri** stores `design_reference_url` in the public `booking-designs`
 bucket under `{bookingId}/`. Uploads are immediate (`PATCH
 /api/admin/bookings`), compressed client-side, and replacing/removing a photo
-deletes the old object after the row update succeeds. **Hasil desain
+deletes the old object after the row update succeeds. Both preview images are
+buttons that open the catalog's `ImageLightbox` (fullscreen zoom/pan), so a
+model can be inspected closely. **Hasil desain
 (opsional)** stores `design_result_url` for the built result when it differs
 from the selected model/product. The DB requires `design_source='custom'` to
 have a reference URL; choosing the product clears the custom reference.

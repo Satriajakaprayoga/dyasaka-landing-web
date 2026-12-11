@@ -30,7 +30,10 @@ lapangan; admins can open the same list to help. Other phases remain on
   filter.
 - The view exposes `design_source`, `design_reference_url`,
   `design_result_url` and `product_design_url` (the selected product's cover)
-  so staff see the design without reading the base table.
+  so staff see the design without reading the base table. It also exposes the
+  optional `event_latitude`, `event_longitude` and `event_map_url` so the crew
+  can open the customer's pin (migration
+  `20261211100000_staff_view_booking_location.sql`).
 - The safe `staff_*` views exclude prices, margin, invoices and payroll; the
   staff branch never reads the base tables directly.
 
@@ -38,11 +41,18 @@ lapangan; admins can open the same list to help. Other phases remain on
 
 - Header: back to the list, “Semua fase” link to `/admin/projects/[id]`,
   customer/celebrant, product, event & installation dates, project status.
+- **Lokasi Acara** card: the address plus `BookingLocationMap` — a Google
+  Maps embed when the customer shared a pin, a **Buka di Google Maps** link
+  (stored link → coordinates → address search), and a note when the shared
+  link has no parseable coordinates. Staff who cannot see the base booking
+  row still get the pin through the assigned-bookings view.
 - **Desain** card (when a reference or result photo exists): side-by-side
-  thumbnails of **Model desain** and **Hasil desain**, each opening the full
-  photo in a new tab. A product-sourced reference shows the product cover;
-  a custom one shows the uploaded model. The label reads *Sesuai produk*,
-  *Model upload*, or *Referensi*.
+  thumbnails of **Model desain** and **Hasil desain** via
+  `BookingDesignViewer`; tapping one opens the catalog's fullscreen
+  zoom/swipe lightbox instead of a new tab. A product-sourced reference shows
+  the product cover; a custom one shows the uploaded model. The label reads
+  *Sesuai produk*, *Model upload*, or *Referensi*. Read-only — staff cannot
+  upload or delete design photos from here.
 - Progress card: `done dari total`, percentage, shadcn `Progress` bar
   (emerald when everything is done); a green “Persiapan selesai” line when
   every row is done, otherwise the note that project status updates from this

@@ -8,7 +8,11 @@ import PreparationWorkspace, {
 import type { Booking, Product } from "@/lib/types";
 
 type BookingWithProduct = Booking & {
-  products: Pick<Product, "name"> | null;
+  products:
+    | (Pick<Product, "name"> & {
+        product_images: { image_url: string; sort_order: number }[] | null;
+      })
+    | null;
 };
 
 export default async function ChecklistDetailPage(props: {
@@ -27,7 +31,7 @@ export default async function ChecklistDetailPage(props: {
     supabase
       .from("bookings")
       .select(
-        "id, customer_name, celebrant_name, event_date, installation_date, event_address, phone, theme, project_status, products(name)",
+        "id, customer_name, celebrant_name, event_date, installation_date, event_address, phone, theme, project_status, design_source, design_reference_url, design_result_url, products(name, product_images(image_url, sort_order))",
       )
       .eq("id", params.id)
       .single(),
@@ -53,6 +57,13 @@ export default async function ChecklistDetailPage(props: {
     theme: booking.theme,
     project_status: booking.project_status,
     product_name: booking.products?.name ?? null,
+    design_source: booking.design_source,
+    design_reference_url: booking.design_reference_url,
+    design_result_url: booking.design_result_url,
+    product_design_url:
+      booking.products?.product_images
+        ?.slice()
+        .sort((a, z) => a.sort_order - z.sort_order)[0]?.image_url ?? null,
   };
 
   return (

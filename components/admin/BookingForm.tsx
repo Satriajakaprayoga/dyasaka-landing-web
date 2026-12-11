@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BOOKING_SOURCES } from '@/lib/attribution';
 import type { Booking, BookingStatus } from '@/lib/types';
@@ -11,10 +11,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import LocationPickerMap from '@/components/LocationPickerMap';
 import {
   mapEmbedUrl,
   parseMapCoordinates,
   toMapPoint,
+  type MapPoint,
 } from '@/lib/map-location';
 
 type Props = {
@@ -65,6 +67,14 @@ export default function BookingForm({
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [addressFromMap, setAddressFromMap] = useState(false);
+  // The picker's reverse geocoder resolves a second after the tap; refs keep
+  // that callback from overwriting an address the admin typed meanwhile.
+  const addressRef = useRef(booking?.event_address ?? '');
+  const addressEditedRef = useRef(false);
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -86,6 +96,74 @@ export default function BookingForm({
       event_latitude: String(parsedLinkPoint.latitude),
       event_longitude: String(parsedLinkPoint.longitude),
     }));
+  }
+
+  /** `navigator.geolocation` — the admin is usually booking from the venue. */
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationError('Browser ini tidak mendukung pengambilan lokasi.');
+      return;
+    }
+
+    setLocating(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude.toFixed(6);
+        const lng = position.coords.longitude.toFixed(6);
+        setForm((f) => ({
+          ...f,
+          event_latitude: lat,
+          event_longitude: lng,
+          event_map_url: `https://www.google.com/maps?q=${lat},${lng}`,
+        }));
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        setLocationError(
+          err.code === 1
+            ? 'Izin lokasi ditolak. Pilih titik di peta atau tempel link Maps.'
+            : err.code === 3
+              ? 'Pengambilan lokasi terlalu lama. Coba lagi atau pilih titik di peta.'
+              : 'Lokasi tidak bisa diambil. Pilih titik di peta atau tempel link Maps.',
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
+
+  /** A point tapped or searched on the picker map. */
+  function handlePickOnMap(point: MapPoint) {
+    // Six decimals matches the Maps link, so the link and the coordinates
+    // stay one value instead of two slightly different ones.
+    const lat = point.latitude.toFixed(6);
+    const lng = point.longitude.toFixed(6);
+    setForm((f) => ({
+      ...f,
+      event_latitude: lat,
+      event_longitude: lng,
+      event_map_url: `https://www.google.com/maps?q=${lat},${lng}`,
+    }));
+    setLocationError(null);
+  }
+
+  /** Reverse-geocoded address — only fills a blank field, never admin input. */
+  function handleMapAddress(found: string) {
+    if (addressEditedRef.current || addressRef.current.trim() !== '') return;
+    addressRef.current = found;
+    update('event_address', found);
+    setAddressFromMap(true);
+  }
+
+  function clearLocation() {
+    setForm((f) => ({
+      ...f,
+      event_latitude: '',
+      event_longitude: '',
+      event_map_url: '',
+    }));
+    setLocationError(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -348,10 +426,21 @@ export default function BookingForm({
           <Textarea
             required
             value={form.event_address}
-            onChange={(e) => update('event_address', e.target.value)}
+            onChange={(e) => {
+              addressRef.current = e.target.value;
+              addressEditedRef.current = true;
+              update('event_address', e.target.value);
+              setAddressFromMap(false);
+            }}
             rows={2}
             id="alamat-acara"
           />
+          {addressFromMap && (
+            <p className="text-xs text-muted-foreground">
+              Alamat terisi otomatis dari peta. Cek dan lengkapi nomor rumah
+              atau patokan bila perlu.
+            </p>
+          )}
         </Field>
 
         <div className="space-y-4 rounded-lg border border-border p-4">
@@ -363,10 +452,62 @@ export default function BookingForm({
               </span>
             </p>
             <p className="text-xs text-muted-foreground">
-              Tempel link Google Maps customer, atau isi koordinat manual agar
-              tim menuju titik yang tepat.
+              Pilih titik acara langsung di peta, pakai lokasi saat ini, atau
+              tempel link Google Maps customer agar tim menuju titik yang
+              tepat.
             </p>
           </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={useCurrentLocation}
+              disabled={locating}
+            >
+              {locating ? 'Mengambil lokasi…' : 'Gunakan lokasi saat ini'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setPickerOpen((open) => !open)}
+              aria-expanded={pickerOpen}
+            >
+              {pickerOpen ? 'Tutup peta' : 'Pilih di peta'}
+            </Button>
+            {(hasLat || hasLng || form.event_map_url.trim()) && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearLocation}
+              >
+                Hapus
+              </Button>
+            )}
+          </div>
+
+          {locationError && (
+            <p role="alert" className="text-xs text-destructive">
+              {locationError}
+            </p>
+          )}
+
+          {pickerOpen && (
+            <div>
+              <LocationPickerMap
+                initialPoint={locationPoint}
+                onPick={handlePickOnMap}
+                onAddress={handleMapAddress}
+              />
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                Cari nama tempat atau geser peta, lalu tap titik lokasi acara.
+                Alamat acara terisi otomatis bila masih kosong.
+              </p>
+            </div>
+          )}
 
           <Field>
             <FieldLabel htmlFor="link-google-maps">
@@ -428,7 +569,7 @@ export default function BookingForm({
             </Field>
           </FieldGroup>
 
-          {hasLat && hasLng && locationPoint && (
+          {!pickerOpen && hasLat && hasLng && locationPoint && (
             <div className="overflow-hidden rounded-lg border border-border bg-muted">
               <iframe
                 src={mapEmbedUrl(locationPoint)}

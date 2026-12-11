@@ -47,6 +47,42 @@ body {
   color: #1f2937;
 }
 
+/* iOS Safari renders date/time inputs as a native button with an intrinsic
+   min-width and content-box sizing, so they spill out of narrow cards even
+   with `w-full`. Reset the native box while keeping the picker itself: a tap
+   still opens the iOS wheel. `::-webkit-date-and-time-value` needs its own
+   left alignment (iOS centers it) and a min-height so an empty field does
+   not collapse. */
+@layer base {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    line-height: 1.25;
+    overflow: hidden;
+    text-align: left;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value,
+  input[type="month"]::-webkit-date-and-time-value,
+  input[type="week"]::-webkit-date-and-time-value {
+    margin: 0;
+    min-width: 0;
+    min-height: 1.4em;
+    text-align: left;
+  }
+}
+
 @keyframes page-in {
   from {
     opacity: 0;

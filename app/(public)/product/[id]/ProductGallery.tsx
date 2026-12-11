@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
 import { BalloonIcon } from "@/components/BalloonIcon";
-import Lightbox from "./Lightbox";
+import Lightbox from "@/components/ImageLightbox";
 
 type GalleryImage = { id: string; image_url: string };
 

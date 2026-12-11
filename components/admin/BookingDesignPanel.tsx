@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import ImageLightbox from "@/components/ImageLightbox";
 import { compressImage } from "@/lib/compress-image";
 import { BOOKING_DESIGN_BUCKET } from "@/lib/booking-design";
 import { Card } from "./ui";
@@ -40,6 +41,7 @@ export default function BookingDesignPanel({
   const [busy, setBusy] = useState<Kind | "source" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   async function patchDesign(
     payload: Record<string, unknown>,
@@ -182,6 +184,14 @@ export default function BookingDesignPanel({
 
   const productPreview = productImageUrl || null;
   const shownReference = source === "custom" ? referenceUrl : productPreview;
+  const photos = [
+    ...(shownReference
+      ? [{ id: "reference", image_url: shownReference }]
+      : []),
+    ...(resultUrl ? [{ id: "result", image_url: resultUrl }] : []),
+  ];
+  const referenceIndex = photos.findIndex((p) => p.id === "reference");
+  const resultIndex = photos.findIndex((p) => p.id === "result");
 
   return (
     <Card className="p-4 sm:p-5">
@@ -253,12 +263,22 @@ export default function BookingDesignPanel({
             Model acuan
           </p>
           {shownReference ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={shownReference}
-              alt="Model desain acuan"
-              className="h-40 w-full rounded-lg border border-border bg-muted object-contain"
-            />
+            <button
+              type="button"
+              onClick={() => setViewerIndex(referenceIndex)}
+              aria-label="Perbesar model acuan"
+              className="group relative block w-full overflow-hidden rounded-lg border border-border bg-muted"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={shownReference}
+                alt="Model desain acuan"
+                className="h-40 w-full object-contain transition group-hover:opacity-90"
+              />
+              <span className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-1 text-[11px] font-medium text-white">
+                Perbesar
+              </span>
+            </button>
           ) : (
             <div className="flex h-40 w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input text-muted-foreground">
               <ImageIcon className="h-6 w-6" />
@@ -307,12 +327,22 @@ export default function BookingDesignPanel({
             Hasil desain (opsional)
           </p>
           {resultUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={resultUrl}
-              alt="Hasil desain acara"
-              className="h-40 w-full rounded-lg border border-border bg-muted object-contain"
-            />
+            <button
+              type="button"
+              onClick={() => setViewerIndex(resultIndex)}
+              aria-label="Perbesar hasil desain"
+              className="group relative block w-full overflow-hidden rounded-lg border border-border bg-muted"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={resultUrl}
+                alt="Hasil desain acara"
+                className="h-40 w-full object-contain transition group-hover:opacity-90"
+              />
+              <span className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-1 text-[11px] font-medium text-white">
+                Perbesar
+              </span>
+            </button>
           ) : (
             <div className="flex h-40 w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input text-muted-foreground">
               <ImageIcon className="h-6 w-6" />
@@ -364,6 +394,16 @@ export default function BookingDesignPanel({
           Paket ini belum punya foto cover. Upload model sendiri agar tim punya
           acuan.
         </p>
+      )}
+
+      {viewerIndex !== null && photos.length > 0 && (
+        <ImageLightbox
+          name="desain acara"
+          images={photos}
+          index={viewerIndex}
+          onClose={() => setViewerIndex(null)}
+          onNavigate={setViewerIndex}
+        />
       )}
     </Card>
   );
