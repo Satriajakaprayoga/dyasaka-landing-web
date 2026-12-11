@@ -22,7 +22,8 @@ import {
   ProjectStatusBadge,
   formatDate,
 } from "@/components/admin/ui";
-import { ChevronRightIcon } from "@/components/admin/icons";
+import { ChevronRightIcon, ExternalLinkIcon } from "@/components/admin/icons";
+import { bookingMapHref, toMapPoint } from "@/lib/map-location";
 
 type ProjectRow = {
   id: string;
@@ -31,6 +32,10 @@ type ProjectRow = {
   event_date: string;
   project_status: ProjectStatus;
   dp_received_at: string | null;
+  event_address: string | null;
+  event_latitude: number | null;
+  event_longitude: number | null;
+  event_map_url: string | null;
   products: { name: string } | null;
   checklist_items: { phase: ChecklistPhase; status: ChecklistStatus }[] | null;
   booking_staff: { status: BookingStaffStatus }[] | null;
@@ -66,6 +71,45 @@ function hrefFor(horizon: Horizon, showReady: boolean) {
   if (showReady) sp.set("ready", "1");
   const qs = sp.toString();
   return qs ? `/admin/projects?${qs}` : "/admin/projects";
+}
+
+/** Satu baris lokasi ringkas: alamat terpotong + tautan peta di kanan. */
+function RowLocation({
+  address,
+  latitude,
+  longitude,
+  mapUrl,
+}: {
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  mapUrl: string | null;
+}) {
+  const point = toMapPoint(latitude, longitude);
+  if (!address && !point && !mapUrl) return null;
+
+  const href = bookingMapHref({
+    address: address ?? "",
+    latitude,
+    longitude,
+    mapUrl,
+  });
+
+  return (
+    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      {address && <span className="truncate">{address}</span>}
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Buka lokasi acara ${address ?? ""} di Google Maps`.trim()}
+        className="relative z-10 inline-flex shrink-0 items-center gap-0.5 font-medium text-foreground underline decoration-border underline-offset-2 transition hover:decoration-foreground"
+      >
+        Peta
+        <ExternalLinkIcon className="h-3 w-3" />
+      </a>
+    </p>
+  );
 }
 
 function BlockerChip({ blocker }: { blocker: ReadinessBlocker }) {
@@ -122,6 +166,10 @@ export default async function ProjectsPage(props: {
       event_date: string;
       project_status: ProjectStatus;
       product_name: string | null;
+      event_address: string | null;
+      event_latitude: number | null;
+      event_longitude: number | null;
+      event_map_url: string | null;
     }[];
 
     const progress = new Map<string, { done: number; total: number }>();
@@ -170,11 +218,15 @@ export default async function ProjectsPage(props: {
             {rows.map((row) => {
               const p = progress.get(row.id) ?? { done: 0, total: 0 };
               return (
-                <Link
+                <div
                   key={row.id}
-                  href={`/admin/projects/${row.id}`}
-                  className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
+                  className="relative grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
                 >
+                  <Link
+                    href={`/admin/projects/${row.id}`}
+                    aria-label={`Buka project ${row.customer_name}`}
+                    className="absolute inset-0 z-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+                  />
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {formatDate(row.event_date)}
                   </span>
@@ -191,6 +243,12 @@ export default async function ProjectsPage(props: {
                     <p className="truncate text-xs text-muted-foreground">
                       {row.product_name ?? "Booking custom"}
                     </p>
+                    <RowLocation
+                      address={row.event_address}
+                      latitude={row.event_latitude}
+                      longitude={row.event_longitude}
+                      mapUrl={row.event_map_url}
+                    />
                   </div>
                   <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:ml-auto sm:justify-end">
                     <ProjectStatusBadge status={row.project_status} />
@@ -198,7 +256,7 @@ export default async function ProjectsPage(props: {
                       Checklist {p.done}/{p.total}
                     </Badge>
                   </div>
-                </Link>
+                </div>
               );
             })}
           </Card>
@@ -210,7 +268,7 @@ export default async function ProjectsPage(props: {
   let query = supabase
     .from("bookings")
     .select(
-      "id, customer_name, celebrant_name, event_date, project_status, dp_received_at, products(name), checklist_items(phase, status), booking_staff(status)",
+      "id, customer_name, celebrant_name, event_date, project_status, dp_received_at, event_address, event_latitude, event_longitude, event_map_url, products(name), checklist_items(phase, status), booking_staff(status)",
     )
     // Entry gate: a booking becomes a project when its DP is received.
     .not("dp_received_at", "is", null)
@@ -363,11 +421,15 @@ export default async function ProjectsPage(props: {
               </h2>
               <Card className="overflow-hidden divide-y divide-border">
                 {groupRows.map((p) => (
-                  <Link
+                  <div
                     key={p.id}
-                    href={`/admin/projects/${p.id}`}
-                    className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
+                    className="relative grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
                   >
+                    <Link
+                      href={`/admin/projects/${p.id}`}
+                      aria-label={`Buka project ${p.customer_name}`}
+                      className="absolute inset-0 z-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+                    />
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {formatDate(p.event_date)}
                     </span>
@@ -384,6 +446,12 @@ export default async function ProjectsPage(props: {
                       <p className="truncate text-xs text-muted-foreground">
                         {p.products?.name ?? "Booking custom"}
                       </p>
+                      <RowLocation
+                        address={p.event_address}
+                        latitude={p.event_latitude}
+                        longitude={p.event_longitude}
+                        mapUrl={p.event_map_url}
+                      />
                     </div>
                     <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:ml-auto sm:justify-end">
                       <ProjectStatusBadge status={p.project_status} />
@@ -398,7 +466,7 @@ export default async function ProjectsPage(props: {
                         ))
                       )}
                     </div>
-                  </Link>
+                  </div>
                 ))}
               </Card>
             </section>

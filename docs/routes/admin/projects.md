@@ -122,9 +122,17 @@ A ready project shows one green **Siap** chip instead.
 
 ## Screen
 
-Each row is a link to `/admin/projects/[id]`: short date, customer +
-celebrant, package name (or "Booking custom"), `ProjectStatusBadge`, then
-the blocker chips. Rows keep the event order inside each group.
+Each row opens `/admin/projects/[id]`: short date, customer + celebrant,
+package name (or "Booking custom"), then `ProjectStatusBadge` and the
+blocker chips. Under the package name sits a compact location line — the
+event address truncated to one line plus a **Peta** link (`bookingMapHref`:
+stored map URL → coordinates → address search) that opens Google Maps in a
+new tab. The row-wide link is an overlay, so the map link stays clickable
+instead of nesting anchors. Rows keep the event order inside each group.
+
+Staff see the same location line, fed by `event_address`,
+`event_latitude`, `event_longitude`, and `event_map_url` from
+`staff_assigned_bookings`.
 
 Empty states:
 
