@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BalloonIcon } from "@/components/BalloonIcon";
+import { GununganIcon } from "@/components/GununganIcon";
 import { SectionHeading } from "./SectionHeading";
 import type { Category } from "@/lib/types";
 
@@ -23,7 +23,7 @@ export function CategoryShowcase({ categories }: { categories: Category[] }) {
                 TINTS[index % TINTS.length]
               } group flex flex-col items-center gap-3 rounded-2xl border border-transparent px-4 py-8 text-center transition duration-200 hover:-translate-y-1 hover:border-pink-300 hover:shadow-lg`}
             >
-              <BalloonIcon className="h-10 w-10 text-pink-400 transition duration-300 group-hover:scale-110" />
+              <GununganIcon className="h-10 w-10 text-pink-400 transition duration-300 group-hover:scale-110" />
               <span className="font-semibold text-gray-900 transition group-hover:text-pink-600">
                 {category.name}
               </span>

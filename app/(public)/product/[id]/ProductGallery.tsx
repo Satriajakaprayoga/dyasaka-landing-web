@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
-import { BalloonIcon } from "@/components/BalloonIcon";
+import { GununganIcon } from "@/components/GununganIcon";
 import Lightbox from "./Lightbox";
 
 type GalleryImage = { id: string; image_url: string };
@@ -84,7 +84,7 @@ export default function ProductGallery({
   if (total === 0) {
     return (
       <div className="flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-gray-100 bg-pink-50 text-pink-300">
-        <BalloonIcon className="h-14 w-14" />
+        <GununganIcon className="h-14 w-14" />
         <span className="text-sm">Belum ada foto</span>
       </div>
     );

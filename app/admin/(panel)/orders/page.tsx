@@ -26,6 +26,7 @@ import {
 } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import {
   toBaseQuantity,
@@ -197,12 +198,11 @@ function LinesEditor({
             <Label htmlFor="harga-pokok" className="text-xs">
               Harga Pokok (/{qtyUnit})
             </Label>
-            <Input
-              type="number"
+            <MoneyInput
               min={0}
-              step="any"
+              allowDecimal
               value={line.unit_cost}
-              onChange={(e) => patchLine(line.key, { unit_cost: e.target.value })}
+              onValueChange={(value) => patchLine(line.key, { unit_cost: value })}
              id="harga-pokok" />
             {variant?.items?.purchase_unit &&
               costNum != null &&

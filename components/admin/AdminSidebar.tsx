@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -43,7 +44,13 @@ function BrandMark({
   }
   return (
     <span className={fallbackClass} aria-hidden="true">
-      🎈
+      <Image
+        src="/brand/dyasaka-emblem-ink.svg"
+        alt=""
+        width={24}
+        height={34}
+        unoptimized
+      />
     </span>
   );
 }

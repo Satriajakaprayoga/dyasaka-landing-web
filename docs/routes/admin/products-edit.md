@@ -66,28 +66,29 @@ route (RLS gives `authenticated` full access):
 
 ## Copy from another product (`ProductCopyPanel`)
 
-- A **Salin dari Produk Lain (opsional)** card sits between the product form and Isi Paket, shown only when another product exists. It offers the same two checkboxes as the create page (**Isi paket**, **Template checklist**, both default on).
-- Unlike the create page, copying here writes immediately through the existing admin API routes (`POST /api/admin/product-items`, `POST /api/admin/product-checklist-templates`), so new rows get real ids and the recipe/template panels refresh with `router.refresh()`.
+- A **Salin dari Produk Lain (opsional)** card sits between the product form and Isi Paket, shown only when another product exists. It offers two checkboxes (**Isi paket**, **Template checklist**, both default on).
+- Copying writes immediately through the existing admin API routes (`POST /api/admin/product-items`, `POST /api/admin/product-checklist-templates`), so new rows get real ids and the recipe/template panels refresh with `router.refresh()`.
 - The source's rows are read with the browser Supabase client. Duplicates are skipped: package variants by `item_variant_id` (also required by `uniq_product_items_product_variant`), checklist rows by `phase` + lowercased label. Parents are inserted first; a sub-item attaches to the newly created parent id, or to the existing row id when its parent was already present.
 - The current product is excluded from the source list. The note reports copied and skipped counts; if an insert fails mid-way the error names how many rows were already saved.
 
 ## Recipe ("Isi Paket", `RecipePanel`)
 
-- The panel sits inside `<div id="isi-paket">`. With `?created=1` the page shows a blue "Produk berhasil dibuat" banner above the form and passes `defaultOpen` so the add-item form starts open, then the `#isi-paket` anchor lands on it. Editing a product normally keeps the panel collapsed.
+- The panel sits inside `<div id="isi-paket">`. With `?created=1` the page shows a blue "Produk berhasil dibuat" banner above the form and passes `defaultOpen` so the add-item modal starts open, then the `#isi-paket` anchor lands on it.
 - `costSource` changes only the header subtitle: a vendor product explains that the recipe is for display & checklist and its material cost is not counted in margin because the product is vendor-sourced.
 - Lists the recipe rows: item/variant label, reference price (`formatRupiah(current_price)`, Sewa/Habis Pakai), inline quantity editor (PATCHes on blur when changed), delete via `ConfirmModal` (plain confirm — recipe rows have no children; existing bookings are unaffected).
-- **Tambah Item** — top-level variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
-- **Sub-item** — each top-level row has **+ Sub-item**, which opens one compact form directly under that parent (variant + qty + included/public flags). **Simpan Sub-item** posts the row with `parent_id` and appends it to the child list; only one sub-item form is open at a time. The child list is compact (variant, qty) with **pencil** and **trash** icon buttons.
-- **Edit** — the pencil on any row opens the same form prefilled (“Ubah item”/“Ubah sub-item”). Saving PATCHes `item_variant_id`, `parent_id`, `quantity`, `is_included`, `is_show_public`; parent options exclude the row itself, and the API enforces one-level nesting and the same product.
+- **Tambah Item** — opens a modal with the top-level variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
+- **Sub-item** — each top-level row has **+ Sub-item**, which opens the same modal with the parent fixed (variant + qty + included/public flags). **Simpan Sub-item** posts the row with `parent_id` and adds it to the child list. The child list is compact with **pencil** and **trash** icon buttons.
+- **Edit** — the pencil on any row opens the same modal prefilled (“Ubah item”/“Ubah sub-item”). Saving PATCHes `item_variant_id`, `parent_id`, `quantity`, `is_included`, `is_show_public`; parent options exclude the row itself, and the API enforces one-level nesting and the same product.
 - Empty state: "Belum ada item dalam paket." The recipe drives both the public "Paket Termasuk" list and the auto-seeding of new bookings' `booking_items`.
 - Page layout is widened to `max-w-3xl` to fit the panel.
 
 ## Template checklist (`ChecklistTemplatePanel`)
 
 - Sits inside `<div id="template-checklist">`, below the recipe. These rows are copied into a booking's checklist by `generate_booking_checklist()` when the DP is received — the package-specific work that is not an inventory item (e.g. aqiqah: tulisan nama, foto; or tools to load).
-- Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Sub-items render indented under their parent; each row has a delete button (`ConfirmModal`, plain confirm).
-- **Tambah Baris** — phase `<select>` (default **Persiapan**) + optional parent + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
-- **Input Massal** — a separate card with a phase `<select>` and a textarea; one non-empty line (leading `-`, `*` or `•` stripped) becomes one top-level row in that phase, posted sequentially. Lines already present in the phase (case-insensitive) and duplicates inside the paste are skipped, so the note can report both added and skipped counts. If a request fails mid-way the error says how many rows were already saved; any saved rows are refreshed into the panel.
+- Rows are grouped by phase (`Desain`, `Persiapan`, `Loading`, `Instalasi`, `Bongkar & Cek`) in operational order. Sub-items render indented under their parent; each row has edit (pencil) and delete (trash, `ConfirmModal`) buttons.
+- **Tambah Baris** — opens a modal with phase `<select>` (default **Persiapan**) + optional parent + label → `POST /api/admin/product-checklist-templates`; `sort_order` = phase max + 10. Production items belong in **Persiapan** so the Disiapkan → Sudah dicetak → Selesai statuses apply.
+- **Input Massal** — opens a modal with a phase `<select>` and a textarea; one non-empty line (leading `-`, `*` or `•` stripped) becomes one top-level row in that phase, posted sequentially. Lines already present in the phase (case-insensitive) and duplicates inside the paste are skipped, so the note can report both added and skipped counts. If a request fails mid-way the error says how many rows were already saved; any saved rows are refreshed into the panel.
+- **Edit** — the pencil opens a modal prefilled with phase and label. Saving PATCHes `label` (and `phase` for top-level rows); a sub-item keeps its parent's phase, and moving a parent to another phase also moves its sub-items.
 - Template rows are **booking-wide** (`booking_item_id` null), so they never touch `booking_items.rental_status`.
 - Changes apply to future bookings only: an existing booking's checklist is never rewritten, so finished work cannot reopen.
 - Delete removes the template from the package; existing bookings keep the rows they already received.

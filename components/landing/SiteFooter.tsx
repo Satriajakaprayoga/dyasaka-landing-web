@@ -1,17 +1,22 @@
+import Image from "next/image";
 import Link from "next/link";
 import { buildGeneralWhatsAppLink } from "@/lib/booking-helpers";
+import { getWhatsAppNumber } from "@/lib/company-profile";
 
-const waLink = buildGeneralWhatsAppLink();
-
-export function SiteFooter() {
+export async function SiteFooter() {
+  const waLink = buildGeneralWhatsAppLink(await getWhatsAppNumber());
   return (
     <footer className="border-t bg-linear-to-b from-white to-pink-50/50">
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
-            <p className="text-lg font-bold tracking-tight text-gray-900">
-              🎈 Dyasaka Decoration
-            </p>
+            <Image
+              src="/brand/dyasaka-logo-ink.svg"
+              alt="Dyasaka Decoration"
+              width={105}
+              height={47}
+              unoptimized
+            />
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-gray-500">
               Dekorasi balon untuk ulang tahun, pernikahan, baby shower, dan
               acara spesial lainnya.

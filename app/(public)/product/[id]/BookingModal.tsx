@@ -15,8 +15,6 @@ import {
   type MapPoint,
 } from "@/lib/map-location";
 
-const BUSINESS_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_BUSINESS_WA_NUMBER ?? "";
-
 const inputClass =
   "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-pink-500 focus:outline-hidden focus:ring-2 focus:ring-pink-100";
 
@@ -32,9 +30,11 @@ const labelClass = "mb-1.5 block text-xs font-medium text-gray-600";
 export default function BookingModal({
   productId,
   productName,
+  whatsappNumber = null,
 }: {
   productId: string;
   productName: string;
+  whatsappNumber?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -255,11 +255,13 @@ export default function BookingModal({
     resetForm();
   };
 
-  const waFollowUp = buildWhatsAppInquiryLink({
-    phoneNumber: BUSINESS_WHATSAPP_NUMBER,
-    productName,
-    preferredDate: date || undefined,
-  });
+  const waFollowUp = whatsappNumber
+    ? buildWhatsAppInquiryLink({
+        phoneNumber: whatsappNumber,
+        productName,
+        preferredDate: date || undefined,
+      })
+    : null;
   const locationPoint = toMapPoint(latitude, longitude);
 
   return (
@@ -323,14 +325,16 @@ export default function BookingModal({
                   <span className="font-medium text-amber-600">menunggu konfirmasi</span>.
                   Admin akan menghubungi Anda via WhatsApp.
                 </p>
-                <a
-                  href={waFollowUp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-5 w-full rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700 active:scale-[0.98]"
-                >
-                  Follow-up via WhatsApp
-                </a>
+                {waFollowUp && (
+                  <a
+                    href={waFollowUp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 w-full rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700 active:scale-[0.98]"
+                  >
+                    Follow-up via WhatsApp
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleCloseAfterSuccess}

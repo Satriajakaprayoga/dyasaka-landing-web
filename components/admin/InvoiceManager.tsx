@@ -21,6 +21,7 @@ import InvoicePreview, { type PreviewLine } from "./InvoicePreview";
 import type { BookingCatalogItem } from "./BookingItemsPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import {
@@ -510,14 +511,13 @@ export default function InvoiceManager({
                       >
                         Harga jual
                       </FieldLabel>
-                      <Input
+                      <MoneyInput
                         id={`line-price-${i}`}
-                        type="number"
                         min={0}
-                        step={0.01}
+                        allowDecimal
                         value={line.unit_price}
-                        onChange={(e) =>
-                          updateLine(i, "unit_price", e.target.value)
+                        onValueChange={(value) =>
+                          updateLine(i, "unit_price", value)
                         }
                       />
                     </Field>
@@ -528,16 +528,15 @@ export default function InvoiceManager({
                       >
                         Harga pokok (internal)
                       </FieldLabel>
-                      <Input
+                      <MoneyInput
                         id={`line-cost-${i}`}
-                        type="number"
                         min={0}
-                        step={0.01}
+                        allowDecimal
                         title="Biaya internal per unit — hanya untuk margin, tidak tercetak di invoice"
                         placeholder="Internal"
                         value={line.cost_snapshot}
-                        onChange={(e) =>
-                          updateLine(i, "cost_snapshot", e.target.value)
+                        onValueChange={(value) =>
+                          updateLine(i, "cost_snapshot", value)
                         }
                       />
                     </Field>
@@ -815,14 +814,13 @@ export default function InvoiceManager({
                             Bayar lunas
                           </button>
                         </div>
-                        <Input
+                        <MoneyInput
                           id="payment"
-                          type="number"
                           min={0.01}
                           max={balance}
-                          step={0.01}
+                          allowDecimal
                           value={paymentAmount}
-                          onChange={(e) => setPaymentAmount(e.target.value)}
+                          onValueChange={setPaymentAmount}
                         />
                       </Field>
                       <Field>

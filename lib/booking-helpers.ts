@@ -62,8 +62,9 @@ export function buildWhatsAppInquiryLink(params: {
  * Returns null when the business number isn't configured so callers can hide
  * the WhatsApp button instead of linking to a dead wa.me URL.
  */
-export function buildGeneralWhatsAppLink(): string | null {
-  const phoneNumber = process.env.NEXT_PUBLIC_BUSINESS_WA_NUMBER;
+export function buildGeneralWhatsAppLink(
+  phoneNumber?: string | null,
+): string | null {
   if (!phoneNumber) return null;
   const message =
     "Halo Dyasaka Decoration, saya ingin bertanya tentang dekorasi balon.";

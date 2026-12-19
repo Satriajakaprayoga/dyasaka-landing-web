@@ -12,6 +12,7 @@ import type {
 import type { StaffPayrollStatus } from "@/lib/staff-pay";
 import { todayKey } from "@/lib/date";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import {
   Badge,
@@ -279,14 +280,13 @@ export default function StaffPayActions({
                 <Label htmlFor="bayar-nominal" className="mb-1.5">
                   Nominal
                 </Label>
-                <Input
+                <MoneyInput
                   id="bayar-nominal"
-                  type="number"
                   min={1}
                   max={payTarget.remaining}
                   required
                   value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
+                  onValueChange={setPayAmount}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
                   Sisa {formatRupiah(payTarget.remaining)}
@@ -529,11 +529,11 @@ export default function StaffPayActions({
                 <Label htmlFor="payroll-adjust" className="mb-1.5">
                   Penyesuaian (Rp)
                 </Label>
-                <Input
+                <MoneyInput
                   id="payroll-adjust"
-                  type="number"
+                  allowNegative
                   value={adjustment}
-                  onChange={(e) => setAdjustment(e.target.value)}
+                  onValueChange={setAdjustment}
                 />
               </div>
             </div>

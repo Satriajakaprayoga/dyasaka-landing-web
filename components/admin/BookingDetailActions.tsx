@@ -12,6 +12,7 @@ import { formatRupiah } from "./ui";
 import ConfirmModal from "./ConfirmModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
 
@@ -276,14 +277,12 @@ export default function BookingDetailActions({
                 </button>
               )}
             </div>
-            <Input
+            <MoneyInput
               id="dp-amount"
-              type="number"
               min={1}
-              step={1}
               value={dpAmount}
-              onChange={(e) => setDpAmount(e.target.value)}
-              placeholder="mis. 500000"
+              onValueChange={setDpAmount}
+              placeholder="mis. 500.000"
             />
             <p className="text-xs text-muted-foreground">
               Sisa tagihan saat ini {formatRupiah(remaining)} dari total{" "}

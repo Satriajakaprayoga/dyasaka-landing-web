@@ -31,7 +31,7 @@ export default async function SettingsPage() {
 
       <PageHeader
         title="Pengaturan"
-        subtitle="Profil perusahaan, logo, dan rekening bank untuk invoice"
+        subtitle="Profil perusahaan, logo, ikon tab browser, nomor WhatsApp, dan rekening bank untuk invoice"
       />
 
       {!profile ? (

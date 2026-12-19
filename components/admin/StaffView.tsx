@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { StaffMember } from "@/lib/types";
 import type { StaffPaySummary } from "@/lib/staff-pay";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import {
   useDebouncedValue,
@@ -316,17 +317,16 @@ export default function StaffView() {
             className=" sm:col-span-3"
           />
           <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Input
+            <MoneyInput
               name="base_salary"
-              type="number"
               min={0}
               placeholder="Gaji pokok (Rp)"
               value={form.base_salary}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 setForm({
                   ...form,
-                  base_salary: e.target.value,
-                  base_salary_period: e.target.value.trim()
+                  base_salary: value,
+                  base_salary_period: value.trim()
                     ? form.base_salary_period
                     : "",
                 })
@@ -348,13 +348,12 @@ export default function StaffView() {
               <option value="weekly">Mingguan</option>
               <option value="monthly">Bulanan</option>
             </select>
-            <Input
+            <MoneyInput
               name="event_rate"
-              type="number"
               min={0}
               placeholder="Tarif event (Rp)"
               value={form.event_rate}
-              onChange={(e) => setForm({ ...form, event_rate: e.target.value })}
+              onValueChange={(value) => setForm({ ...form, event_rate: value })}
             />
             <Input
               name="notes"
@@ -465,29 +464,27 @@ export default function StaffView() {
                             setEdit({ ...edit, role: e.target.value })
                           }
                         />
-                        <Input
+                        <MoneyInput
                           name="event_rate"
-                          type="number"
                           min={0}
                           placeholder="Tarif event (Rp)"
                           value={edit.event_rate}
-                          onChange={(e) =>
-                            setEdit({ ...edit, event_rate: e.target.value })
+                          onValueChange={(value) =>
+                            setEdit({ ...edit, event_rate: value })
                           }
                         />
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <Input
+                        <MoneyInput
                           name="base_salary"
-                          type="number"
                           min={0}
                           placeholder="Gaji pokok (Rp)"
                           value={edit.base_salary}
-                          onChange={(e) =>
+                          onValueChange={(value) =>
                             setEdit({
                               ...edit,
-                              base_salary: e.target.value,
-                              base_salary_period: e.target.value.trim()
+                              base_salary: value,
+                              base_salary_period: value.trim()
                                 ? edit.base_salary_period
                                 : "",
                             })

@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { ChecklistPhase } from "@/lib/types";
 import { phaseOrder, phaseTitles } from "@/lib/checklist-phases";
-import type { CopySourceProduct } from "./ProductCreateExtras";
 import { Card, selectClass } from "./ui";
 import { Button } from "@/components/ui/button";
 import { FieldLabel } from "@/components/ui/field";
+
+export type CopySourceProduct = { id: string; name: string };
 
 type ExistingItem = { id: string; item_variant_id: string };
 

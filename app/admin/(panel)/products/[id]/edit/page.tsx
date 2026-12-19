@@ -12,8 +12,9 @@ import RecipePanel, {
   type RecipeRow,
 } from "@/components/admin/RecipePanel";
 import ChecklistTemplatePanel from "@/components/admin/ChecklistTemplatePanel";
-import ProductCopyPanel from "@/components/admin/ProductCopyPanel";
-import type { CopySourceProduct } from "@/components/admin/ProductCreateExtras";
+import ProductCopyPanel, {
+  type CopySourceProduct,
+} from "@/components/admin/ProductCopyPanel";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
 export default async function EditProductPage(props: {
@@ -92,8 +93,8 @@ export default async function EditProductPage(props: {
 
       {justCreated && (
         <p className="mb-6 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-          Produk berhasil dibuat. Isi paket dan template checklist yang sudah
-          diisi saat pembuatan tersimpan di bawah; lengkapi bila perlu.
+          Produk berhasil dibuat. Lengkapi isi paket dan template checklist di
+          bawah.
         </p>
       )}
 

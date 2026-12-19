@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 
 /**
@@ -76,9 +77,14 @@ export default function NavigationLoader({ logoUrl }: { logoUrl: string | null }
           className="h-20 w-auto max-w-48 animate-pulse object-contain"
         />
       ) : (
-        <span className="animate-balloon-float text-6xl drop-shadow-sm" aria-hidden="true">
-          🎈
-        </span>
+        <Image
+          src="/brand/dyasaka-logo-ink.svg"
+          alt="Dyasaka Decoration"
+          width={180}
+          height={80}
+          unoptimized
+          className="animate-pulse"
+        />
       )}
       <span className="h-1.5 w-12 animate-pulse rounded-full bg-muted-foreground/30" />
       <p className="text-sm text-muted-foreground">Memuat halaman…</p>

@@ -132,11 +132,33 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Missing template id' }, { status: 400 });
   }
 
+  const { data: current, error: readError } = await supabase
+    .from('product_checklist_templates')
+    .select('id, phase, parent_id')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (readError) {
+    return NextResponse.json({ error: apiErrorMessage(readError) }, { status: 500 });
+  }
+  if (!current) {
+    return NextResponse.json(
+      { error: 'Template checklist tidak ditemukan.' },
+      { status: 404 },
+    );
+  }
+
   const patch: Record<string, unknown> = {};
 
   if (phase !== undefined) {
     if (!validPhases.includes(phase)) {
       return NextResponse.json({ error: 'Invalid phase' }, { status: 400 });
+    }
+    if (phase !== current.phase && current.parent_id !== null) {
+      return NextResponse.json(
+        { error: 'Fase sub-item mengikuti induknya.' },
+        { status: 400 },
+      );
     }
     patch.phase = phase;
   }
@@ -164,6 +186,25 @@ export async function PATCH(req: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+  }
+
+  // A top-level row moved to another phase keeps its sub-items in the
+  // same phase, so the checklist grouping stays consistent.
+  if (
+    typeof patch.phase === 'string' &&
+    current.parent_id === null &&
+    patch.phase !== current.phase
+  ) {
+    const { error: childError } = await supabase
+      .from('product_checklist_templates')
+      .update({ phase: patch.phase })
+      .eq('parent_id', id);
+    if (childError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(childError) },
+        { status: 500 },
+      );
+    }
   }
 
   return NextResponse.json({ template: data });

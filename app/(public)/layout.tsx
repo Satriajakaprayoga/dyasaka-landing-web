@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import PageTransition from "@/components/admin/PageTransition";
 import AttributionTracker from "@/components/AttributionTracker";
@@ -9,7 +10,7 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <div className="theme-brown min-h-screen bg-[#F6EEDF]">
       <AttributionTracker />
       <a
         href="#main-content"
@@ -17,13 +18,23 @@ export default function PublicLayout({
       >
         Lewati ke konten
       </a>
-      <header className="border-b bg-white">
-        <nav className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="font-semibold text-lg">
-            🎈 Dyasaka Decoration
+      <header className="sticky top-0 z-40 border-b border-[#3525131f] bg-[#F6EEDF]/95 backdrop-blur">
+        <nav className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+          <Link href="/" aria-label="Dyasaka Decoration — Beranda">
+            <Image
+              src="/brand/dyasaka-logo-ink.svg"
+              alt="Dyasaka Decoration"
+              width={110}
+              height={49}
+              unoptimized
+              priority
+            />
           </Link>
           <div className="flex gap-4 text-sm">
-            <Link href="/catalog" className="hover:text-pink-600 transition">
+            <Link
+              href="/catalog"
+              className="hover:text-pink-600 transition"
+            >
               Katalog
             </Link>
             <Link
@@ -37,6 +48,6 @@ export default function PublicLayout({
       </header>
       <PageTransition>{children}</PageTransition>
       <SiteFooter />
-    </>
+    </div>
   );
 }

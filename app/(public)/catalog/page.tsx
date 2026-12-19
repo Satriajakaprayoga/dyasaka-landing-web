@@ -6,7 +6,8 @@ import { ProductCard } from '@/components/landing/ProductCard';
 import type { Metadata } from 'next';
 import SortSelect from './SortSelect';
 import { SORT_OPTIONS } from './sort-options';
-import { BalloonIcon } from '@/components/BalloonIcon';
+import { GununganIcon } from '@/components/GununganIcon';
+import { MoneyInput } from '@/components/ui/money-input';
 
 // Cannot use the Full Route Cache: this page awaits searchParams
 // (filters, sort, pagination), which forces per-request rendering.
@@ -259,24 +260,22 @@ export default async function CatalogPage(props: {
             </summary>
             <div className="absolute left-0 z-10 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-3 shadow-lg">
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
+                <MoneyInput
                   name="min_price"
                   min={0}
                   placeholder="Min"
                   defaultValue={searchParams.min_price}
                   aria-label="Harga minimum"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+                  className="h-auto w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
                 />
                 <span className="text-gray-400">&ndash;</span>
-                <input
-                  type="number"
+                <MoneyInput
                   name="max_price"
                   min={0}
                   placeholder="Maks"
                   defaultValue={searchParams.max_price}
                   aria-label="Harga maksimum"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+                  className="h-auto w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
                 />
               </div>
               <button
@@ -348,7 +347,7 @@ export default async function CatalogPage(props: {
       {/* Results */}
       {pageItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 py-16 text-center">
-          <BalloonIcon className="h-12 w-12 text-pink-200" />
+          <GununganIcon className="h-12 w-12 text-pink-200" />
           <p className="mt-4 font-medium text-gray-900">Tidak ada produk yang cocok</p>
           <p className="mt-1 max-w-xs text-sm text-gray-500">
             Coba ubah kata kunci atau harga, atau lihat semua produk katalog.

@@ -19,17 +19,20 @@ type Props = { profile: CompanyProfile };
 export default function CompanyProfileForm({ profile }: Props) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const faviconInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
     company_name: profile.company_name,
     address: profile.address ?? "",
     phone: profile.phone ?? "",
+    whatsapp_number: profile.whatsapp_number ?? "",
     email: profile.email ?? "",
     instagram_url: profile.instagram_url ?? "",
     facebook_url: profile.facebook_url ?? "",
     tiktok_url: profile.tiktok_url ?? "",
   });
   const [logoUrl, setLogoUrl] = useState(profile.logo_url);
+  const [faviconUrl, setFaviconUrl] = useState(profile.favicon_url ?? null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -136,6 +139,99 @@ export default function CompanyProfileForm({ profile }: Props) {
     }
   }
 
+  async function handleFaviconChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      setError("Ikon tab harus berupa JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      setError(`Ukuran ikon tab maksimal ${MAX_FILE_MB}MB.`);
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    setSaved(false);
+
+    try {
+      const compressed = await compressImage(file, 512);
+      const ext =
+        compressed.type === "image/png"
+          ? "png"
+          : compressed.type === "image/webp"
+            ? "webp"
+            : "jpg";
+      const path = `favicon/${Date.now()}-favicon.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("company-assets")
+        .upload(path, compressed);
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from("company-assets")
+        .getPublicUrl(path);
+      const newUrl = data.publicUrl;
+
+      const res = await fetch("/api/admin/company-profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ favicon_url: newUrl }),
+      });
+      if (!res.ok) {
+        const body = await res.json();
+        throw new Error(body.error ?? "Gagal menyimpan ikon tab");
+      }
+
+      const oldUrl = faviconUrl;
+      setFaviconUrl(newUrl);
+      setSaved(true);
+      router.refresh();
+
+      if (oldUrl) await deleteOldLogo(oldUrl);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal mengunggah ikon tab",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRemoveFavicon() {
+    setSaving(true);
+    setError(null);
+    setSaved(false);
+
+    try {
+      const res = await fetch("/api/admin/company-profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ favicon_url: "" }),
+      });
+      if (!res.ok) {
+        const body = await res.json();
+        throw new Error(body.error ?? "Gagal menghapus ikon tab");
+      }
+
+      const oldUrl = faviconUrl;
+      setFaviconUrl(null);
+      router.refresh();
+
+      if (oldUrl) await deleteOldLogo(oldUrl);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal menghapus ikon tab",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -220,7 +316,51 @@ export default function CompanyProfileForm({ profile }: Props) {
 
       <p className="mb-4 text-xs text-muted-foreground">
         Logo ini dipakai di invoice, panel admin, dan layar loading. Tanpa logo,
-        panel memakai ikon balon bawaan.
+        panel memakai logo Dyasaka bawaan.
+      </p>
+
+      <div className="mb-4 flex items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={faviconUrl ?? "/brand/wayang-favicon.svg"}
+          alt="Ikon tab browser"
+          className="h-20 w-20 rounded-lg border border-border bg-muted object-contain p-1"
+        />
+        <div className="space-y-1.5">
+          <div>
+            <button
+              type="button"
+              onClick={() => faviconInputRef.current?.click()}
+              disabled={saving}
+              className={btnPrimary}
+            >
+              {faviconUrl ? "Ganti Ikon Tab" : "Unggah Ikon Tab"}
+            </button>
+            <Input
+              ref={faviconInputRef}
+              type="file"
+              accept={ACCEPTED_TYPES.join(",")}
+              onChange={handleFaviconChange}
+              className="hidden"
+            />
+          </div>
+          {faviconUrl && (
+            <button
+              type="button"
+              onClick={handleRemoveFavicon}
+              disabled={saving}
+              className="text-xs font-medium text-destructive transition hover:text-destructive disabled:opacity-50"
+            >
+              Pakai ikon bawaan
+            </button>
+          )}
+        </div>
+      </div>
+
+      <p className="mb-4 text-xs text-muted-foreground">
+        Ikon tab browser (favicon). Ukuran disarankan 512 × 512 piksel, bentuk
+        persegi. Minimal 64 × 64 piksel. Format PNG, JPG, atau WebP, maksimal 10
+        MB. Tanpa ikon khusus, dipakai ikon wayang bawaan.
       </p>
 
       <div className="mb-4">
@@ -246,6 +386,23 @@ export default function CompanyProfileForm({ profile }: Props) {
           value={form.address}
           onChange={(e) => update("address", e.target.value)}
         />
+      </div>
+
+      <div className="mb-4">
+        <Label htmlFor="whatsapp_number" className="mb-1.5">
+          Nomor WhatsApp
+        </Label>
+        <Input
+          id="whatsapp_number"
+          type="text"
+          placeholder="6285784622211"
+          value={form.whatsapp_number}
+          onChange={(e) => update("whatsapp_number", e.target.value)}
+        />
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          Dipakai untuk tombol WhatsApp di halaman publik. Tulis nomor lengkap,
+          misalnya 6285784622211 atau 0857-8462-2211.
+        </p>
       </div>
 
       <div className="mb-4 grid gap-4 sm:grid-cols-2">

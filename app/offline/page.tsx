@@ -1,13 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export const metadata = { title: "Offline" };
 
 export default function OfflinePage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-      <span className="text-5xl" aria-hidden="true">
-        🎈
-      </span>
+    <main className="theme-brown flex min-h-screen flex-col items-center justify-center bg-[#F6EEDF] px-4 text-center">
+      <Image
+        src="/brand/dyasaka-emblem-ink.svg"
+        alt=""
+        width={40}
+        height={56}
+        unoptimized
+        aria-hidden="true"
+      />
       <h1 className="mt-4 text-xl font-semibold text-gray-900">
         Anda sedang offline
       </h1>

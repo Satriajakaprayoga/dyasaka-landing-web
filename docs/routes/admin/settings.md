@@ -24,9 +24,12 @@ Parallel server fetch:
 
 ## Profile form (`CompanyProfileForm`)
 
-- Controlled inputs: company name (required), address, phone, email,
-  Instagram/Facebook/TikTok URLs — one **Simpan** PATCHes the
-  allow-listed fields (`''` clears nullables) → `router.refresh()`.
+- Controlled inputs: company name (required), address, phone, WhatsApp
+  number, email, Instagram/Facebook/TikTok URLs — one **Simpan** PATCHes
+  the allow-listed fields (`''` clears nullables) → `router.refresh()`.
+  The WhatsApp number feeds every public WhatsApp CTA (landing, footer,
+  product page, booking follow-up) and is cached under the
+  `company-profile` tag.
 - **Logo** — preview (or dashed placeholder), file input filtered to
   JPG/PNG/WebP ≤10MB, `compressImage(file, 800)` from
   `lib/compress-image.ts`, upload to the public `company-assets` bucket

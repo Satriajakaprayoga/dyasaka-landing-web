@@ -246,3 +246,74 @@ body {
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+/* Brand fonts for the public pages (Dyasaka brown theme). */
+@font-face {
+  font-family: Gambarino;
+  src: url(/fonts/gambarino-400.woff2) format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url(/fonts/hanken-grotesk-var-latin.woff2) format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Dyasaka brown theme: remaps the Tailwind color tokens inside public pages
+   only. Admin pages keep the default palette. */
+.theme-brown {
+  --color-white: #fffdf8;
+  --color-amber-50: #f7efdf;
+  --color-amber-200: #ecd9ae;
+  --color-amber-300: #dcb96e;
+  --color-amber-400: #c8902a;
+  --color-amber-600: #8a5a12;
+  --color-rose-50: #f8f0e3;
+  --color-rose-300: #d9b98a;
+  --color-rose-500: #a8762a;
+  --color-sky-50: #efe4d2;
+  --color-sky-300: #d3b98d;
+  --color-pink-50: #fbf4e6;
+  --color-pink-100: #f3e6cd;
+  --color-pink-200: #e3cfa8;
+  --color-pink-300: #c9a76a;
+  --color-pink-400: #b08432;
+  --color-pink-500: #9a6d1e;
+  --color-pink-600: #8a5a12;
+  --color-pink-700: #6e4610;
+  --color-pink-800: #57370d;
+  --color-pink-900: #3f280a;
+  --color-gray-50: #faf5eb;
+  --color-gray-100: #f2e9d9;
+  --color-gray-200: #e5d8c0;
+  --color-gray-300: #cdbba0;
+  --color-gray-400: #a8957c;
+  --color-gray-500: #6b5843;
+  --color-gray-600: #5c4a35;
+  --color-gray-700: #4a3823;
+  --color-gray-800: #3e2c18;
+  --color-gray-900: #352513;
+  font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  color: #352513;
+}
+
+.theme-brown :is(h1, h2, h3) {
+  font-family: Gambarino, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+
+/* Subtle Javanese batik kawung pattern for section backgrounds. */
+.batik-kawung {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23352513' stroke-opacity='.16' stroke-width='1.2'%3E%3Cellipse cx='14' cy='14' rx='7' ry='10'/%3E%3Cellipse cx='42' cy='14' rx='7' ry='10'/%3E%3Cellipse cx='14' cy='42' rx='7' ry='10'/%3E%3Cellipse cx='42' cy='42' rx='7' ry='10'/%3E%3Ccircle cx='28' cy='28' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+.theme-brown :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: #8a5a12;
+}

@@ -9,6 +9,13 @@ import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export type RecipeVariant = {
   color: string | null;
@@ -64,7 +71,6 @@ function RecipeForm({
   initialParentId,
   fixedParentId,
   initial,
-  title,
   submitLabel,
   busy,
   error,
@@ -77,7 +83,6 @@ function RecipeForm({
   /** When set (a sub-item composer), the parent is fixed and hidden. */
   fixedParentId?: string | null;
   initial?: RecipePayload | null;
-  title?: string;
   submitLabel: string;
   busy: boolean;
   error: string | null;
@@ -135,11 +140,8 @@ function RecipeForm({
           parent_id: effectiveParentId,
         });
       }}
-      className="space-y-3 rounded-lg border border-border bg-muted/40 p-3 sm:p-4"
+      className="space-y-4"
     >
-      {title && (
-        <p className="text-sm font-medium text-foreground">{title}</p>
-      )}
       <FieldGroup className="grid gap-3 sm:grid-cols-[1fr_120px]">
         <Field>
           <FieldLabel htmlFor="varian">Varian</FieldLabel>
@@ -318,14 +320,14 @@ export default function RecipePanel({
     setComposerParentId(null);
     setEditingRow(null);
     setFormError(null);
-    setCreatingTop((open) => !open);
+    setCreatingTop(true);
   }
 
   function openSubItemForm(parentId: string) {
     setCreatingTop(false);
     setEditingRow(null);
     setFormError(null);
-    setComposerParentId((current) => (current === parentId ? null : parentId));
+    setComposerParentId(parentId);
   }
 
   function openEditForm(row: RecipeRow) {
@@ -474,6 +476,16 @@ export default function RecipePanel({
     .map((row) => ({ id: row.id, label: rowLabel(row) }));
 
   const orderedRows = orderRecipeRows(productItems);
+  const composerParent = composerParentId
+    ? productItems.find((row) => row.id === composerParentId)
+    : null;
+  const formOpen =
+    creatingTop || composerParentId !== null || editingRow !== null;
+  const dialogTitle = editingRow
+    ? `Ubah ${editingRow.parent_id ? "sub-item" : "item"}`
+    : composerParentId
+      ? "Tambah Sub-item"
+      : "Tambah Item";
 
   function initialPayload(row: RecipeRow): RecipePayload {
     return {
@@ -496,29 +508,11 @@ export default function RecipePanel({
               : "Item yang termasuk dalam paket ini (tampil di halaman publik dan menjadi isi otomatis setiap booking)."}
           </p>
         </div>
-        {!creatingTop && (
-          <Button type="button" onClick={openTopForm}>
-            <PlusIcon className="h-4 w-4" />
-            Tambah Item
-          </Button>
-        )}
+        <Button type="button" onClick={openTopForm}>
+          <PlusIcon className="h-4 w-4" />
+          Tambah Item
+        </Button>
       </div>
-
-      {creatingTop && (
-        <Card className="p-4">
-          <RecipeForm
-            key="top"
-            catalog={catalog}
-            parentOptions={parentOptions}
-            initialParentId={null}
-            submitLabel="Tambah ke Paket"
-            busy={busy}
-            error={formError}
-            onSubmit={handleCreate}
-            onCancel={closeForms}
-          />
-        </Card>
-      )}
 
       {rowError && (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -544,9 +538,6 @@ export default function RecipePanel({
                 0;
               const isRentable = meta?.type === "rentable";
               const draft = qtyDrafts[row.id];
-              const isEditing = editingRow?.id === row.id;
-              const isComposingChild =
-                depth === 0 && composerParentId === row.id;
 
               return (
                 <Fragment key={row.id}>
@@ -657,54 +648,76 @@ export default function RecipePanel({
                       </button>
                     </div>
                   </div>
-
-                  {isComposingChild && (
-                    <div className="border-l-2 border-pink-200 bg-muted/10 p-3 pl-6 sm:p-4">
-                      <RecipeForm
-                        key={`new-child-${row.id}`}
-                        catalog={catalog}
-                        parentOptions={parentOptions}
-                        initialParentId={row.id}
-                        fixedParentId={row.id}
-                        title={`Sub-item baru di bawah ${name}`}
-                        submitLabel="Simpan Sub-item"
-                        busy={busy}
-                        error={formError}
-                        onSubmit={handleCreate}
-                        onCancel={closeForms}
-                      />
-                    </div>
-                  )}
-
-                  {isEditing && (
-                    <div
-                      className={
-                        depth > 0
-                          ? "border-l-2 border-pink-200 bg-muted/10 p-3 pl-6 sm:p-4"
-                          : "bg-muted/10 p-3 sm:p-4"
-                      }
-                    >
-                      <RecipeForm
-                        key={`edit-${row.id}`}
-                        catalog={catalog}
-                        parentOptions={parentOptions}
-                        initialParentId={row.parent_id}
-                        initial={initialPayload(row)}
-                        title={`Ubah ${depth > 0 ? "sub-item" : "item"}`}
-                        submitLabel="Simpan Perubahan"
-                        busy={busy}
-                        error={formError}
-                        onSubmit={(payload) => handleUpdate(row, payload)}
-                        onCancel={closeForms}
-                      />
-                    </div>
-                  )}
                 </Fragment>
               );
             })}
           </Card>
         )
       )}
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open) closeForms();
+        }}
+      >
+        <DialogContent className="max-w-lg sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{dialogTitle}</DialogTitle>
+            <DialogDescription>
+              {editingRow
+                ? "Ubah varian, jumlah, dan pengaturan baris ini."
+                : composerParent
+                  ? `Sub-item di bawah ${rowLabel(composerParent)}.`
+                  : "Tambahkan item atau bahan ke paket ini."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {creatingTop && (
+            <RecipeForm
+              key="top"
+              catalog={catalog}
+              parentOptions={parentOptions}
+              initialParentId={null}
+              submitLabel="Tambah ke Paket"
+              busy={busy}
+              error={formError}
+              onSubmit={handleCreate}
+              onCancel={closeForms}
+            />
+          )}
+
+          {composerParentId && (
+            <RecipeForm
+              key={`new-child-${composerParentId}`}
+              catalog={catalog}
+              parentOptions={parentOptions}
+              initialParentId={composerParentId}
+              fixedParentId={composerParentId}
+              submitLabel="Simpan Sub-item"
+              busy={busy}
+              error={formError}
+              onSubmit={handleCreate}
+              onCancel={closeForms}
+            />
+          )}
+
+          {editingRow && (
+            <RecipeForm
+              key={`edit-${editingRow.id}`}
+              catalog={catalog}
+              parentOptions={parentOptions}
+              initialParentId={editingRow.parent_id}
+              initial={initialPayload(editingRow)}
+              submitLabel="Simpan Perubahan"
+              busy={busy}
+              error={formError}
+              onSubmit={(payload) => handleUpdate(editingRow, payload)}
+              onCancel={closeForms}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmModal
         open={confirmRow !== null}

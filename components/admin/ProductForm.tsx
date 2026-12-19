@@ -23,18 +23,12 @@ import { Card } from "./ui";
 import { ImageIcon, PlusIcon } from "./icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import ProductCreateExtras, {
-  orderDraftRows,
-  type CopySourceProduct,
-  type RecipeDraftRow,
-  type TemplateDraftRow,
-} from "./ProductCreateExtras";
-import type { RecipeCatalogItem } from "./RecipePanel";
 
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -194,45 +188,9 @@ function ExistingImage({
   );
 }
 
-/** Package rows in display order, with nesting expressed as an index
- *  into the same array (the API inserts parents first). */
-function recipePayload(rows: RecipeDraftRow[]) {
-  const ordered = orderDraftRows(rows).filter(
-    ({ row }) => row.item_variant_id,
-  );
-  const indexByKey = new Map(ordered.map(({ row }, index) => [row.key, index]));
-
-  return ordered.map(({ row }) => ({
-    item_variant_id: row.item_variant_id,
-    quantity: Math.max(1, Math.floor(Number(row.quantity) || 1)),
-    is_included: row.is_included,
-    is_show_public: row.is_show_public,
-    parent_index: row.parentKey
-      ? (indexByKey.get(row.parentKey) ?? null)
-      : null,
-  }));
-}
-
-function templatePayload(rows: TemplateDraftRow[]) {
-  const ordered = orderDraftRows(rows).filter(({ row }) => row.label.trim());
-  const indexByKey = new Map(ordered.map(({ row }, index) => [row.key, index]));
-
-  return ordered.map(({ row }) => ({
-    phase: row.phase,
-    label: row.label.trim(),
-    parent_index: row.parentKey
-      ? (indexByKey.get(row.parentKey) ?? null)
-      : null,
-  }));
-}
-
 type Props = {
   categories: Category[];
   vendors: Vendor[];
-  /** Item catalog for the optional package editor on the create form. */
-  catalog?: RecipeCatalogItem[];
-  /** Saved products offered as copy sources on the create form. */
-  copySources?: CopySourceProduct[];
   /** Social profile URLs from Settings, offered as quick-open buttons. */
   profile?: CompanyProfile | null;
   product?: Product & {
@@ -244,19 +202,11 @@ type Props = {
 export default function ProductForm({
   categories,
   vendors,
-  catalog = [],
-  copySources = [],
   profile = null,
   product,
 }: Props) {
   const router = useRouter();
   const isEdit = Boolean(product);
-
-  // Draft children collected before the product exists. The API inserts
-  // them right after the product row; the edit page manages saved rows
-  // through its own panels.
-  const [draftRecipe, setDraftRecipe] = useState<RecipeDraftRow[]>([]);
-  const [draftTemplates, setDraftTemplates] = useState<TemplateDraftRow[]>([]);
 
   const [form, setForm] = useState({
     cost_source: (product?.cost_source ?? "recipe") as ProductCostSource,
@@ -495,12 +445,6 @@ export default function ProductForm({
       }
 
       const payload = {
-        ...(isEdit
-          ? {}
-          : {
-              items: recipePayload(draftRecipe),
-              checklist_templates: templatePayload(draftTemplates),
-            }),
         cost_source: form.cost_source,
         category_id: form.category_id,
         name: form.name,
@@ -770,13 +714,13 @@ export default function ProductForm({
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="harga-rp">Harga (Rp)</FieldLabel>
-            <Input
-              type="number"
+            <MoneyInput
               required
               min={0}
               value={form.price}
-              onChange={(e) => update("price", e.target.value)}
+              onValueChange={(value) => update("price", value)}
               id="harga-rp"
+              placeholder="mis. 1.500.000"
             />
           </Field>
           <Field>
@@ -837,12 +781,11 @@ export default function ProductForm({
               </div>
               <div>
                 <FieldLabel htmlFor="harga-vendor-rp">Harga Vendor (Rp)</FieldLabel>
-                <Input
-                  type="number"
+                <MoneyInput
                   required
                   min={0}
                   value={form.vendor_price}
-                  onChange={(e) => update("vendor_price", e.target.value)}
+                  onValueChange={(value) => update("vendor_price", value)}
                   placeholder="Harga beli dari vendor"
                   id="harga-vendor-rp"
                 />
@@ -1063,23 +1006,6 @@ export default function ProductForm({
              </>
            )}
          </Field>
-
-         {!isEdit && (
-          <>
-            <ProductCreateExtras
-              catalog={catalog}
-              copySources={copySources}
-              recipe={draftRecipe}
-              templates={draftTemplates}
-              onRecipeChange={setDraftRecipe}
-              onTemplatesChange={setDraftTemplates}
-            />
-            <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
-              Isi paket dan template checklist di atas opsional — keduanya
-              disimpan setelah produk berhasil dibuat.
-            </p>
-          </>
-        )}
 
         {error && (
           <p className="whitespace-pre-line rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

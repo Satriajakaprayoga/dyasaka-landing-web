@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect } from "react";
 
 export default function ErrorPage({
@@ -14,10 +15,16 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 text-center">
-      <span className="text-5xl" aria-hidden="true">
-        🎈
-      </span>
+    <main className="theme-brown flex min-h-screen flex-col items-center justify-center bg-[#F6EEDF] px-4 text-center">
+      <div className="mx-auto flex max-w-xl flex-col items-center">
+      <Image
+        src="/brand/dyasaka-emblem-ink.svg"
+        alt=""
+        width={40}
+        height={56}
+        unoptimized
+        aria-hidden="true"
+      />
       <h1 className="mt-4 text-2xl font-bold text-gray-900">
         Ada yang tidak berjalan lancar
       </h1>
@@ -32,6 +39,7 @@ export default function ErrorPage({
       >
         Coba lagi
       </button>
+      </div>
     </main>
   );
 }

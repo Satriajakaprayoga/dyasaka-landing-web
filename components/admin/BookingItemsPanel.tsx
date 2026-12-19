@@ -18,6 +18,7 @@ import BookingItemPicker, {
 import { PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 
 type Impact = { blocked: boolean; lines: { text: string; danger: boolean }[] };
@@ -166,11 +167,10 @@ function AddBookingItemForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="harga-satuan-rp">Harga Satuan (Rp)</FieldLabel>
-          <Input
-            type="number"
+          <MoneyInput
             min={0}
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            onValueChange={setPrice}
             id="harga-satuan-rp"
           />
           {includedVariantIds.has(variantId) && (
@@ -534,12 +534,11 @@ export default function BookingItemsPanel({
                     </label>
                     <label className="flex items-center gap-2">
                       Harga
-                      <input
-                        type="number"
+                      <MoneyInput
                         min={0}
                         value={priceDraft ?? String(row.unit_price)}
-                        onChange={(e) =>
-                          setDraft(row.id, "unit_price", e.target.value)
+                        onValueChange={(value) =>
+                          setDraft(row.id, "unit_price", value)
                         }
                         onBlur={() => handleBlurCommit(row, "unit_price")}
                         className="h-8 w-28 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"

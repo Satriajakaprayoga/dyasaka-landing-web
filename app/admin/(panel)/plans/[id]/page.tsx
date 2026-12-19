@@ -30,6 +30,7 @@ import {
 import { PlusIcon, TrashIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 
 type LineRow = PurchasePlanLine & {
@@ -480,12 +481,10 @@ export default function PlanDetailPage() {
                   <Label htmlFor="edit-budget" className="mb-1.5">
                     Anggaran
                   </Label>
-                  <Input
+                  <MoneyInput
                     id="edit-budget"
                     name="budget_estimate"
-                    type="number"
-                    min="0"
-                    step="1000"
+                    min={0}
                     defaultValue={plan.budget_estimate ?? ""}
                   />
                 </div>
@@ -669,12 +668,10 @@ export default function PlanDetailPage() {
               <Label htmlFor="line-cost" className="mb-1.5">
                 Est. biaya / unit
               </Label>
-              <Input
+              <MoneyInput
                 id="line-cost"
                 name="estimated_unit_cost"
-                type="number"
-                min="0"
-                step="1000"
+                min={0}
                 placeholder="Rp"
               />
             </div>
@@ -794,11 +791,9 @@ export default function PlanDetailPage() {
                           defaultValue={l.quantity}
                           required
                         />
-                        <Input
+                        <MoneyInput
                           name="estimated_unit_cost"
-                          type="number"
-                          min="0"
-                          step="1000"
+                          min={0}
                           defaultValue={l.estimated_unit_cost ?? ""}
                         />
                       </div>

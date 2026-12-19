@@ -284,8 +284,10 @@ export type CompanyProfile = {
   id: string;
   company_name: string;
   logo_url: string | null;
+  favicon_url: string | null;
   address: string | null;
   phone: string | null;
+  whatsapp_number: string | null;
   email: string | null;
   instagram_url: string | null;
   facebook_url: string | null;

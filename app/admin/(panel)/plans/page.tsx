@@ -20,6 +20,7 @@ import {
 import { ChevronRightIcon, ClipboardIcon, PlusIcon, TrashIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 
 type ListRow = PurchasePlan & { booking: { customer_name: string } | null };
@@ -210,12 +211,10 @@ export default function PlansPage() {
               <Label htmlFor="plan-budget" className="mb-1.5">
                 Estimasi anggaran
               </Label>
-              <Input
+              <MoneyInput
                 id="plan-budget"
                 name="budget_estimate"
-                type="number"
-                min="0"
-                step="1000"
+                min={0}
                 placeholder="Rp"
               />
             </div>

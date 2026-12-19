@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
-import { revalidateInvoices } from '@/lib/revalidate-public';
+import {
+  revalidateInvoices,
+  revalidatePublicCatalog,
+} from '@/lib/revalidate-public';
 
 /**
  * Admin-only. Edits the single company profile row (§8). There is no
@@ -25,8 +29,10 @@ export async function PATCH(req: NextRequest) {
   const allowed = [
     'company_name',
     'logo_url',
+    'favicon_url',
     'address',
     'phone',
+    'whatsapp_number',
     'email',
     'instagram_url',
     'facebook_url',
@@ -80,5 +86,10 @@ export async function PATCH(req: NextRequest) {
   // Address / phone / email / logo render LIVE on public invoice pages
   // (only company_name is snapshotted at issue time).
   await revalidateInvoices();
+  // WhatsApp number is shown on the landing page, footer, and product pages.
+  await revalidatePublicCatalog();
+  // Favicon is read by the root layout metadata and the manifest.
+  revalidateTag('company-profile', 'max');
+  revalidatePath('/', 'layout');
   return NextResponse.json({ profile: data });
 }

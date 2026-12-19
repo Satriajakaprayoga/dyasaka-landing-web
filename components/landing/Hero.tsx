@@ -1,8 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BalloonIcon } from "@/components/BalloonIcon";
+import { GununganIcon } from "@/components/GununganIcon";
 
 // Fixed literal decor values — no Math.random() so SSR and client markup match.
-const BALLOONS = [
+const WAYANG = [
   { position: "left-[4%] top-24", size: "h-24 w-24", tone: "text-pink-300", delay: "0s", duration: "7s" },
   { position: "right-[6%] top-16", size: "h-40 w-40", tone: "text-pink-300/60", delay: "1.2s", duration: "8s" },
   { position: "left-[20%] bottom-10", size: "h-12 w-12", tone: "text-rose-300", delay: "2.4s", duration: "6.5s" },
@@ -19,14 +20,14 @@ const CONFETTI = [
 export function Hero() {
   return (
     <section className="relative overflow-hidden rounded-b-[3rem] bg-linear-to-b from-pink-100 via-pink-50 to-white">
-      {BALLOONS.map((b, i) => (
+      {WAYANG.map((b, i) => (
         <div
           key={i}
           aria-hidden="true"
           className={`animate-balloon-drift absolute ${b.position}`}
           style={{ animationDelay: b.delay, animationDuration: b.duration }}
         >
-          <BalloonIcon className={`${b.size} ${b.tone}`} />
+          <GununganIcon className={`${b.size} ${b.tone}`} />
         </div>
       ))}
       {CONFETTI.map((c, i) => (
@@ -39,8 +40,16 @@ export function Hero() {
       ))}
 
       <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-pink-600 shadow-xs">
-          🎈 Dekorasi Balon Premium
+        <span className="inline-flex items-center gap-2 rounded-full border border-pink-200 bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-pink-600 shadow-xs">
+          <Image
+            src="/brand/dyasaka-emblem-ink.svg"
+            alt=""
+            width={11}
+            height={16}
+            unoptimized
+            aria-hidden="true"
+          />
+          Dekorasi Balon Premium
         </span>
         <h1 className="mx-auto mt-5 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl">
           Wujudkan <span className="text-pink-600">Momen Spesial</span> dengan

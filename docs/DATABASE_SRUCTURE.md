@@ -589,8 +589,10 @@ to customers, so anonymous read is allowed. Only the admin can write.
 - `id` (PK) — only one row should ever exist
 - `company_name`
 - `logo_url` — points into Supabase Storage, same approach as product images
+- `favicon_url` — custom browser tab icon; null uses the default wayang icon
 - `address`
 - `phone`
+- `whatsapp_number` — public WhatsApp CTA number (normalized to `62…` on read)
 - `email`
 - `instagram_url`, `facebook_url`, `tiktok_url` — nullable plain text, one
   field per platform

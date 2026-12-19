@@ -6,11 +6,18 @@ import type { ChecklistPhase, ProductChecklistTemplate } from "@/lib/types";
 import { phaseOrder, phaseTitles } from "@/lib/checklist-phases";
 import { Card } from "./ui";
 import ConfirmModal from "./ConfirmModal";
-import { PlusIcon, TrashIcon, XIcon } from "./icons";
+import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -48,6 +55,11 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
   const [phase, setPhase] = useState<ChecklistPhase>("stock_check");
   const [parentId, setParentId] = useState("");
   const [label, setLabel] = useState("");
+  const [editingRow, setEditingRow] =
+    useState<ProductChecklistTemplate | null>(null);
+  const [editPhase, setEditPhase] = useState<ChecklistPhase>("stock_check");
+  const [editLabel, setEditLabel] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmRow, setConfirmRow] = useState<ProductChecklistTemplate | null>(
@@ -75,6 +87,62 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
   const parentOptions = templates
     .filter((t) => t.phase === phase && !t.parent_id)
     .sort((a, b) => a.sort_order - b.sort_order);
+
+  function openCreate() {
+    setPhase("stock_check");
+    setParentId("");
+    setLabel("");
+    setError(null);
+    setBulkCreating(false);
+    setEditingRow(null);
+    setCreating(true);
+  }
+
+  function openBulk() {
+    setError(null);
+    setBulkError(null);
+    setBulkNote(null);
+    setCreating(false);
+    setEditingRow(null);
+    setBulkCreating(true);
+  }
+
+  function openEdit(row: ProductChecklistTemplate) {
+    setCreating(false);
+    setBulkCreating(false);
+    setEditingRow(row);
+    setEditPhase(row.phase);
+    setEditLabel(row.label);
+    setEditError(null);
+  }
+
+  async function handleEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingRow || !editLabel.trim()) return;
+
+    setBusy(true);
+    setEditError(null);
+
+    const res = await fetch("/api/admin/product-checklist-templates", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editingRow.id,
+        label: editLabel,
+        ...(editingRow.parent_id ? {} : { phase: editPhase }),
+      }),
+    });
+    setBusy(false);
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setEditError(body.error ?? "Gagal menyimpan template");
+      return;
+    }
+
+    setEditingRow(null);
+    router.refresh();
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -218,32 +286,15 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
             sudah berjalan tidak berubah.
           </p>
         </div>
-        {!creating && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setBulkCreating((open) => !open);
-                setBulkError(null);
-                setBulkNote(null);
-              }}
-            >
-              Input Massal
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                setParentId("");
-                setBulkCreating(false);
-                setCreating(true);
-              }}
-            >
-              <PlusIcon className="h-4 w-4" />
-              Tambah Baris
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={openBulk}>
+            Input Massal
+          </Button>
+          <Button type="button" onClick={openCreate}>
+            <PlusIcon className="h-4 w-4" />
+            Tambah Baris
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -252,8 +303,87 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
         </p>
       )}
 
-      {creating && (
-        <Card className="p-4">
+      {grouped.length === 0 ? (
+        <Card>
+          <div className="py-10 text-center text-sm text-muted-foreground">
+            Belum ada template. Tambahkan item produksi seperti tulisan, nama,
+            atau foto.
+          </div>
+        </Card>
+      ) : (
+        grouped.map((group) => (
+          <Card key={group.phase} className="overflow-hidden">
+            <div className="border-b border-border bg-muted/40 px-4 py-2">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {phaseTitles[group.phase]}
+              </p>
+            </div>
+            <ul className="divide-y divide-border">
+              {group.rows.map(({ row, depth }) => (
+                <li
+                  key={row.id}
+                  className={
+                    depth > 0
+                      ? "flex items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 px-4 py-2.5 pl-6"
+                      : "flex items-center justify-between gap-3 px-4 py-2.5"
+                  }
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {depth > 0 && (
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Sub-item
+                      </span>
+                    )}
+                    <span className="min-w-0 truncate text-sm text-foreground">
+                      {row.label}
+                    </span>
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => openEdit(row)}
+                      disabled={busy}
+                      title="Ubah template"
+                      aria-label={`Ubah ${row.label}`}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <PencilIcon className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setConfirmRow(row)}
+                      disabled={busy}
+                      title="Hapus template"
+                      aria-label="Hapus template"
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <TrashIcon className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))
+      )}
+
+      <Dialog
+        open={creating}
+        onOpenChange={(open) => {
+          if (!open) setCreating(false);
+        }}
+      >
+        <DialogContent className="max-w-lg sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Tambah Baris Checklist</DialogTitle>
+            <DialogDescription>
+              Tambahkan baris yang otomatis masuk checklist booking baru.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={handleAdd} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
               <Field>
@@ -314,47 +444,42 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
               Item produksi sebaiknya di fase <strong>Persiapan</strong> supaya
               status Disiapkan → Sudah dicetak → Selesai bisa dipakai.
             </p>
+            {error && (
+              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                aria-label="Tutup form"
                 onClick={() => setCreating(false)}
               >
-                <XIcon className="h-4 w-4" />
+                Batal
               </Button>
               <Button type="submit" disabled={busy || !label.trim()}>
                 {busy ? "Menyimpan…" : "Tambah"}
               </Button>
             </div>
           </form>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {bulkCreating && (
-        <Card className="p-4">
+      <Dialog
+        open={bulkCreating}
+        onOpenChange={(open) => {
+          if (!open) setBulkCreating(false);
+        }}
+      >
+        <DialogContent className="max-w-lg sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Input Massal Checklist</DialogTitle>
+            <DialogDescription>
+              Tempel banyak baris sekaligus — satu baris menjadi satu item
+              checklist. Baris yang sudah ada di fase ini dilewati.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={handleBulkAdd} className="space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Input massal checklist
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Tempel banyak baris sekaligus — satu baris menjadi satu item
-                  checklist. Baris yang sudah ada di fase ini dilewati.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup input massal"
-                onClick={() => setBulkCreating(false)}
-              >
-                <XIcon className="h-4 w-4" />
-              </Button>
-            </div>
             <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
               <Field>
                 <FieldLabel htmlFor="bulk-phase">Fase</FieldLabel>
@@ -394,71 +519,95 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
             {bulkNote && (
               <p className="text-xs font-medium text-pink-600">{bulkNote}</p>
             )}
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
               <Button
-                type="submit"
-                disabled={bulkBusy || !bulkText.trim()}
+                type="button"
+                variant="ghost"
+                onClick={() => setBulkCreating(false)}
               >
+                Tutup
+              </Button>
+              <Button type="submit" disabled={bulkBusy || !bulkText.trim()}>
                 {bulkBusy ? "Menyimpan…" : "Tambah Semua"}
               </Button>
             </div>
           </form>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {grouped.length === 0 && !creating ? (
-        <Card>
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            Belum ada template. Tambahkan item produksi seperti tulisan, nama,
-            atau foto.
-          </div>
-        </Card>
-      ) : (
-        grouped.map((group) => (
-          <Card key={group.phase} className="overflow-hidden">
-            <div className="border-b border-border bg-muted/40 px-4 py-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {phaseTitles[group.phase]}
-              </p>
-            </div>
-            <ul className="divide-y divide-border">
-              {group.rows.map(({ row, depth }) => (
-                <li
-                  key={row.id}
-                  className={
-                    depth > 0
-                      ? "flex items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 px-4 py-2.5 pl-6"
-                      : "flex items-center justify-between gap-3 px-4 py-2.5"
-                  }
+      <Dialog
+        open={editingRow !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingRow(null);
+            setEditError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Ubah Template Checklist</DialogTitle>
+            <DialogDescription>
+              Perubahan hanya berlaku untuk booking baru.
+            </DialogDescription>
+          </DialogHeader>
+          {editingRow && (
+            <form onSubmit={handleEdit} className="space-y-3">
+              <Field>
+                <FieldLabel htmlFor="edit-template-phase">Fase</FieldLabel>
+                <select
+                  id="edit-template-phase"
+                  value={editPhase}
+                  disabled={Boolean(editingRow.parent_id)}
+                  onChange={(e) => setEditPhase(e.target.value as ChecklistPhase)}
+                  className={selectClass}
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    {depth > 0 && (
-                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                        Sub-item
-                      </span>
-                    )}
-                    <span className="min-w-0 truncate text-sm text-foreground">
-                      {row.label}
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setConfirmRow(row)}
-                    disabled={busy}
-                    title="Hapus template"
-                    aria-label="Hapus template"
-                    className="shrink-0 text-muted-foreground hover:text-destructive"
-                  >
-                    <TrashIcon className="h-3.5 w-3.5" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ))
-      )}
+                  {phaseOrder.map((key) => (
+                    <option key={key} value={key}>
+                      {phaseTitles[key]}
+                    </option>
+                  ))}
+                </select>
+                {editingRow.parent_id && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Fase sub-item mengikuti induknya.
+                  </p>
+                )}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="edit-template-label">
+                  Baris checklist
+                </FieldLabel>
+                <Input
+                  id="edit-template-label"
+                  type="text"
+                  required
+                  maxLength={200}
+                  value={editLabel}
+                  onChange={(e) => setEditLabel(e.target.value)}
+                />
+              </Field>
+              {editError && (
+                <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {editError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setEditingRow(null)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={busy || !editLabel.trim()}>
+                  {busy ? "Menyimpan…" : "Simpan Perubahan"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmModal
         open={confirmRow !== null}

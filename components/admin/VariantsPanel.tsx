@@ -22,6 +22,7 @@ import { PackageIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import ItemImageField from "./ItemImageField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -192,12 +193,11 @@ function VariantForm({
           <FieldLabel htmlFor="harga-saat-ini-rp">
             Harga Saat Ini (Rp / {baseUnit})
           </FieldLabel>
-          <Input
-            type="number"
+          <MoneyInput
             required
             min={0}
             value={form.current_price}
-            onChange={(e) => update("current_price", e.target.value)}
+            onValueChange={(value) => update("current_price", value)}
             id="harga-saat-ini-rp"
           />
           {isEdit && (
@@ -210,11 +210,10 @@ function VariantForm({
           <FieldLabel htmlFor="harga-pokok-rp">
             Harga Pokok (Rp / {baseUnit}, opsional)
           </FieldLabel>
-          <Input
-            type="number"
+          <MoneyInput
             min={0}
             value={form.cost_price}
-            onChange={(e) => update("cost_price", e.target.value)}
+            onValueChange={(value) => update("cost_price", value)}
             id="harga-pokok-rp"
           />
           <p className="text-xs text-muted-foreground">

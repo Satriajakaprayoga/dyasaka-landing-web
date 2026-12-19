@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Transaction, TransactionCategory } from "@/lib/types";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import {
   useInfiniteList,
@@ -390,14 +391,13 @@ export default function LedgerView() {
               <Label htmlFor="tx-amount" className="mb-1.5">
                 Nominal
               </Label>
-              <Input
+              <MoneyInput
                 id="tx-amount"
                 name="amount"
-                type="number"
-                min="1"
-                step="any"
+                min={1}
+                allowDecimal
                 required
-                placeholder="50000"
+                placeholder="50.000"
               />
             </div>
           </div>

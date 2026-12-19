@@ -19,6 +19,7 @@ import { PlusIcon, TrashIcon, UserIcon, WalletIcon } from "@/components/admin/ic
 import ConfirmModal from "@/components/admin/ConfirmModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -212,14 +213,12 @@ export default function BookingStaffPanel({
             type="text"
             placeholder="Tugas di acara ini"
           />
-          <Input
+          <MoneyInput
             name="planned_pay"
-            type="number"
-            min="0"
-            step="1000"
+            min={0}
             placeholder="Bayar"
             value={payValue}
-            onChange={(e) => setPayValue(e.target.value)}
+            onValueChange={setPayValue}
           />
           <Button type="submit" size="icon" disabled={busy}>
             <PlusIcon className="h-4 w-4" />
@@ -366,15 +365,13 @@ export default function BookingStaffPanel({
                         >
                           Jumlah
                         </label>
-                        <Input
+                        <MoneyInput
                           name="amount"
-                          type="number"
-                          min="1"
+                          min={1}
                           max={remaining}
-                          step="1"
                           required
                           value={payAmount}
-                          onChange={(e) => setPayAmount(e.target.value)}
+                          onValueChange={setPayAmount}
                           aria-invalid={
                             payAmount !== "" &&
                             (Number(payAmount) <= 0 ||

@@ -22,7 +22,9 @@ Body: `{ product_id, phase, label }`.
 ## PATCH — edit
 
 Body: `{ id, phase?, label? }` — 400 without `id` or when nothing to
-update; same phase/label validation as POST.
+update; same phase/label validation as POST. A sub-item cannot change
+phase because its phase follows the parent (400). When a top-level row
+moves to another phase, its sub-items move with it.
 → `{ template }`.
 
 ## DELETE — remove

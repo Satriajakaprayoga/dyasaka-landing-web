@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { buildWhatsAppInquiryLink } from '@/lib/booking-helpers';
+import { getWhatsAppNumber } from '@/lib/company-profile';
 import { resolveSocialEmbed } from '@/lib/social-embed';
 import SocialEmbedFrame from '@/components/SocialEmbedFrame';
 import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
@@ -26,7 +27,6 @@ export async function generateStaticParams() {
   return (data ?? []).map((p) => ({ id: p.id }));
 }
 
-const BUSINESS_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_BUSINESS_WA_NUMBER ?? '';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 
 type ProductWithCategory = Product & { categories: { name: string } | null };
@@ -157,10 +157,13 @@ export default async function ProductPage(props: {
   const recipeItems = toRecipeItems(recipe);
   const categoryName = product.categories?.name ?? null;
 
-  const waLink = buildWhatsAppInquiryLink({
-    phoneNumber: BUSINESS_WHATSAPP_NUMBER,
-    productName: product.name,
-  });
+  const whatsappNumber = await getWhatsAppNumber();
+  const waLink = whatsappNumber
+    ? buildWhatsAppInquiryLink({
+        phoneNumber: whatsappNumber,
+        productName: product.name,
+      })
+    : null;
 
   // Fetch social media links from product_social_links
   const { data: socialLinks, error: socialError } = await supabase
@@ -231,14 +234,16 @@ export default async function ProductPage(props: {
             <p className="mt-1 text-sm text-gray-500">
               Konsultasi tema, tanggal, dan harga langsung dengan admin kami.
             </p>
-            <a
-              href={waLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition:hover:bg-green-700 active:scale-[0.98]"
-            >
-              <WhatsAppIcon className="h-5 w-5" /> Tanya via WhatsApp
-            </a>
+            {waLink && (
+              <a
+                href={waLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition:hover:bg-green-700 active:scale-[0.98]"
+              >
+                <WhatsAppIcon className="h-5 w-5" /> Tanya via WhatsApp
+              </a>
+            )}
 
             <div
               className="my-3 flex items-center gap-3 text-xs text-gray-500"
@@ -248,7 +253,11 @@ export default async function ProductPage(props: {
               <span className="h-px flex-1 bg-gray-200" />
             </div>
 
-            <BookingModal productId={product.id} productName={product.name} />
+            <BookingModal
+              productId={product.id}
+              productName={product.name}
+              whatsappNumber={whatsappNumber}
+            />
           </div>
 
           {recipeItems.length > 0 && (

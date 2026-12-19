@@ -9,6 +9,7 @@ import { PlusIcon } from './icons';
 import ProductPicker, { type PickerProduct } from './ProductPicker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import {
@@ -172,12 +173,11 @@ export default function BookingForm({
             <FieldLabel htmlFor="biaya-transport-rp-opsional">
               Biaya Transport Ditagih (Rp)
             </FieldLabel>
-            <Input
-              type="number"
+            <MoneyInput
               min={0}
-              placeholder="mis. 150000"
+              placeholder="mis. 150.000"
               value={form.transport_fee}
-              onChange={(e) => update('transport_fee', e.target.value)}
+              onValueChange={(value) => update('transport_fee', value)}
               id="biaya-transport-rp-opsional"
             />
             <p className="text-xs text-muted-foreground">
@@ -186,12 +186,11 @@ export default function BookingForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="biaya-bensin-rp">Bensin (Rp)</FieldLabel>
-            <Input
-              type="number"
+            <MoneyInput
               min={0}
-              placeholder="mis. 80000"
+              placeholder="mis. 80.000"
               value={form.transport_fuel_cost}
-              onChange={(e) => update('transport_fuel_cost', e.target.value)}
+              onValueChange={(value) => update('transport_fuel_cost', value)}
               id="biaya-bensin-rp"
             />
             <p className="text-xs text-muted-foreground">
@@ -200,12 +199,11 @@ export default function BookingForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="biaya-toll-rp">Toll / Parkir (Rp)</FieldLabel>
-            <Input
-              type="number"
+            <MoneyInput
               min={0}
-              placeholder="mis. 40000"
+              placeholder="mis. 40.000"
               value={form.transport_toll_cost}
-              onChange={(e) => update('transport_toll_cost', e.target.value)}
+              onValueChange={(value) => update('transport_toll_cost', value)}
               id="biaya-toll-rp"
             />
             <p className="text-xs text-muted-foreground">

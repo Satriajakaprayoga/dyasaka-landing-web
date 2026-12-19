@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -90,9 +91,15 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-sm">
         <Card className="rounded-2xl p-8 shadow-xs">
           <div className="mb-8 text-center">
-            <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-2xl text-primary-foreground">
-              🎈
-            </span>
+            <Image
+              src="/brand/dyasaka-logo-ink.svg"
+              alt="Dyasaka Decoration"
+              width={150}
+              height={66}
+              unoptimized
+              priority
+              className="mx-auto mb-3"
+            />
             <h1 className="text-lg font-semibold text-foreground">
               Dyasaka Decoration
             </h1>

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BalloonIcon } from "@/components/BalloonIcon";
+import { GununganIcon } from "@/components/GununganIcon";
 import type { Category, ProductImage } from "@/lib/types";
 
 export type LandingProduct = {
@@ -38,7 +38,7 @@ export function ProductCard({
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-pink-300">
-            <BalloonIcon className="h-10 w-10" />
+            <GununganIcon className="h-10 w-10" />
             <span className="text-xs">Tanpa foto</span>
           </div>
         )}

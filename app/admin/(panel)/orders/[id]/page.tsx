@@ -30,6 +30,7 @@ import {
 import { CheckIcon, PencilIcon, XIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 
 type OrderRow = PurchaseOrder & {
@@ -829,14 +830,13 @@ export default function OrderDetailPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="nominal" className="mb-1.5">Nominal</Label>
-                  <Input
-                    type="number"
+                  <MoneyInput
                     min={1}
                     max={remaining}
                     required
                     value={payAmount}
-                    onChange={(e) => setPayAmount(e.target.value)}
-                    placeholder={String(remaining)}
+                    onValueChange={setPayAmount}
+                    placeholder={remaining.toLocaleString("id-ID")}
                    id="nominal" />
                 </div>
                 <div>
