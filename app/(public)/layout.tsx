@@ -37,6 +37,9 @@ export default function PublicLayout({
             >
               Katalog
             </Link>
+            <Link href="/gallery" className="hover:text-pink-600 transition">
+              Galeri
+            </Link>
             <Link
               href="/availability"
               className="hover:text-pink-600 transition"

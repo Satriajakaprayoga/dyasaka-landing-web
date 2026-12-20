@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
 import type { Category, ProductImage } from '@/lib/types';
+import { getHomepageCategories } from '@/lib/featured-categories';
 import { Hero } from '@/components/landing/Hero';
 import { PackagesSection } from '@/components/landing/PackagesSection';
 import { CategoryShowcase } from '@/components/landing/CategoryShowcase';
@@ -53,7 +54,7 @@ export default async function HomePage() {
   ]);
 
   const products = (featured.data ?? []) as unknown as LandingProduct[];
-  const categories = (categoryRows.data ?? []) as Category[];
+  const categories = getHomepageCategories((categoryRows.data ?? []) as Category[]);
 
   const galleryImages: GalleryImage[] = products
     .flatMap((p) =>

@@ -32,7 +32,6 @@ export async function PATCH(req: NextRequest) {
     'favicon_url',
     'address',
     'phone',
-    'whatsapp_number',
     'email',
     'instagram_url',
     'facebook_url',
@@ -86,7 +85,7 @@ export async function PATCH(req: NextRequest) {
   // Address / phone / email / logo render LIVE on public invoice pages
   // (only company_name is snapshotted at issue time).
   await revalidateInvoices();
-  // WhatsApp number is shown on the landing page, footer, and product pages.
+  // Company phone powers the public WhatsApp CTAs.
   await revalidatePublicCatalog();
   // Favicon is read by the root layout metadata and the manifest.
   revalidateTag('company-profile', 'max');

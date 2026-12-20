@@ -7,8 +7,13 @@ create table categories (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   slug text not null unique,
+  featured_order integer check (featured_order between 1 and 6 or featured_order is null),
   created_at timestamptz not null default now()
 );
+
+create unique index categories_featured_order_unique
+  on categories (featured_order)
+  where featured_order is not null;
 
 -- ---------- Products ----------
 create table products (

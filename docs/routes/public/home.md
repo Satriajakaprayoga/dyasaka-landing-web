@@ -16,9 +16,9 @@ Festive landing page for Dyasaka Decoration. Hero with floating-balloon decor, f
 Single parallel `Promise.all` (anon-readable via existing RLS, `is_active = true` only):
 
 - `products` (`limit 6`, newest first) with `product_images(image_url, sort_order)` and `categories(name)` → featured packages + gallery.
-- `categories(*)` → category showcase.
+- `categories(*)` → category showcase. The home page shows the selected categories by `featured_order` (maximum 6). When no category is selected, it shows the first 6 category names alphabetically.
 
-Gallery images are flattened client-side (no extra query): every product's images sorted by `sort_order`, mapped to `{ url, productId, productName }`, sliced to 9.
+Gallery images come from the 6 newest active products: their images are sorted by `sort_order`, mapped to `{ url, productId, productName }`, and sliced to 9. The section links to `/gallery` for the full paginated gallery.
 
 No featured/testimonial/settings tables exist — testimonials, FAQ, and how-to-order copy are hardcoded Indonesian text in the components (owner-editable later).
 
@@ -33,13 +33,13 @@ Composed in `app/(public)/page.tsx` (`components/landing/`):
 5. **HowToOrder** — 4 static steps (Pilih paket → Konsultasi WhatsApp → Booking & DP → Kami pasang di lokasi) with dashed desktop connectors.
 6. **Testimonials** — 3 hardcoded Indonesian quotes.
 7. **FaqSection** — 5 hardcoded Q/A in native `<details>/<summary>` accordions (same chevron pattern as the catalog price dropdown).
-8. **CtaBand** — pink gradient band; `Chat via WhatsApp` uses `buildGeneralWhatsAppLink` (`lib/booking-helpers.ts`, plain wa.me link — the product-specific `buildWhatsAppInquiryLink` is wrong here); hidden when `NEXT_PUBLIC_BUSINESS_WA_NUMBER` is unset.
+8. **CtaBand** — pink gradient band; `Chat via WhatsApp` uses `buildGeneralWhatsAppLink` (`lib/booking-helpers.ts`, plain wa.me link — the product-specific `buildWhatsAppInquiryLink` is wrong here); hidden when the company phone is unset.
 
 Sections 2–4 are skipped when their data is empty (e.g. fresh DB); the static sections always render.
 
 ## Shared footer
 
-`app/(public)/layout.tsx` renders `SiteFooter` (logo/tagline, Jelajahi links, Kontak WhatsApp) after the page content on every public route: `/`, `/catalog`, `/product/[id]`, `/availability`.
+`app/(public)/layout.tsx` renders `SiteFooter` after the page content on every public route: `/`, `/catalog`, `/gallery`, `/product/[id]`, `/availability`. The footer reads address, phone, email, and Instagram/Facebook/TikTok URLs from the public `company_profile` row; empty fields are omitted. The single company phone number is shown once as the WhatsApp footer link and also powers a fixed WhatsApp inquiry button at the lower-right.
 
 ## Typography
 
@@ -53,6 +53,7 @@ None requiring client JS — all sections are server components. FAQ accordion i
 
 - **Lihat Katalog** (hero + packages) → `/catalog`
 - **Cek Ketersediaan** (hero + CTA band) → `/availability`
-- **Chat via WhatsApp** (CtaBand + footer) → `wa.me` deep link (omitted if env unset)
+- **Chat via WhatsApp** (CtaBand + footer) → `wa.me` deep link (omitted if company phone is unset)
 - Category tiles → `/catalog?category=<id>`; package/gallery tiles → `/product/<id>`
-- Public header (from `app/(public)/layout.tsx`) links to `/`, `/catalog`, `/availability`.
+- Public header (from `app/(public)/layout.tsx`) links to `/`, `/catalog`, `/gallery`, `/availability`.
+- **Lihat semua foto** from the home gallery → `/gallery`.

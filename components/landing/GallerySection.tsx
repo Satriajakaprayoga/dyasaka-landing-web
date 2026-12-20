@@ -36,6 +36,14 @@ export function GallerySection({ images }: { images: GalleryImage[] }) {
           </Link>
         ))}
       </div>
+      <div className="mt-7 text-center">
+        <Link
+          href="/gallery"
+          className="inline-flex rounded-xl border border-pink-200 bg-white px-5 py-2.5 text-sm font-semibold text-pink-700 transition hover:border-pink-300 hover:bg-pink-50"
+        >
+          Lihat semua foto
+        </Link>
+      </div>
     </section>
   );
 }

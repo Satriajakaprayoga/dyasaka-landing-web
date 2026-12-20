@@ -2,6 +2,7 @@ export type Category = {
   id: string;
   name: string;
   slug: string;
+  featured_order?: number | null;
 };
 
 // Where a product's cost comes from: its own recipe (material cost) or
@@ -287,7 +288,6 @@ export type CompanyProfile = {
   favicon_url: string | null;
   address: string | null;
   phone: string | null;
-  whatsapp_number: string | null;
   email: string | null;
   instagram_url: string | null;
   facebook_url: string | null;

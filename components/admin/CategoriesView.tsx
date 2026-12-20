@@ -16,7 +16,14 @@ import {
   Skeleton,
   btnPrimary,
 } from "./ui";
-import { PencilIcon, PlusIcon, TagIcon, TrashIcon } from "./icons";
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  PencilIcon,
+  PlusIcon,
+  TagIcon,
+  TrashIcon,
+} from "./icons";
 import ConfirmModal from "./ConfirmModal";
 
 type Impact = { blocked: boolean; lines: { text: string; danger: boolean }[] };
@@ -54,6 +61,35 @@ export default function CategoriesView() {
   const [confirmRow, setConfirmRow] = useState<Category | null>(null);
   const [impact, setImpact] = useState<Impact | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [featuredCategories, setFeaturedCategories] = useState<Category[]>([]);
+  const featuredInitialized = useRef(false);
+
+  useEffect(() => {
+    if (list.loading || featuredInitialized.current) return;
+    featuredInitialized.current = true;
+
+    const configured = list.items
+      .filter((category) => category.featured_order != null)
+      .sort((a, b) => a.featured_order! - b.featured_order!);
+    const initial = configured.length > 0 ? configured : list.items.slice(0, 6);
+    setFeaturedCategories(
+      initial.map((category, index) => ({ ...category, featured_order: index + 1 })),
+    );
+  }, [list.items, list.loading]);
+
+  function updateFeaturedCategories(next: Category[]) {
+    setFeaturedCategories(
+      next.map((category, index) => ({ ...category, featured_order: index + 1 })),
+    );
+  }
+
+  function moveFeatured(index: number, offset: -1 | 1) {
+    const target = index + offset;
+    if (target < 0 || target >= featuredCategories.length) return;
+    const next = [...featuredCategories];
+    [next[index], next[target]] = [next[target], next[index]];
+    updateFeaturedCategories(next);
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -109,6 +145,13 @@ export default function CategoriesView() {
       return;
     }
 
+    setFeaturedCategories((current) =>
+      current.map((category) =>
+        category.id === editingId
+          ? { ...category, name: editName.trim() }
+          : category,
+      ),
+    );
     cancelEdit();
     list.reload();
     router.refresh();
@@ -180,6 +223,11 @@ export default function CategoriesView() {
 
     closeConfirm();
     setDeleting(false);
+    setFeaturedCategories((current) =>
+      current
+        .filter((category) => category.id !== confirmRow.id)
+        .map((category, index) => ({ ...category, featured_order: index + 1 })),
+    );
     list.removeLocal(confirmRow.id);
     router.refresh();
   }
@@ -203,6 +251,85 @@ export default function CategoriesView() {
 
   return (
     <>
+      <Card className="mb-4 overflow-hidden">
+        <div className="border-b border-border bg-muted/30 px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Kategori unggulan beranda</h2>
+              <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted-foreground">
+                Pilih sampai 6 kategori, lalu atur urutannya. Pilihan ini belum tersimpan.
+              </p>
+            </div>
+            <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              {featuredCategories.length} dari 6
+            </span>
+          </div>
+        </div>
+        <div className="p-4 sm:p-5">
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(240px,0.85fr)]">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Tampil di beranda</h3>
+              {featuredCategories.length === 0 ? (
+                <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                  Belum ada pilihan kategori.
+                </p>
+              ) : (
+                <ol className="mt-2 divide-y divide-border rounded-xl border border-border bg-background">
+                  {featuredCategories.map((category, index) => (
+                    <li key={category.id} className="flex min-w-0 items-center gap-2 px-3 py-2.5">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-pink-50 text-xs font-semibold text-pink-700">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                        {category.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => moveFeatured(index, -1)}
+                        disabled={index === 0}
+                        aria-label={`Naikkan ${category.name}`}
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 disabled:opacity-35"
+                      >
+                        <ChevronUpIcon className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveFeatured(index, 1)}
+                        disabled={index === featuredCategories.length - 1}
+                        aria-label={`Turunkan ${category.name}`}
+                        className="rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 disabled:opacity-35"
+                      >
+                        <ChevronDownIcon className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateFeaturedCategories(featuredCategories.filter((item) => item.id !== category.id))}
+                        aria-label={`Hapus ${category.name} dari kategori unggulan`}
+                        className="rounded-md px-2 py-1 text-xs font-medium text-destructive transition hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600"
+                      >
+                        Hapus
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Tambah kategori</h3>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Gunakan tombol “Unggulkan” pada daftar di bawah. Pilihan dapat diubah kapan saja.
+              </p>
+              <div className="mt-3 rounded-xl border border-pink-100 bg-pink-50/60 p-3">
+                <p className="text-sm font-medium text-gray-900">Pratinjau sementara</p>
+                <p className="mt-1 text-xs leading-relaxed text-gray-600">
+                  Urutan ini hanya berlaku selama halaman terbuka. Pengaturan akan bisa disimpan setelah pembaruan basis data.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
       <Card className="mb-4 p-4">
         <form onSubmit={handleCreate} className="flex gap-2">
           <Input
@@ -331,6 +458,17 @@ export default function CategoriesView() {
                   </div>
                   {editingId !== c.id && (
                     <div className="flex shrink-0 gap-1">
+                      {!featuredCategories.some((item) => item.id === c.id) && (
+                        <button
+                          type="button"
+                          onClick={() => updateFeaturedCategories([...featuredCategories, c])}
+                          disabled={featuredCategories.length >= 6}
+                          title={featuredCategories.length >= 6 ? "Maksimal 6 kategori unggulan" : "Tampilkan di beranda"}
+                          className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-pink-700 transition hover:bg-pink-50 disabled:opacity-40"
+                        >
+                          Tampilkan
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => startEdit(c)}

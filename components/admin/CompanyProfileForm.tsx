@@ -25,7 +25,6 @@ export default function CompanyProfileForm({ profile }: Props) {
     company_name: profile.company_name,
     address: profile.address ?? "",
     phone: profile.phone ?? "",
-    whatsapp_number: profile.whatsapp_number ?? "",
     email: profile.email ?? "",
     instagram_url: profile.instagram_url ?? "",
     facebook_url: profile.facebook_url ?? "",
@@ -388,34 +387,21 @@ export default function CompanyProfileForm({ profile }: Props) {
         />
       </div>
 
-      <div className="mb-4">
-        <Label htmlFor="whatsapp_number" className="mb-1.5">
-          Nomor WhatsApp
-        </Label>
-        <Input
-          id="whatsapp_number"
-          type="text"
-          placeholder="6285784622211"
-          value={form.whatsapp_number}
-          onChange={(e) => update("whatsapp_number", e.target.value)}
-        />
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Dipakai untuk tombol WhatsApp di halaman publik. Tulis nomor lengkap,
-          misalnya 6285784622211 atau 0857-8462-2211.
-        </p>
-      </div>
-
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="phone" className="mb-1.5">
-            Telepon
+            Telepon / WhatsApp
           </Label>
           <Input
             id="phone"
-            type="text"
+            type="tel"
+            placeholder="0857-8462-2211"
             value={form.phone}
             onChange={(e) => update("phone", e.target.value)}
           />
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Dipakai untuk kontak telepon dan tombol WhatsApp di halaman publik.
+          </p>
         </div>
         <div>
           <Label htmlFor="email" className="mb-1.5">

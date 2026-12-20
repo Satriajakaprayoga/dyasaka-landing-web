@@ -591,8 +591,7 @@ to customers, so anonymous read is allowed. Only the admin can write.
 - `logo_url` — points into Supabase Storage, same approach as product images
 - `favicon_url` — custom browser tab icon; null uses the default wayang icon
 - `address`
-- `phone`
-- `whatsapp_number` — public WhatsApp CTA number (normalized to `62…` on read)
+- `phone` — also used for public WhatsApp CTAs (normalized to `62…` on read)
 - `email`
 - `instagram_url`, `facebook_url`, `tiktok_url` — nullable plain text, one
   field per platform

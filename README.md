@@ -23,10 +23,11 @@
    NEXT_PUBLIC_SUPABASE_URL=your-project-url
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key  # server only, akun & hak akses
-   NEXT_PUBLIC_BUSINESS_WA_NUMBER=your-wa-number
    NEXT_PUBLIC_SITE_URL=your-public-url   # optional, used for JSON-LD
    ```
-5. `npm install && npm run dev`
+5. Set the company phone in **Admin → Pengaturan**. The public WhatsApp
+   buttons use this same number.
+6. `npm install && npm run dev`
 
 Checks: `npm run typecheck`, `npm run lint`, `npm test` (Node's built-in
 runner, no extra dependency) and `npm run build`. CI runs all four on every
