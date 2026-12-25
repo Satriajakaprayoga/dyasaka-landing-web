@@ -3,6 +3,7 @@ import { createServerSupabase } from '@/lib/supabase-server';
 import { apiErrorMessage } from '@/lib/api-error';
 import { parseProductSource } from '@/lib/product-source';
 import { revalidatePublicCatalog } from '@/lib/revalidate-public';
+import { isDuplicateProductName, normalizeProductName } from '@/lib/product-name';
 
 // PostgREST rejects non-uuid literals for uuid columns with a 400, so a
 // malformed category param is ignored instead of failing the whole list.
@@ -23,6 +24,34 @@ export async function GET(req: NextRequest) {
   }
 
   const sp = new URL(req.url).searchParams;
+  const checkName = sp.get('check_name');
+  if (checkName !== null) {
+    const categoryId = sp.get('category') ?? '';
+    if (!categoryId || !checkName.trim()) {
+      return NextResponse.json(
+        { error: 'Kategori dan nama produk wajib diisi' },
+        { status: 400 },
+      );
+    }
+
+    const { data: products, error } = await supabase
+      .from('products')
+      .select('id, name')
+      .eq('category_id', categoryId);
+
+    if (error) {
+      return NextResponse.json({ error: apiErrorMessage(error) }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      exists: isDuplicateProductName(
+        checkName,
+        products ?? [],
+        sp.get('exclude_id') ?? undefined,
+      ),
+    });
+  }
+
   const page = Math.max(1, Number(sp.get('page')) || 1);
   const limit = Math.min(50, Math.max(1, Number(sp.get('limit')) || 12));
   const search = (sp.get('search') ?? '').trim();
@@ -78,8 +107,27 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { category_id, name, description, price } = body;
 
-  if (!category_id || !name || !price) {
+  if (!category_id || typeof name !== 'string' || !name.trim() || price == null) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+  }
+
+  const cleanName = name.trim();
+  const { data: sameCategoryProducts, error: duplicateReadError } = await supabase
+    .from('products')
+    .select('id, name')
+    .eq('category_id', category_id);
+
+  if (duplicateReadError) {
+    return NextResponse.json(
+      { error: apiErrorMessage(duplicateReadError) },
+      { status: 500 },
+    );
+  }
+  if (isDuplicateProductName(cleanName, sameCategoryProducts ?? [])) {
+    return NextResponse.json(
+      { error: 'Nama produk sudah digunakan dalam kategori ini.' },
+      { status: 409 },
+    );
   }
 
   // Optional children collected by the create form. Both lists are
@@ -217,7 +265,7 @@ export async function POST(req: NextRequest) {
     .from('products')
     .insert({
       category_id,
-      name,
+      name: cleanName,
       description: description ?? null,
       price,
       ...source.fields,
@@ -363,6 +411,56 @@ export async function PATCH(req: NextRequest) {
   if (description !== undefined) updates.description = description;
   if (price !== undefined) updates.price = price;
   if (is_active !== undefined) updates.is_active = is_active;
+
+  if (category_id !== undefined || name !== undefined) {
+    const { data: currentProduct, error: currentProductError } = await supabase
+      .from('products')
+      .select('id, category_id, name')
+      .eq('id', id)
+      .single();
+
+    if (currentProductError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(currentProductError) },
+        { status: currentProductError.code === 'PGRST116' ? 404 : 500 },
+      );
+    }
+
+    const effectiveCategoryId = category_id ?? currentProduct.category_id;
+    const effectiveName = name ?? currentProduct.name;
+    if (typeof effectiveName !== 'string' || !effectiveName.trim()) {
+      return NextResponse.json(
+        { error: 'Nama produk wajib diisi' },
+        { status: 400 },
+      );
+    }
+
+    const { data: sameCategoryProducts, error: duplicateReadError } = await supabase
+      .from('products')
+      .select('id, name')
+      .eq('category_id', effectiveCategoryId);
+
+    if (duplicateReadError) {
+      return NextResponse.json(
+        { error: apiErrorMessage(duplicateReadError) },
+        { status: 500 },
+      );
+    }
+    if (
+      isDuplicateProductName(
+        effectiveName,
+        sameCategoryProducts ?? [],
+        currentProduct.id,
+      )
+    ) {
+      return NextResponse.json(
+        { error: 'Nama produk sudah digunakan dalam kategori ini.' },
+        { status: 409 },
+      );
+    }
+
+    updates.name = effectiveName.trim();
+  }
 
   // Validate only when the source or a vendor field is part of this
   // PATCH, so a name-only edit of a legacy row is never blocked. Absent

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { revalidatePublicCatalog } from "@/lib/revalidate-public";
@@ -29,6 +29,14 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { CopyIcon, SearchIcon } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -208,6 +216,33 @@ export default function ProductForm({
   const router = useRouter();
   const isEdit = Boolean(product);
 
+  const [productCategories, setProductCategories] = useState(categories);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [productSearchOpen, setProductSearchOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
+  const [productSearchResults, setProductSearchResults] = useState<
+    {
+      id: string;
+      name: string;
+      price: number;
+      categories: { name: string } | null;
+      product_images: { image_url: string; sort_order: number }[];
+    }[]
+  >([]);
+  const [productSearchLoading, setProductSearchLoading] = useState(false);
+  const [productSearchError, setProductSearchError] = useState<string | null>(null);
+  const [nameCheck, setNameCheck] = useState<{
+    key: string;
+    status: "checking" | "available" | "duplicate" | "error";
+    message?: string;
+  } | null>(null);
+  const nameCheckRequest = useRef(0);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [copyLinkError, setCopyLinkError] = useState<string | null>(null);
+
   const [form, setForm] = useState({
     cost_source: (product?.cost_source ?? "recipe") as ProductCostSource,
     category_id: product?.category_id ?? "",
@@ -244,6 +279,135 @@ export default function ProductForm({
 
   function update<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+    if (key === "name" || key === "category_id") setNameCheck(null);
+  }
+
+  const nameCheckKey = `${form.category_id}:${form.name.trim().toLocaleLowerCase()}`;
+
+  async function checkProductName() {
+    const name = form.name.trim();
+    if (!form.category_id || !name) {
+      setNameCheck(null);
+      return;
+    }
+
+    const requestId = ++nameCheckRequest.current;
+    const key = `${form.category_id}:${name.toLocaleLowerCase()}`;
+    setNameCheck({ key, status: "checking" });
+
+    try {
+      const params = new URLSearchParams({
+        check_name: name,
+        category: form.category_id,
+      });
+      if (product?.id) params.set("exclude_id", product.id);
+      const response = await fetch(`/api/admin/products?${params.toString()}`);
+      const body = await response.json().catch(() => ({}));
+      if (requestId !== nameCheckRequest.current) return;
+      if (!response.ok) {
+        setNameCheck({
+          key,
+          status: "error",
+          message: body.error ?? "Nama produk belum dapat diperiksa.",
+        });
+        return;
+      }
+      setNameCheck(
+        body.exists
+          ? { key, status: "duplicate", message: "Nama sudah dipakai dalam kategori ini." }
+          : { key, status: "available", message: "Nama tersedia dalam kategori ini." },
+      );
+    } catch {
+      if (requestId !== nameCheckRequest.current) return;
+      setNameCheck({
+        key,
+        status: "error",
+        message: "Nama produk belum dapat diperiksa. Coba lagi.",
+      });
+    }
+  }
+
+  async function addCategory(e: React.FormEvent) {
+    e.preventDefault();
+    const name = newCategoryName.trim();
+    if (!name) return;
+
+    setCategorySaving(true);
+    setCategoryError(null);
+    try {
+      const response = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setCategoryError(body.error ?? "Gagal menambahkan kategori.");
+        return;
+      }
+      const addedCategory = body.category as Category;
+      setProductCategories((current) =>
+        current.some((category) => category.id === addedCategory.id)
+          ? current
+          : [...current, addedCategory],
+      );
+      update("category_id", addedCategory.id);
+      setNewCategoryName("");
+      setCategoryDialogOpen(false);
+    } catch {
+      setCategoryError("Gagal menambahkan kategori. Coba lagi.");
+    } finally {
+      setCategorySaving(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!productSearchOpen || !form.category_id) return;
+    let active = true;
+    const params = new URLSearchParams({
+      category: form.category_id,
+      search: productSearch.trim(),
+      page: "1",
+      limit: "50",
+    });
+
+    setProductSearchLoading(true);
+    setProductSearchError(null);
+    fetch(`/api/admin/products?${params.toString()}`)
+      .then(async (response) => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error ?? "Gagal memuat produk.");
+        if (active) setProductSearchResults(body.items ?? []);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setProductSearchError(
+            err instanceof Error ? err.message : "Gagal memuat produk.",
+          );
+          setProductSearchResults([]);
+        }
+      })
+      .finally(() => {
+        if (active) setProductSearchLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [productSearchOpen, productSearch, form.category_id]);
+
+  async function copyBookingLink() {
+    if (!product) return;
+    setCopyLinkError(null);
+    setLinkCopied(false);
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/product/${product.id}`,
+      );
+      setLinkCopied(true);
+    } catch {
+      setCopyLinkError("Tautan tidak dapat disalin. Salin alamat halaman produk secara manual.");
+    }
   }
 
   // Live check of the URL being typed. A non-embeddable video/post URL is
@@ -433,6 +597,14 @@ export default function ProductForm({
     setError(null);
 
     try {
+      if (
+        nameCheck?.key === nameCheckKey &&
+        nameCheck.status === "duplicate"
+      ) {
+        setError("Nama produk sudah digunakan dalam kategori ini.");
+        return;
+      }
+
       // Mirror the API rule before sending, so the admin sees the same
       // inline message instead of a 400 round trip.
       if (form.cost_source === "vendor" && form.vendor_id === "") {
@@ -672,22 +844,47 @@ export default function ProductForm({
 
         <Field>
           <FieldLabel htmlFor="kategori">Kategori</FieldLabel>
-          <Select
-            value={form.category_id}
-            onValueChange={(h) => update("category_id", h as string)}
-          >
-            <SelectTrigger id="kategori">
-              <SelectValue placeholder="Pilih kategori" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">Pilih kategori</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap gap-2">
+            <Select
+              value={form.category_id}
+              onValueChange={(value) => update("category_id", value as string)}
+            >
+              <SelectTrigger id="kategori" className="min-w-48 flex-1">
+                <SelectValue placeholder="Pilih kategori" />
+              </SelectTrigger>
+              <SelectContent>
+                {productCategories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCategoryError(null);
+                setCategoryDialogOpen(true);
+              }}
+            >
+              <PlusIcon className="h-4 w-4" />
+              Tambah Kategori
+            </Button>
+            {form.category_id && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setProductSearch("");
+                  setProductSearchOpen(true);
+                }}
+              >
+                <SearchIcon className="h-4 w-4" />
+                Cari Produk
+              </Button>
+            )}
+          </div>
         </Field>
 
         <Field>
@@ -695,10 +892,36 @@ export default function ProductForm({
           <Input
             type="text"
             required
+            disabled={!form.category_id}
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
+            onBlur={checkProductName}
             id="nama-produk"
+            aria-describedby="nama-produk-help nama-produk-check"
           />
+          <p id="nama-produk-help" className="mt-1 text-xs text-muted-foreground">
+            {form.category_id
+              ? "Nama harus berbeda dari produk lain dalam kategori ini."
+              : "Pilih kategori terlebih dahulu sebelum mengisi nama produk."}
+          </p>
+          {nameCheck?.key === nameCheckKey && nameCheck.message && (
+            <p
+              id="nama-produk-check"
+              role={nameCheck.status === "duplicate" || nameCheck.status === "error" ? "alert" : "status"}
+              className={
+                nameCheck.status === "duplicate" || nameCheck.status === "error"
+                  ? "mt-1 text-xs text-destructive"
+                  : "mt-1 text-xs text-muted-foreground"
+              }
+            >
+              {nameCheck.message}
+            </p>
+          )}
+          {nameCheck?.key === nameCheckKey && nameCheck.status === "checking" && (
+            <p id="nama-produk-check" className="mt-1 text-xs text-muted-foreground">
+              Memeriksa nama…
+            </p>
+          )}
         </Field>
 
         <Field>
@@ -743,8 +966,8 @@ export default function ProductForm({
           variant="outline"
           className={
             form.is_active === "true"
-              ? "border-blue-200 text-blue-700 bg-blue/10"
-              : "border-amber-200 text-amber-700 bg-amber/10"
+              ? "border-blue-200 text-blue-700 bg-blue/10 dark:border-blue-800 dark:text-blue-300"
+              : "border-amber-200 text-amber-700 bg-amber/10 dark:border-amber-800 dark:text-amber-300"
           }
         >
           {form.is_active === "true"
@@ -1021,6 +1244,24 @@ export default function ProductForm({
           >
             Batal
           </Button>
+          {isEdit && (
+            <div className="mr-auto flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" onClick={copyBookingLink}>
+                <CopyIcon className="h-4 w-4" />
+                Salin Tautan Booking
+              </Button>
+              {linkCopied && (
+                <span role="status" className="text-xs text-muted-foreground">
+                  Tautan berhasil disalin.
+                </span>
+              )}
+              {copyLinkError && (
+                <span role="alert" className="text-xs text-destructive">
+                  {copyLinkError}
+                </span>
+              )}
+            </div>
+          )}
           <Button type="submit" disabled={submitting}>
             <PlusIcon className="h-4 w-4" />
             {submitting
@@ -1031,6 +1272,125 @@ export default function ProductForm({
           </Button>
         </div>
       </form>
+
+      <Dialog
+        open={categoryDialogOpen}
+        onOpenChange={(open) => {
+          setCategoryDialogOpen(open);
+          if (!open) setCategoryError(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tambah Kategori</DialogTitle>
+            <DialogDescription>
+              Kategori baru akan langsung dipilih untuk produk ini.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={addCategory} className="space-y-4">
+            <Field>
+              <FieldLabel htmlFor="nama-kategori-baru">Nama Kategori</FieldLabel>
+              <Input
+                id="nama-kategori-baru"
+                autoFocus
+                required
+                value={newCategoryName}
+                onChange={(event) => setNewCategoryName(event.target.value)}
+                placeholder="Masukkan nama kategori"
+              />
+            </Field>
+            {categoryError && (
+              <p role="alert" className="text-sm text-destructive">
+                {categoryError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setCategoryDialogOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={categorySaving || !newCategoryName.trim()}>
+                {categorySaving ? "Menyimpan…" : "Tambah Kategori"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={productSearchOpen} onOpenChange={setProductSearchOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Cari Produk dalam Kategori</DialogTitle>
+            <DialogDescription>
+              Cari dan bandingkan produk di kategori {productCategories.find((category) => category.id === form.category_id)?.name ?? "terpilih"}. Produk tidak akan dihubungkan.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            autoFocus
+            value={productSearch}
+            onChange={(event) => setProductSearch(event.target.value)}
+            placeholder="Cari nama produk…"
+            aria-label="Cari produk"
+          />
+          {productSearchLoading && (
+            <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+              Memuat produk…
+            </p>
+          )}
+          {productSearchError && (
+            <p role="alert" className="py-4 text-sm text-destructive">
+              {productSearchError}
+            </p>
+          )}
+          {!productSearchLoading && !productSearchError && productSearchResults.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Tidak ada produk yang ditemukan.
+            </p>
+          )}
+          {!productSearchLoading && productSearchResults.length > 0 && (
+            <ul className="max-h-[55vh] space-y-2 overflow-y-auto">
+              {productSearchResults.map((result) => {
+                const coverImage = [...(result.product_images ?? [])].sort(
+                  (a, b) => a.sort_order - b.sort_order,
+                )[0]?.image_url;
+                return (
+                  <li
+                    key={result.id}
+                    className="flex items-center gap-3 rounded-lg border border-border p-3"
+                  >
+                    {coverImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={coverImage}
+                        alt=""
+                        className="h-16 w-16 shrink-0 rounded-md object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] text-muted-foreground">
+                        Tanpa foto
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {result.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {result.categories?.name ?? "Tanpa kategori"}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-semibold text-foreground">
+                      Rp {Number(result.price).toLocaleString("id-ID")}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
