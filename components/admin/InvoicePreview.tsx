@@ -4,6 +4,7 @@ import type {
   Invoice,
   InvoiceItem,
 } from "@/lib/types";
+import { formatBankAccountsSnapshot } from "@/lib/invoice-bank";
 import { Card, InvoiceStatusBadge, formatDate, formatRupiah } from "./ui";
 import { Badge } from "@/components/ui/badge";
 
@@ -25,7 +26,7 @@ export type InvoicePreviewProps = {
   items: InvoiceItem[];
   draftLines?: PreviewLine[];
   dueDate: string | null;
-  bankAccount: CompanyBankAccount | null;
+  bankAccounts: CompanyBankAccount[];
   notes: string | null;
   paid: number;
   companyName: string | null;
@@ -38,7 +39,7 @@ export default function InvoicePreview({
   items,
   draftLines,
   dueDate,
-  bankAccount,
+  bankAccounts,
   notes,
   paid,
   companyName,
@@ -67,8 +68,8 @@ export default function InvoicePreview({
     invoice.event_date_snapshot ?? booking.event_date;
   const address = invoice.event_address_snapshot;
   const bankText = isDraft
-    ? bankAccount
-      ? `${bankAccount.bank_name} a/n ${bankAccount.account_holder} • ${bankAccount.account_number}`
+    ? bankAccounts.length > 0
+      ? formatBankAccountsSnapshot(bankAccounts)
       : null
     : invoice.bank_account_snapshot;
 
@@ -198,7 +199,7 @@ export default function InvoicePreview({
           {bankText && (
             <p className="text-muted-foreground">
               <span className="font-medium text-foreground">Pembayaran ke:</span>{" "}
-              {bankText}
+              <span className="whitespace-pre-line">{bankText}</span>
             </p>
           )}
           {notes && (

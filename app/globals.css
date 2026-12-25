@@ -43,8 +43,12 @@
   }
 }
 
-body {
+html:not(.dark) body {
   color: #1f2937;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 @keyframes page-in {
@@ -229,6 +233,9 @@ body {
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --success: oklch(0.76 0.16 152);
+  --warning: oklch(0.81 0.15 80);
+  --info: oklch(0.75 0.14 255);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);

@@ -212,87 +212,105 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
               draft.account_number !== a.account_number;
 
             return (
-              <li key={a.id} className="flex flex-wrap items-center gap-2 p-3">
-                <div className="flex shrink-0 flex-col">
-                  <button
-                    type="button"
-                    aria-label="Naikkan urutan"
-                    disabled={i === 0 || busyId === a.id}
-                    onClick={() => move(i, -1)}
-                    className="rounded-sm p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
-                  >
-                    <ChevronUpIcon className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Turunkan urutan"
-                    disabled={i === accounts.length - 1 || busyId === a.id}
-                    onClick={() => move(i, 1)}
-                    className="rounded-sm p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
-                  >
-                    <ChevronDownIcon className="h-3.5 w-3.5" />
-                  </button>
+              <li
+                key={a.id}
+                className="flex flex-col gap-3 p-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2"
+              >
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+                  <div className="flex shrink-0 items-center gap-1 sm:flex-col sm:gap-0">
+                    <button
+                      type="button"
+                      aria-label="Naikkan urutan"
+                      disabled={i === 0 || busyId === a.id}
+                      onClick={() => move(i, -1)}
+                      className="rounded-sm p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30 sm:p-0.5"
+                    >
+                      <ChevronUpIcon className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Turunkan urutan"
+                      disabled={i === accounts.length - 1 || busyId === a.id}
+                      onClick={() => move(i, 1)}
+                      className="rounded-sm p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30 sm:p-0.5"
+                    >
+                      <ChevronDownIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
+                    <Input
+                      type="text"
+                      aria-label="Nama bank"
+                      value={draft.bank_name}
+                      onChange={(e) =>
+                        updateDraft(a.id, "bank_name", e.target.value)
+                      }
+                      className="py-1.5"
+                    />
+                    <Input
+                      type="text"
+                      aria-label="Pemilik rekening"
+                      value={draft.account_holder}
+                      onChange={(e) =>
+                        updateDraft(a.id, "account_holder", e.target.value)
+                      }
+                      className="py-1.5"
+                    />
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      min={0}
+                      step={1}
+                      aria-label="Nomor rekening"
+                      value={draft.account_number}
+                      onChange={(e) =>
+                        updateDraft(
+                          a.id,
+                          "account_number",
+                          e.target.value.replace(/\D/g, ""),
+                        )
+                      }
+                      onWheel={(e) => e.currentTarget.blur()}
+                      className="py-1.5"
+                    />
+                  </div>
                 </div>
 
-                <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
-                  <Input
-                    type="text"
-                    aria-label="Nama bank"
-                    value={draft.bank_name}
-                    onChange={(e) => updateDraft(a.id, "bank_name", e.target.value)}
-                    className=" py-1.5"
-                  />
-                  <Input
-                    type="text"
-                    aria-label="Pemilik rekening"
-                    value={draft.account_holder}
-                    onChange={(e) =>
-                      updateDraft(a.id, "account_holder", e.target.value)
-                    }
-                    className=" py-1.5"
-                  />
-                  <Input
-                    type="text"
-                    aria-label="Nomor rekening"
-                    value={draft.account_number}
-                    onChange={(e) =>
-                      updateDraft(a.id, "account_number", e.target.value)
-                    }
-                    className=" py-1.5"
-                  />
-                </div>
+                <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:justify-start">
+                  <Label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      className="size-4 rounded-sm border-input accent-foreground"
+                      checked={a.is_active}
+                      disabled={busyId === a.id}
+                      onChange={(e) =>
+                        patch(a.id, { is_active: e.target.checked })
+                      }
+                    />
+                    Aktif
+                  </Label>
 
-                <Label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    className="size-4 rounded-sm border-input accent-foreground"
-                    checked={a.is_active}
-                    disabled={busyId === a.id}
-                    onChange={(e) =>
-                      patch(a.id, { is_active: e.target.checked })
-                    }
-                  />
-                  Aktif
-                </Label>
-
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    disabled={!dirty || busyId === a.id}
-                    onClick={() => patch(a.id, draft)}
-                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {busyId === a.id ? "…" : "Simpan"}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Hapus rekening ${a.bank_name}`}
-                    disabled={busyId === a.id}
-                    onClick={() => setConfirmDelete(a)}
-                    className="rounded-lg px-2.5 py-1.5 text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
-                  >
-                    <TrashIcon className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      disabled={!dirty || busyId === a.id}
+                      onClick={() => patch(a.id, draft)}
+                      className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {busyId === a.id ? "…" : "Simpan"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hapus rekening ${a.bank_name}`}
+                      disabled={busyId === a.id}
+                      onClick={() => setConfirmDelete(a)}
+                      className="rounded-lg px-2.5 py-1.5 text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </li>
             );
@@ -300,7 +318,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
         </ul>
       )}
 
-      <form onSubmit={handleAdd} className="flex flex-wrap gap-2">
+      <form onSubmit={handleAdd} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Input
           type="text"
           placeholder="Nama bank"
@@ -309,7 +327,7 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, bank_name: e.target.value }))
           }
-          className=" w-36 flex-1"
+          className="w-full sm:w-36 sm:flex-1"
         />
         <Input
           type="text"
@@ -319,19 +337,31 @@ export default function BankAccountsPanel({ initialAccounts }: Props) {
           onChange={(e) =>
             setNewAccount((n) => ({ ...n, account_holder: e.target.value }))
           }
-          className=" w-44 flex-1"
+          className="w-full sm:w-44 sm:flex-1"
         />
         <Input
-          type="text"
+          type="number"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          min={0}
+          step={1}
           placeholder="Nomor rekening"
           required
           value={newAccount.account_number}
           onChange={(e) =>
-            setNewAccount((n) => ({ ...n, account_number: e.target.value }))
+            setNewAccount((n) => ({
+              ...n,
+              account_number: e.target.value.replace(/\D/g, ""),
+            }))
           }
-          className=" w-40 flex-1"
+          onWheel={(e) => e.currentTarget.blur()}
+          className="w-full sm:w-40 sm:flex-1"
         />
-        <button type="submit" disabled={adding} className={btnPrimary + " shrink-0"}>
+        <button
+          type="submit"
+          disabled={adding}
+          className={btnPrimary + " w-full shrink-0 justify-center sm:w-auto"}
+        >
           <PlusIcon className="h-4 w-4" />
           Tambah
         </button>

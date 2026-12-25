@@ -471,7 +471,7 @@ export default function PreparationWorkspace({
           }
         />
         {allDone ? (
-          <p className="mt-2.5 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+          <p className="mt-2.5 flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
             <CheckIcon className="size-4" />
             Persiapan selesai. Status proyek ikut diperbarui otomatis.
           </p>
@@ -632,7 +632,7 @@ export default function PreparationWorkspace({
               </>
             ) : filter === "open" ? (
               <>
-                <p className="text-sm font-medium text-emerald-700">
+                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
                   Semua item sudah selesai
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">

@@ -40,13 +40,21 @@ export const viewport: Viewport = {
   themeColor: "#111827",
 };
 
+// Admin-only dark theme: applied before first paint on admin panel pages
+// so there is no light flash. The admin panel layout owns the class while
+// mounted; login and public pages always start light.
+const adminThemeScript = `(function(){try{var p=window.location.pathname;var isAdmin=p==="/admin"||(p.indexOf("/admin/")===0&&p.indexOf("/admin/login")!==0);if(isAdmin&&localStorage.getItem("admin-theme")==="dark"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={jakarta.variable}>
+    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: adminThemeScript }} />
+      </head>
       <body className="font-sans">
         {children}
         <PWARegister />

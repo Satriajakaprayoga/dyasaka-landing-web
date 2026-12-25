@@ -245,7 +245,7 @@ export default function PreparationChecklistView({
             }
           />
           {allDone ? (
-            <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
               <CheckIcon className="size-4" />
               Persiapan selesai. Status proyek ikut diperbarui otomatis.
             </p>

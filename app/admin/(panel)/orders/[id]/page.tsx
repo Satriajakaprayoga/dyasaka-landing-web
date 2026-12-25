@@ -790,7 +790,7 @@ export default function OrderDetailPage() {
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Dibayar</p>
-            <p className="text-sm font-semibold text-emerald-700">
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
               {formatRupiah(paid)}
             </p>
           </div>

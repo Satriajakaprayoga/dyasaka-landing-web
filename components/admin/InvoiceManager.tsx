@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { buildWhatsAppLink, normalizePhoneToWa } from "@/lib/booking-helpers";
+import { formatBankAccountLine } from "@/lib/invoice-bank";
 
 const emptySubscribe = () => () => {};
 import type {
@@ -21,6 +22,7 @@ import InvoicePreview, { type PreviewLine } from "./InvoicePreview";
 import type { BookingCatalogItem } from "./BookingItemsPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -132,7 +134,29 @@ export default function InvoiceManager({
   );
   const [dueDate, setDueDate] = useState(initialInvoice.due_date ?? "");
   const [notes, setNotes] = useState(initialInvoice.notes ?? "");
-  const [bankId, setBankId] = useState(initialInvoice.bank_account_id ?? "");
+  // Several bank accounts can be shown on one invoice. A saved draft
+  // stores the printed lines in bank_account_snapshot, so recover the
+  // selection by matching lines; older drafts fall back to the single
+  // legacy reference, and fresh drafts start with every active account.
+  const [bankIds, setBankIds] = useState<string[]>(() => {
+    const snapshot = initialInvoice.bank_account_snapshot;
+    if (snapshot) {
+      const lines = new Set(
+        snapshot
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+      );
+      const matched = bankAccounts
+        .filter((account) => lines.has(formatBankAccountLine(account).trim()))
+        .map((account) => account.id);
+      if (matched.length > 0) return matched;
+    }
+    if (initialInvoice.bank_account_id) return [initialInvoice.bank_account_id];
+    return bankAccounts
+      .filter((account) => account.is_active)
+      .map((account) => account.id);
+  });
 
   const balance = Math.max(Number(invoice.total) - paid, 0);
 
@@ -159,6 +183,7 @@ export default function InvoiceManager({
 
   const isDraft = invoice.status === "draft";
   const isIssued = invoice.status === "issued";
+  const isPaid = invoice.status === "paid";
   const isVoid = invoice.status === "void";
 
   const publicLink = `${origin}/invoice/${invoice.access_token}`;
@@ -183,8 +208,9 @@ export default function InvoiceManager({
     line_total: (line.quantity || 0) * (line.unit_price || 0),
   }));
 
-  const selectedBank =
-    bankAccounts.find((account) => account.id === bankId) ?? null;
+  const selectedBanks = bankAccounts.filter((account) =>
+    bankIds.includes(account.id),
+  );
 
   const hasLineIssues = parsedLines.some(
     (l) =>
@@ -361,7 +387,7 @@ export default function InvoiceManager({
       lines: parsedLines,
       due_date: dueDate || null,
       notes: notes || null,
-      bank_account_id: bankId || null,
+      bank_account_ids: bankIds,
     });
   }
 
@@ -373,7 +399,7 @@ export default function InvoiceManager({
       lines: parsedLines,
       due_date: dueDate || null,
       notes: notes || null,
-      bank_account_id: bankId || null,
+      bank_account_ids: bankIds,
     });
     if (saved) await patchAction("issue", {});
   }
@@ -628,25 +654,48 @@ export default function InvoiceManager({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="bank_account">Rekening Bank</FieldLabel>
-                  <Select
-                    value={bankId || "none"}
-                    onValueChange={(value) =>
-                      setBankId(value === "none" ? "" : value)
-                    }
-                  >
-                    <SelectTrigger id="bank_account" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">— Pilih rekening —</SelectItem>
-                      {bankAccounts.map((account) => (
-                        <SelectItem key={account.id} value={account.id}>
-                          {account.bank_name} • {account.account_number}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FieldLabel>Rekening Bank</FieldLabel>
+                  <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border border-input p-2.5">
+                    {bankAccounts.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        Belum ada rekening aktif.
+                      </p>
+                    ) : (
+                      bankAccounts.map((account) => {
+                        const id = `invoice-bank-${account.id}`;
+                        return (
+                          <label
+                            key={account.id}
+                            htmlFor={id}
+                            className="flex cursor-pointer items-start gap-2 text-sm text-foreground"
+                          >
+                            <Checkbox
+                              id={id}
+                              checked={bankIds.includes(account.id)}
+                              onCheckedChange={(checked) =>
+                                setBankIds((prev) =>
+                                  checked === true
+                                    ? prev.includes(account.id)
+                                      ? prev
+                                      : [...prev, account.id]
+                                    : prev.filter((x) => x !== account.id),
+                                )
+                              }
+                              className="mt-0.5"
+                            />
+                            <span>
+                              {account.bank_name} a/n {account.account_holder} •{" "}
+                              {account.account_number}
+                            </span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Bisa pilih lebih dari satu rekening. Semua rekening aktif
+                    terpilih secara default.
+                  </p>
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="notes">Catatan</FieldLabel>
@@ -697,12 +746,15 @@ export default function InvoiceManager({
                     type="button"
                     onClick={() => setConfirmIssue(true)}
                     disabled={
-                      busy || hasLineIssues || lines.length === 0 || !bankId
+                      busy ||
+                      hasLineIssues ||
+                      lines.length === 0 ||
+                      bankIds.length === 0
                     }
                     title={
                       lines.length === 0
                         ? "Tambahkan minimal satu baris"
-                        : !bankId
+                        : bankIds.length === 0
                           ? "Pilih rekening bank"
                           : undefined
                     }
@@ -793,7 +845,7 @@ export default function InvoiceManager({
                 )}
               </Card>
 
-              {isIssued && (
+              {(isIssued || isPaid) && (
                 <Card className="space-y-5 p-5">
                   <h2 className="text-base font-semibold tracking-tight text-foreground">
                     Pembayaran &amp; Pengiriman
@@ -937,7 +989,7 @@ export default function InvoiceManager({
             items={items}
             draftLines={isDraft ? draftPreviewLines : undefined}
             dueDate={dueDate || null}
-            bankAccount={selectedBank}
+            bankAccounts={selectedBanks}
             notes={notes || null}
             paid={paid}
             companyName={companyName}

@@ -284,7 +284,7 @@ export default async function ProjectDetailPage(props: {
               Kesiapan
             </p>
             {readiness.ready ? (
-              <p className="mt-1 flex items-start gap-2 text-sm font-medium text-emerald-700">
+              <p className="mt-1 flex items-start gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                   ✓
                 </span>
@@ -388,7 +388,7 @@ export default async function ProjectDetailPage(props: {
                 {openRows.length} baris terbuka
               </p>
               {openRows.length === 0 ? (
-                <p className="text-sm text-emerald-700">
+                <p className="text-sm text-emerald-700 dark:text-emerald-400">
                   Semua baris checklist selesai.
                 </p>
               ) : (
@@ -493,7 +493,7 @@ export default async function ProjectDetailPage(props: {
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground">Dibayar</dt>
-                <dd className="mt-0.5 font-semibold tabular-nums text-emerald-700">
+                <dd className="mt-0.5 font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                   {formatRupiah(bookingPaid)}
                 </dd>
               </div>

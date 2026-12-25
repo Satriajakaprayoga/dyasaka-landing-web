@@ -162,7 +162,7 @@ export default async function BookingDetailPage(props: {
             Booking {b.products ? "dari katalog" : "ini"} belum dikonfirmasi
             {b.status === "cancelled" ? " (dibatalkan)" : ""}.
           </p>
-          <p className="mt-1 text-sm text-amber-700">
+          <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
             {b.status === "cancelled"
               ? "Booking yang dibatalkan tidak bisa dibuatkan invoice."
               : "Klik Ubah untuk mengubah status menjadi Confirmed dan melengkapi ongkir/biaya transport. Invoice baru bisa dibuat setelah booking dikonfirmasi."}
@@ -870,7 +870,9 @@ function BookingMarginPanel({
             </td>
             <td
               className={`px-4 py-3 text-right font-semibold ${
-                actualMargin < 0 ? "text-destructive" : "text-emerald-700"
+                actualMargin < 0
+                  ? "text-destructive"
+                  : "text-emerald-700 dark:text-emerald-400"
               }`}
             >
               {money(actualMargin)}

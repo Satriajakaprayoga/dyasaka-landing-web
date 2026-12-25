@@ -10,6 +10,10 @@ import {
   netPaid,
   statusFromPayments,
 } from '@/lib/invoice-payments';
+import {
+  formatBankAccountLine,
+  formatBankAccountsSnapshot,
+} from '@/lib/invoice-bank';
 import type { InvoiceLineSource, InvoiceStatus, InvoiceType } from '@/lib/types';
 
 /**
@@ -393,7 +397,41 @@ export async function PATCH(req: NextRequest) {
     // '' means "clear" for the nullable fields.
     const due_date = body.due_date ? body.due_date : null;
     const notes = body.notes ? body.notes : null;
-    const bank_account_id = body.bank_account_id ? body.bank_account_id : null;
+    // Several accounts can be shown on one invoice. The printed lines
+    // live in the existing bank_account_snapshot text column (one
+    // account per line), so reading an invoice never needs a join. The
+    // legacy single reference mirrors the first selected id.
+    const bank_account_ids: string[] = Array.isArray(body.bank_account_ids)
+      ? Array.from(
+          new Set(
+            body.bank_account_ids.filter(
+              (v: unknown): v is string => typeof v === 'string' && v.trim() !== '',
+            ),
+          ),
+        )
+      : body.bank_account_id
+        ? [String(body.bank_account_id)]
+        : [];
+    const bank_account_id = bank_account_ids[0] ?? null;
+
+    let bankSnapshot: string | null = null;
+    if (bank_account_ids.length > 0) {
+      const { data: activeBanks } = await supabase
+        .from('company_bank_accounts')
+        .select('id, bank_name, account_holder, account_number')
+        .eq('is_active', true)
+        .order('sort_order');
+      const selectedBanks = (activeBanks ?? []).filter((bank) =>
+        bank_account_ids.includes(bank.id),
+      );
+      if (selectedBanks.length !== bank_account_ids.length) {
+        return NextResponse.json(
+          { error: 'Pilih rekening bank yang aktif' },
+          { status: 400 },
+        );
+      }
+      bankSnapshot = formatBankAccountsSnapshot(selectedBanks);
+    }
 
     const subtotal = parsed.lines.reduce(
       (s, l) => s + l.quantity * l.unit_price,
@@ -426,6 +464,7 @@ export async function PATCH(req: NextRequest) {
         due_date,
         notes,
         bank_account_id,
+        bank_account_snapshot: bankSnapshot,
         subtotal,
         total: subtotal,
       })
@@ -470,22 +509,29 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    if (!invoice.bank_account_id) {
-      return NextResponse.json(
-        { error: 'Pilih rekening bank terlebih dahulu' },
-        { status: 400 },
-      );
+    // The lines were saved into bank_account_snapshot by save-lines.
+    // Older drafts only carry the single legacy reference, so build the
+    // snapshot from that account when the text is still empty.
+    let bankSnapshot = (invoice.bank_account_snapshot as string | null) ?? null;
+    if (!bankSnapshot && invoice.bank_account_id) {
+      const { data: bank } = await supabase
+        .from('company_bank_accounts')
+        .select('bank_name, account_holder, account_number')
+        .eq('id', invoice.bank_account_id)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (!bank) {
+        return NextResponse.json(
+          { error: 'Pilih rekening bank yang aktif' },
+          { status: 400 },
+        );
+      }
+      bankSnapshot = formatBankAccountLine(bank);
     }
 
-    const { data: bank } = await supabase
-      .from('company_bank_accounts')
-      .select('bank_name, account_holder, account_number, is_active')
-      .eq('id', invoice.bank_account_id)
-      .maybeSingle();
-
-    if (!bank || !bank.is_active) {
+    if (!bankSnapshot) {
       return NextResponse.json(
-        { error: 'Pilih rekening bank yang aktif' },
+        { error: 'Pilih rekening bank terlebih dahulu' },
         { status: 400 },
       );
     }
@@ -524,8 +570,6 @@ export async function PATCH(req: NextRequest) {
       .select('id', { count: 'exact', head: true })
       .gte('issue_date', `${year}-${month}-01`)
       .lte('issue_date', monthEnd);
-
-    const bankSnapshot = `${bank.bank_name} a/n ${bank.account_holder} • ${bank.account_number}`;
 
     // Concurrent issues can race for the same sequence — the unique
     // constraint on invoice_number is the referee; retry with the next

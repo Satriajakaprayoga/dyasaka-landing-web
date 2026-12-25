@@ -333,7 +333,7 @@ export default function LedgerView() {
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
           <div>
             <p className="text-xs text-muted-foreground">Masuk</p>
-            <p className="text-sm font-semibold text-emerald-700">
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
               {formatRupiah(totals.masuk)}
             </p>
           </div>
@@ -582,7 +582,9 @@ export default function LedgerView() {
                   <div className="flex shrink-0 items-center gap-2">
                     <span
                       className={`text-sm font-semibold ${
-                        r.direction === "in" ? "text-emerald-700" : "text-destructive"
+                        r.direction === "in"
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-destructive"
                       }`}
                     >
                       {r.direction === "in" ? "+" : "−"}

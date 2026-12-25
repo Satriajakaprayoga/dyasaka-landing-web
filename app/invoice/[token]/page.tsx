@@ -262,7 +262,7 @@ export default async function PublicInvoicePage(props: {
               <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                 Pembayaran ke
               </p>
-              <p className="mt-1 font-medium text-gray-900">
+              <p className="mt-1 whitespace-pre-line font-medium text-gray-900">
                 {invoice.bank_account_snapshot}
               </p>
             </div>

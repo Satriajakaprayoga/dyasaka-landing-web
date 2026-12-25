@@ -321,7 +321,7 @@ export default function BookingStaffPanel({
                         variant="ghost"
                         size="sm"
                         disabled={busy}
-                        className="text-emerald-600 hover:text-emerald-700"
+                        className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
                         onClick={() =>
                           run(() =>
                             api("/api/admin/booking-staff", "PATCH", {

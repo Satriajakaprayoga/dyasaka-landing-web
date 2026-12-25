@@ -244,7 +244,7 @@ export default function BookingDesignPanel({
         </p>
       )}
       {notice && (
-        <p className="mt-3 text-xs font-medium text-emerald-700">{notice}</p>
+        <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>
       )}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -360,7 +360,7 @@ export default function BookingDesignPanel({
       </div>
 
       {source === "product" && !productPreview && (
-        <p className="mt-3 text-xs text-amber-700">
+        <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
           Paket ini belum punya foto cover. Upload model sendiri agar tim punya
           acuan.
         </p>

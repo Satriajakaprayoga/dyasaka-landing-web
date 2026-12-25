@@ -678,7 +678,7 @@ export default function ChecklistPanel({
         </div>
 
         {flow.allComplete && (
-          <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+          <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
             <CheckIcon className="h-4 w-4" />
             Semua persiapan selesai
           </p>

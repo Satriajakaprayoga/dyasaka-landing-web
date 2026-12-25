@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import AdminHeader from "@/components/admin/AdminHeader";
+import AdminThemeSync from "@/components/admin/AdminThemeSync";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import BottomNav from "@/components/admin/BottomNav";
 import NavigationLoader from "@/components/admin/NavigationLoader";
@@ -45,6 +46,7 @@ export default async function AdminPanelLayout({
 
   return (
     <TooltipProvider>
+      <AdminThemeSync />
       <SidebarProvider>
         <AdminSidebar
           logoUrl={companyRes.data?.logo_url ?? null}
