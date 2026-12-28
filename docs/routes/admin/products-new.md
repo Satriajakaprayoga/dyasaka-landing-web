@@ -20,6 +20,12 @@ Create a product and upload its photos in one pass. Package contents and checkli
 
 - **Sumber Produk** (top of the form, required): *Produk sendiri* (cost from the recipe's materials) or *Produk vendor* (bought as a package, cost from the vendor price). Defaults to *Produk sendiri*.
 - Name (required), category (select), price (number, Rp), description (textarea).
+
+### Category and name
+
+- **Kategori** select sits next to **Tambah Kategori** (opens a small modal, posts `POST /api/admin/categories`, then selects the new category) and **Cek Produk** (shown only when a category is chosen).
+- **Cek Produk** opens a read-only modal that searches products in the selected category via `GET /api/admin/products?category=…&search=…&page=1&limit=50`. Each result row shows the cover photo, product name, and the price under the name (the category is not repeated because the modal is scoped to the selected category). Nothing is linked or changed.
+- **Nama Produk** is disabled until a category is chosen. On blur it checks the name against the same category via `GET /api/admin/products?check_name=…&category=…&exclude_id=…` (edit mode passes the product id) and shows "Nama sudah dipakai dalam kategori ini.", "Nama tersedia dalam kategori ini.", or an error note.
 - **Katalog publik** checkbox — "Tampilkan di katalog publik" (checked by default). Checked shows a blue note that the product appears publicly after saving; unchecked shows an amber note that it is saved as a draft.
 - Vendor fields appear only for *Produk vendor*: vendor select (required, "Pilih vendor"; inactive vendors suffixed "(nonaktif)") + **Harga Vendor** (required, cost, Rp). Filling both shows the live computed margin — `Margin: Rp X (Y%)` (red when negative); margin is never stored. Switching back to *Produk sendiri* hides them and the save sends `vendor_id` / `vendor_price` as null.
 - Client validation mirrors the API: vendor source without a vendor or price is blocked inline with the same wording as the API error.

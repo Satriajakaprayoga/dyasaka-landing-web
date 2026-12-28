@@ -21,6 +21,8 @@ Inserts into `products` (`description → null` when omitted; `is_active` defaul
 
 Paginated admin list (`page`, `limit`, `search`, `category`, `status`). Select is `*, categories(name), product_images(image_url, sort_order), product_items(count)`, so each row carries the recipe size as `product_items[0].count`.
 
+Name check: `?check_name=<name>&category=<categoryId>[&exclude_id=<productId>]` returns `{ exists }` — whether another product in that category (ignoring `exclude_id`) has the same name. 400 when `check_name` or `category` is missing. Also used by `POST` and `PATCH` to reject duplicates with HTTP 409.
+
 ## PATCH — update
 
 Body: `{ id, category_id?, name?, description?, price?, is_active?, cost_source?, vendor_id?, vendor_price? }` — whitelist patch plus `updated_at`; 400 without `id`.

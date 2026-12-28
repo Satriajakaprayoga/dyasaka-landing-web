@@ -9,6 +9,10 @@ import ConfirmModal from "./ConfirmModal";
 import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  ClipboardList as ClipboardListIcon,
+  ListPlus as ListPlusIcon,
+} from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -276,18 +280,29 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">
-            Template Checklist
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Baris yang otomatis masuk checklist booking saat DP diterima —
-            misalnya tulisan, nama, dan foto untuk paket aqiqah. Booking yang
-            sudah berjalan tidak berubah.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pink-500/10 text-pink-600 dark:text-pink-400">
+            <ClipboardListIcon className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
+                Template Checklist
+              </h2>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                {templates.length} baris
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Baris yang otomatis masuk checklist booking saat DP diterima —
+              misalnya tulisan, nama, dan foto untuk paket aqiqah. Booking yang
+              sudah berjalan tidak berubah.
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={openBulk}>
+            <ListPlusIcon className="h-4 w-4" />
             Input Massal
           </Button>
           <Button type="button" onClick={openCreate}>
@@ -298,25 +313,42 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
       </div>
 
       {error && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
           {error}
         </p>
       )}
 
       {grouped.length === 0 ? (
-        <Card>
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            Belum ada template. Tambahkan item produksi seperti tulisan, nama,
-            atau foto.
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <ClipboardListIcon className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Belum ada template checklist
+            </p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Tambahkan item produksi seperti tulisan, nama, atau foto.
+            </p>
           </div>
-        </Card>
+          <Button type="button" variant="outline" size="sm" onClick={openCreate}>
+            <PlusIcon className="h-4 w-4" />
+            Tambah Baris Pertama
+          </Button>
+        </div>
       ) : (
         grouped.map((group) => (
           <Card key={group.phase} className="overflow-hidden">
-            <div className="border-b border-border bg-muted/40 px-4 py-2">
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {phaseTitles[group.phase]}
               </p>
+              <span className="rounded-full bg-background px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+                {group.rows.length} baris
+              </span>
             </div>
             <ul className="divide-y divide-border">
               {group.rows.map(({ row, depth }) => (
@@ -324,7 +356,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
                   key={row.id}
                   className={
                     depth > 0
-                      ? "flex items-center justify-between gap-3 border-l-2 border-pink-200 bg-muted/20 px-4 py-2.5 pl-6"
+                      ? "flex items-center justify-between gap-3 border-l-2 border-pink-500/30 bg-muted/20 px-4 py-2.5 pl-6"
                       : "flex items-center justify-between gap-3 px-4 py-2.5"
                   }
                 >
@@ -377,7 +409,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
           if (!open) setCreating(false);
         }}
       >
-        <DialogContent className="max-w-lg sm:max-w-lg">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Tambah Baris Checklist</DialogTitle>
             <DialogDescription>
@@ -471,7 +503,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
           if (!open) setBulkCreating(false);
         }}
       >
-        <DialogContent className="max-w-lg sm:max-w-lg">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Input Massal Checklist</DialogTitle>
             <DialogDescription>
@@ -517,7 +549,9 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
               </p>
             )}
             {bulkNote && (
-              <p className="text-xs font-medium text-pink-600">{bulkNote}</p>
+              <p className="text-xs font-medium text-pink-600 dark:text-pink-400">
+                {bulkNote}
+              </p>
             )}
             <div className="flex justify-end gap-2">
               <Button
@@ -544,7 +578,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
           }
         }}
       >
-        <DialogContent className="max-w-lg sm:max-w-lg">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Ubah Template Checklist</DialogTitle>
             <DialogDescription>

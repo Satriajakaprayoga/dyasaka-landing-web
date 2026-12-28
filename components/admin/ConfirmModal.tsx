@@ -54,7 +54,7 @@ export default function ConfirmModal({
         if (!nextOpen && !busy) onClose();
       }}
     >
-      <DialogContent className="max-w-md" showCloseButton={false}>
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md" showCloseButton={false}>
         <DialogHeader className="flex-row items-start justify-between gap-3">
           <div>
             <DialogTitle className="text-base font-semibold text-foreground">

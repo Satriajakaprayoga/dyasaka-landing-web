@@ -12,9 +12,7 @@ import RecipePanel, {
   type RecipeRow,
 } from "@/components/admin/RecipePanel";
 import ChecklistTemplatePanel from "@/components/admin/ChecklistTemplatePanel";
-import ProductCopyPanel, {
-  type CopySourceProduct,
-} from "@/components/admin/ProductCopyPanel";
+import ProductCopyPanel from "@/components/admin/ProductCopyPanel";
 import { BackLink, Breadcrumbs } from "@/components/admin/ui";
 
 export default async function EditProductPage(props: {
@@ -57,7 +55,7 @@ export default async function EditProductPage(props: {
       .order("sort_order"),
     supabase
       .from("products")
-      .select("id, name")
+      .select("id, name, categories(name)")
       .neq("id", params.id)
       .order("name"),
     supabase.from("company_profile").select("*").limit(1).maybeSingle(),
@@ -92,11 +90,41 @@ export default async function EditProductPage(props: {
       </div>
 
       {justCreated && (
-        <p className="mb-6 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
+        <p className="mb-6 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm text-blue-700 dark:text-blue-300">
           Produk berhasil dibuat. Lengkapi isi paket dan template checklist di
           bawah.
         </p>
       )}
+
+      <nav
+        aria-label="Bagian produk"
+        className="mb-8 flex flex-wrap gap-2"
+      >
+        <a
+          href="#salin-produk"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-pink-500/40 hover:text-foreground"
+        >
+          Salin dari Produk Lain
+        </a>
+        <a
+          href="#isi-paket"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-pink-500/40 hover:text-foreground"
+        >
+          Isi Paket
+          <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
+            {recipe.length}
+          </span>
+        </a>
+        <a
+          href="#template-checklist"
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-pink-500/40 hover:text-foreground"
+        >
+          Template Checklist
+          <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
+            {(templates ?? []).length}
+          </span>
+        </a>
+      </nav>
 
       <div className="space-y-8">
         <ProductForm
@@ -106,23 +134,35 @@ export default async function EditProductPage(props: {
           product={product}
         />
 
-        <ProductCopyPanel
-          productId={product.id}
-          existingItems={recipe.map((row) => ({
-            id: row.id,
-            item_variant_id: row.item_variant_id,
-          }))}
-          existingTemplates={(
-            (templates ?? []) as unknown as ProductChecklistTemplate[]
-          ).map((row) => ({
-            id: row.id,
-            phase: row.phase,
-            label: row.label,
-          }))}
-          copySources={(copySources ?? []) as CopySourceProduct[]}
-        />
+        <div id="salin-produk" className="scroll-mt-24">
+          <ProductCopyPanel
+            productId={product.id}
+            existingItems={recipe.map((row) => ({
+              id: row.id,
+              item_variant_id: row.item_variant_id,
+            }))}
+            existingTemplates={(
+              (templates ?? []) as unknown as ProductChecklistTemplate[]
+            ).map((row) => ({
+              id: row.id,
+              phase: row.phase,
+              label: row.label,
+            }))}
+            copySources={(
+              (copySources ?? []) as unknown as {
+                id: string;
+                name: string;
+                categories: { name: string } | null;
+              }[]
+            ).map((row) => ({
+              id: row.id,
+              name: row.name,
+              category: row.categories?.name ?? "Tanpa kategori",
+            }))}
+          />
+        </div>
 
-        <div id="isi-paket">
+        <div id="isi-paket" className="scroll-mt-24">
           <RecipePanel
             productId={product.id}
             productItems={recipe}
@@ -132,7 +172,7 @@ export default async function EditProductPage(props: {
           />
         </div>
 
-        <div id="template-checklist">
+        <div id="template-checklist" className="scroll-mt-24">
           <ChecklistTemplatePanel
             productId={product.id}
             templates={

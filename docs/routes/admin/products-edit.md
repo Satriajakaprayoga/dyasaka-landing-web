@@ -13,12 +13,16 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Data
 
-- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), the other products (`id, name`, ordered by name) for the copy-source picker, and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
+- `products` + `product_images(*)` + `product_social_links(*)` + `product_items(id, product_id, item_variant_id, parent_id, quantity, is_included, is_show_public, item_variants(color, size, current_price, items(name)))` where `id = [id]` (`.single()`); plus `categories`, `vendors` (ordered by name), `product_checklist_templates` for this product (ordered by `sort_order`), the other products (`id, name, categories(name)`, ordered by name) for the copy-source picker, and the variant catalog `items(id, name, item_category, type, quantity_owned, item_variants(id, color, size, current_price))` — fetched in parallel. Embed rows are cast (`as unknown as`) because child→parent embeds return objects.
 - Unknown id → `notFound()`.
+
+## Section nav
+
+Three anchor chips above the form jump to `#salin-produk` (Salin dari Produk Lain), `#isi-paket` (Isi Paket + item count), and `#template-checklist` (Template Checklist + row count). Each section has `scroll-mt-24` so the heading clears the sticky admin header.
 
 ## Form (`ProductForm`, edit mode)
 
-- Same fields as create, prefilled. **Sumber Produk** shows the stored `cost_source`; a legacy vendor row without a vendor id opens with the vendor picker empty and requires one on the next save.
+- Same fields as create, prefilled. **Kategori**, **Tambah Kategori**, **Cek Produk**, and the live name check behave the same as [products-new.md](products-new.md#category-and-name). **Sumber Produk** shows the stored `cost_source`; a legacy vendor row without a vendor id opens with the vendor picker empty and requires one on the next save.
 - **Katalog publik** checkbox replaces the old Aktif/Nonaktif select (inactive products disappear from the public catalog); the blue/amber note explains the effect, same as create.
 - Vendor select + **Harga Vendor** render only for a vendor product, and the live margin hint uses them; on save the parser clears both fields for an own product. Same behavior as [products-new.md](products-new.md).
 - Submitting `PATCH` sends `cost_source`, the normalized vendor fields and `is_active`, then redirects to `/admin/products`.
@@ -66,20 +70,25 @@ route (RLS gives `authenticated` full access):
 
 ## Copy from another product (`ProductCopyPanel`)
 
-- A **Salin dari Produk Lain (opsional)** card sits between the product form and Isi Paket, shown only when another product exists. It offers two checkboxes (**Isi paket**, **Template checklist**, both default on).
-- Copying writes immediately through the existing admin API routes (`POST /api/admin/product-items`, `POST /api/admin/product-checklist-templates`), so new rows get real ids and the recipe/template panels refresh with `router.refresh()`.
-- The source's rows are read with the browser Supabase client. Duplicates are skipped: package variants by `item_variant_id` (also required by `uniq_product_items_product_variant`), checklist rows by `phase` + lowercased label. Parents are inserted first; a sub-item attaches to the newly created parent id, or to the existing row id when its parent was already present.
-- The current product is excluded from the source list. The note reports copied and skipped counts; if an insert fails mid-way the error names how many rows were already saved.
+- A **Salin dari Produk Lain (opsional)** card sits in `#salin-produk` between the product form and Isi Paket, shown only when another product exists. **Pilih Produk Sumber** opens a modal; nothing is written until **Salin ke Produk Ini** is pressed.
+- Step 1 — **Pilih Produk Sumber**: `ProductPicker` picks a category first (searchable list, max 50 shown, Enter picks the first match), then searches products inside that category (searchable, max 50 shown, note "Menampilkan 50 dari N produk", Enter picks the first match). Sources come from `products` excluding this product, with the category name from `categories(name)` (fallback "Tanpa kategori"); changing the category clears a selected source from another category. Choosing a product loads its recipe and checklist with the browser Supabase client and shows a read-only **Isi produk sumber** preview (item count, checklist count, checklist grouped by phase: Desain, Persiapan, Loading, Instalasi, Bongkar & Cek; sub-items marked `↳` and indented).
+- Step 2 — **Pilih yang Disalin** (only when the preview is ready and not empty): every item and checklist row has its own checkbox, all checked by default; the group header has a select-all checkbox plus **Pilih semua/Kosongkan** and a counter (x/y). Unticking a parent also unticks and disables its sub-items. Checklist rows are grouped by phase.
+- Copying sends the selected rows one by one through the existing admin API routes (`POST /api/admin/product-items`, `POST /api/admin/product-checklist-templates`), parents before sub-items, so new rows get real ids and the recipe/template panels refresh with `router.refresh()`. A progress bar shows the percentage and "Menyalin X dari Y baris…" (total = selected item rows + checklist rows).
+- Duplicates are skipped: package variants by `item_variant_id` (also required by `uniq_product_items_product_variant`), checklist rows by `phase` + lowercased label. A sub-item attaches to the newly created parent id, or to the existing row id when its parent was skipped; rows copied earlier in the same modal visit are also treated as existing.
+- Errors are handled per row: a failed row does not stop the rest, sub-items of a failed parent are also marked failed, and the alert names how many rows failed plus the first cause. After a successful copy the note reports copied/skipped counts and the close button reads **Tutup**; the modal stays open until the admin closes it (it cannot be closed while copying is in progress).
 
 ## Recipe ("Isi Paket", `RecipePanel`)
 
 - The panel sits inside `<div id="isi-paket">`. With `?created=1` the page shows a blue "Produk berhasil dibuat" banner above the form and passes `defaultOpen` so the add-item modal starts open, then the `#isi-paket` anchor lands on it.
 - `costSource` changes only the header subtitle: a vendor product explains that the recipe is for display & checklist and its material cost is not counted in margin because the product is vendor-sourced.
-- Lists the recipe rows: item/variant label, reference price (`formatRupiah(current_price)`, Sewa/Habis Pakai), inline quantity editor (PATCHes on blur when changed), delete via `ConfirmModal` (plain confirm — recipe rows have no children; existing bookings are unaffected).
-- **Tambah Item** — opens a modal with the top-level variant `<select>` grouped by `item_category` via optgroup (label includes price) + qty → `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update).
-- **Sub-item** — each top-level row has **+ Sub-item**, which opens the same modal with the parent fixed (variant + qty + included/public flags). **Simpan Sub-item** posts the row with `parent_id` and adds it to the child list. The child list is compact with **pencil** and **trash** icon buttons.
-- **Edit** — the pencil on any row opens the same modal prefilled (“Ubah item”/“Ubah sub-item”). Saving PATCHes `item_variant_id`, `parent_id`, `quantity`, `is_included`, `is_show_public`; parent options exclude the row itself, and the API enforces one-level nesting and the same product.
-- Empty state: "Belum ada item dalam paket." The recipe drives both the public "Paket Termasuk" list and the auto-seeding of new bookings' `booking_items`.
+- Header shows the item count badge and **Tambah Item**; empty state "Belum ada item dalam paket" offers **Tambah Item Pertama**.
+- Each recipe row is a card: item/variant label, reference price (`formatRupiah(current_price)`, Sewa/Habis Pakai), **Termasuk/Add-on** and **Tampil/Sembunyi** status pills (each PATCHes `is_included` / `is_show_public` right away), inline quantity editor (PATCHes on blur when changed), and on top-level rows **+ Sub-item** (icon only on phones), **pencil** edit, and **trash** delete via `ConfirmModal` (plain confirm — recipe rows have no children; existing bookings are unaffected). On phones the status pills sit at the top-right of the card in one compact row while the name wraps in the narrow column beside them; quantity and action buttons sit on the row below.
+- **Tambah Item / Tambah Sub-item / Ubah item** uses one modal with three numbered steps:
+  1. **Pilih Varian** — `VariantPicker`: pick a category first (closed field that opens a searchable list, max 50 shown, Enter picks the first match), then search variants in that category (search checks name, category, color and size; max 50 shown; Enter picks the first match; note "Menampilkan 50 dari N varian — ketik untuk mempersempit"). Each variant label includes its price. Changing category clears a selected variant from the old category.
+  2. **Atur Jumlah** — quantity with the base unit shown beside it, plus an optional **Induk** select (hidden for a sub-item, whose parent is fixed); only top-level rows can be parents.
+  3. **Atur Status** — two toggle groups: **Harga di booking** (Termasuk/Add-on) and **Tampilan publik** (Tampil/Sembunyi).
+- Save posts `POST /api/admin/product-items`, which **upserts** on `(product_id, item_variant_id)` (same variant twice = quantity update); edit PATCHes `item_variant_id`, `parent_id`, `quantity`, `is_included`, `is_show_public`. Parent options exclude the row itself, and the API enforces one-level nesting and the same product.
+- The recipe drives both the public "Paket Termasuk" list and the auto-seeding of new bookings' `booking_items`.
 - Page layout is widened to `max-w-3xl` to fit the panel.
 
 ## Template checklist (`ChecklistTemplatePanel`)
