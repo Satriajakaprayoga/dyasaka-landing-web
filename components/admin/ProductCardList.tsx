@@ -1,9 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { ProductRow } from "./useInfiniteProducts";
 import { Badge, Card, Skeleton, formatRupiah } from "./ui";
-import { PackageIcon, PencilIcon, TrashIcon } from "./icons";
+import {
+  ChevronDownIcon,
+  PackageIcon,
+  PencilIcon,
+  TrashIcon,
+} from "./icons";
 import { Button } from "@/components/ui/button";
 
 type RecipeDetailRow = {
@@ -68,15 +74,16 @@ function ProductRecipeDetails({
 
   return (
     <details
-      className="mt-3 border-t border-border pt-3"
+      className="group mt-3 border-t border-border pt-1"
       onToggle={(e) => {
         if ((e.target as HTMLDetailsElement).open) load();
       }}
     >
-      <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
-        Isi Paket ({rows ? rows.length : (count ?? 0)} item)
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground md:min-h-0 md:py-2 [&::-webkit-details-marker]:hidden">
+        <span>Isi Paket ({rows ? rows.length : (count ?? 0)} item)</span>
+        <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="mt-3">
+      <div className="mt-2 pb-1">
         {loading && (
           <div className="space-y-2" aria-hidden="true">
             <Skeleton className="h-3 w-4/5" />
@@ -149,23 +156,33 @@ export default function ProductCardList({
           >
             <div className="flex justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
-                {cover ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={cover.image_url}
-                    alt={p.name}
-                    className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
-                  />
-                ) : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    <PackageIcon className="h-4 w-4" />
-                  </span>
-                )}
+                <Link
+                  href={`/admin/products/${p.id}/edit`}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={cover.image_url}
+                      alt={p.name}
+                      className="h-10 w-10 rounded-lg border border-border object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <PackageIcon className="h-4 w-4" />
+                    </span>
+                  )}
+                </Link>
                 <div className="min-w-0">
                   {/* title */}
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                  <Link
+                    href={`/admin/products/${p.id}/edit`}
+                    className="line-clamp-2 text-sm font-semibold leading-snug text-foreground underline-offset-4 hover:underline"
+                  >
                     {p.name}
-                  </p>
+                  </Link>
                   {p.categories?.name && (
                     <div className="mt-2 self-start">
                       <Badge tone="gray">{p.categories.name}</Badge>
@@ -182,7 +199,7 @@ export default function ProductCardList({
             </div>
 
             {p.description && (
-              <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+              <p className="mt-2 line-clamp-1 text-xs text-muted-foreground md:line-clamp-2">
                 {p.description}
               </p>
             )}
@@ -199,10 +216,12 @@ export default function ProductCardList({
               )}
             </div>
 
-            <ProductRecipeDetails
-              productId={p.id}
-              count={p.product_items?.[0]?.count ?? 0}
-            />
+            {(p.product_items?.[0]?.count ?? 0) > 0 && (
+              <ProductRecipeDetails
+                productId={p.id}
+                count={p.product_items?.[0]?.count ?? 0}
+              />
+            )}
 
             {/* mt-auto pins actions to the bottom so grid rows stretch
                 to equal heights even when the vendor strip is absent. */}
@@ -210,22 +229,22 @@ export default function ProductCardList({
               <div className="flex gap-2 border-t border-border pt-3 md:justify-end">
                 <Button
                   type="button"
-                  variant="outline"
                   onClick={() => onEdit(p)}
-                  className="min-h-11 flex-1 md:min-h-8 md:flex-none"
+                  className="min-h-11 flex-1 md:min-h-8 md:flex-none md:px-4"
                 >
                   <PencilIcon className="h-3.5 w-3.5" />
                   Ubah
                 </Button>
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="ghost"
                   onClick={() => onDelete(p)}
                   disabled={deletingId === p.id}
-                  className="min-h-11 flex-1 md:min-h-8 md:flex-none"
+                  aria-label={`Hapus produk ${p.name}`}
+                  title="Hapus"
+                  className="min-h-11 w-11 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive md:min-h-8 md:w-9"
                 >
-                  <TrashIcon className="h-3.5 w-3.5" />
-                  {deletingId === p.id ? "Menghapus…" : "Hapus"}
+                  <TrashIcon className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -255,8 +274,8 @@ function ProductCardSkeleton() {
       <Skeleton className="mt-2 h-5 w-20 rounded-full" />
       <Skeleton className="mt-3 h-5 w-28" />
       <div className="mt-3 flex gap-2 border-t border-border pt-3 md:justify-end">
-        <Skeleton className="h-11 flex-1 rounded-lg md:h-9 md:w-24" />
-        <Skeleton className="h-11 flex-1 rounded-lg md:h-9 md:w-24" />
+        <Skeleton className="h-11 flex-1 rounded-lg md:h-8 md:w-20 md:flex-none" />
+        <Skeleton className="h-11 w-11 shrink-0 rounded-lg md:h-8 md:w-9" />
       </div>
     </div>
   );

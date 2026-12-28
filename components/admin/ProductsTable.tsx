@@ -1,15 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import type { ProductRow } from "./useInfiniteProducts";
 import { Badge, Card, Skeleton, formatRupiah } from "./ui";
 import { PackageIcon, PencilIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -18,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { MoreHorizontalIcon } from "lucide-react";
 
 type Props = {
   items: ProductRow[];
@@ -42,20 +36,20 @@ export default function ProductsTable({
     <Card className="overflow-hidden">
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+          <TableRow className="bg-muted/50 hover:bg-transparent">
+            <TableHead className="h-10 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Produk
             </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+            <TableHead className="hidden h-10 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground xl:table-cell">
               Kategori
             </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+            <TableHead className="h-10 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Harga
             </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+            <TableHead className="h-10 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Status
             </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 min-w-24 bg-muted/95 px-4 text-right text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+            <TableHead className="h-10 min-w-36 px-4 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Aksi
             </TableHead>
           </TableRow>
@@ -65,6 +59,7 @@ export default function ProductsTable({
             const cover = [...(p.product_images ?? [])].sort(
               (a, b) => a.sort_order - b.sort_order,
             )[0];
+            const itemCount = p.product_items?.[0]?.count ?? 0;
             return (
               <TableRow key={p.id}>
                 <TableCell className="px-4 py-3">
@@ -73,37 +68,48 @@ export default function ProductsTable({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={cover.image_url}
-                        alt={p.name}
-                        className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
+                        alt=""
+                        className="h-11 w-11 shrink-0 rounded-lg border border-border object-cover"
                       />
                     ) : (
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                         <PackageIcon className="h-4 w-4" />
                       </span>
                     )}
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 truncate font-medium text-foreground">
-                        {p.name}
+                    <div className="min-w-0 max-w-[180px] xl:max-w-xs">
+                      <p className="flex min-w-0 items-center gap-1.5">
+                        <Link
+                          href={`/admin/products/${p.id}/edit`}
+                          className="truncate font-medium text-foreground underline-offset-4 hover:underline"
+                        >
+                          {p.name}
+                        </Link>
                         {p.cost_source === "vendor" && (
                           <Badge tone="blue">Vendor</Badge>
                         )}
                       </p>
-                      {p.description && (
-                        <p className="max-w-xs truncate text-xs text-muted-foreground">
-                          {p.description}
-                        </p>
-                      )}
+                      <p className="truncate text-xs text-muted-foreground">
+                        {p.description
+                          ? p.description
+                          : itemCount > 0
+                            ? `${itemCount} item di paket`
+                            : "Belum ada deskripsi"}
+                      </p>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-muted-foreground">
-                  {p.categories?.name ?? "—"}
+                <TableCell className="hidden px-4 py-3 text-muted-foreground xl:table-cell">
+                  <span className="block max-w-36 truncate">
+                    {p.categories?.name ?? "—"}
+                  </span>
                 </TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-3 font-medium tabular-nums text-foreground">
-                  {formatRupiah(p.price)}
+                <TableCell className="whitespace-nowrap px-4 py-3 tabular-nums">
+                  <span className="font-medium text-foreground">
+                    {formatRupiah(p.price)}
+                  </span>
                   {p.vendor_price != null && (
-                    <span className="block text-xs font-normal text-muted-foreground">
-                      vendor {formatRupiah(Number(p.vendor_price))} · margin{" "}
+                    <span className="mt-0.5 block max-w-36 whitespace-normal text-xs font-normal text-muted-foreground xl:max-w-none xl:whitespace-nowrap">
+                      Vendor {formatRupiah(Number(p.vendor_price))} · Margin{" "}
                       {formatRupiah(p.price - Number(p.vendor_price))}
                     </span>
                   )}
@@ -114,36 +120,34 @@ export default function ProductsTable({
                   </Badge>
                 </TableCell>
                 <TableCell className="whitespace-nowrap px-4 py-3 text-right">
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-1">
                     {deletingId === p.id ? (
-                      <span className="px-2 text-xs text-muted-foreground">
+                      <span className="px-2 py-1.5 text-xs text-muted-foreground">
                         Menghapus…
                       </span>
                     ) : (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Aksi untuk ${p.name}`}
-                          >
-                            <MoreHorizontalIcon />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => onEdit(p)}>
-                            <PencilIcon />
-                            Ubah
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => onDelete(p)}
-                          >
-                            <TrashIcon />
-                            Hapus
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onEdit(p)}
+                        >
+                          <PencilIcon className="h-3.5 w-3.5" />
+                          Ubah
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onDelete(p)}
+                          disabled={deletingId === p.id}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <TrashIcon className="h-3.5 w-3.5" />
+                          Hapus
+                        </Button>
+                      </>
                     )}
                   </div>
                 </TableCell>
@@ -155,7 +159,7 @@ export default function ProductsTable({
               <TableRow key={`loading-${i}`} aria-hidden="true">
                 <TableCell colSpan={5} className="p-4">
                   <div className="flex items-center gap-3">
-                    <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+                    <Skeleton className="h-11 w-11 shrink-0 rounded-lg" />
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <Skeleton className="h-4 w-1/3" />
                       <Skeleton className="h-3 w-1/2" />

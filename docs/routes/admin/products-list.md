@@ -22,20 +22,20 @@ Manage the product catalog: scan, filter, edit, delete. Works on desktop/tablet 
 | Screen | Default | Layout |
 | --- | --- | --- |
 | Phone (< 768px) | **Cards, forced** | 1 column; table and view toggle hidden |
-| Tablet (768–1024px) | Table | Cards: 2 columns |
-| Desktop (> 1024px) | Table | Cards: 3 columns |
+| Tablet (768–1023px) | **Cards** | 2 columns; toggle still lets the admin pick the table |
+| Desktop (≥ 1024px) | Table | Cards: 3 columns (2 columns at 768–1023px) |
 
-- The toggle switches table/cards on ≥ 768px and persists to `localStorage` (`productViewMode`), falling back to table.
+- The toggle switches table/cards on ≥ 768px and persists to `localStorage` (`productViewMode`). `useAdminViewMode` takes a `cardDefaultBelow` width — Products passes `1024`, so a tablet without a saved preference opens in cards (the table is cramped next to the sidebar), and an explicit table choice still sticks on tablet.
 - View switching via `matchMedia` — no reload, loaded items and scroll position are kept. Only one view is mounted at a time.
 - Both views are presentation-only with the same props (`items`, `deletingId`, `loadingMore`, `onEdit`, `onDelete`); `ProductCardList` also renders its own loading-more skeletons.
 
 ### Table
 
-Columns `PRODUK | KATEGORI | HARGA | STATUS | AKSI`. Sticky header (`sticky top-0`), `overflow-x-auto` wrapper, AKSI column has a fixed min-width so the actions never clip. The product name carries a small **Vendor** badge when `cost_source === 'vendor'` (no new column). Harga shows the price plus, when `vendor_price` is set, a muted `vendor Rp X · margin Rp Y` sub-line (margin = `price − vendor_price`, computed, never stored; vendor columns and `cost_source` are admin-only per the anon grants).
+Columns `PRODUK | KATEGORI | HARGA | STATUS | AKSI`, with `overflow-x-auto` as a fallback. The **Kategori** column shows only at ≥ 1280px (`xl`), so the table fits beside the sidebar at 1024–1279px. The product cell shows the cover thumbnail (or box icon), the product name as a link to the edit page, a small **Vendor** badge when `cost_source === 'vendor'`, and one muted line under the name (description, or "N item di paket" / "Belum ada deskripsi"). Harga shows the price plus, when `vendor_price` is set, a muted `Vendor Rp X · Margin Rp Y` sub-line (margin = `price − vendor_price`, computed, never stored; vendor columns and `cost_source` are admin-only per the anon grants); the sub-line wraps below 1280px. AKSI holds direct ghost **Ubah** / **Hapus** buttons (same pattern as the items table) instead of a dropdown; while deleting it shows "Menghapus…".
 
 ### Card
 
-White rounded card: cover image/box icon + name + status badge ("Aktif" green / "Nonaktif" gray) and, for a vendor product, a blue **Vendor** badge, 2-line truncated description, category chip, prominent price with a conditional light-gray vendor/margin strip, an "Isi Paket (N item)" count taken from `product_items(count)` before expanding (expanding still fetches and lists the rows), divider, then Ubah (outlined) and Hapus (red outlined) — 50%-width, ≥ 44px tall buttons on phones, right-aligned on desktop. Cards in a grid row stretch to equal heights.
+White rounded card: cover thumbnail/box icon (40×40, links to the edit page but is `tabIndex={-1}` + `aria-hidden` so keyboard users get one stop per card) + product name (2-line link to the edit page) + status badge ("Aktif" green / "Nonaktif" gray) and, for a vendor product, a blue **Vendor** badge, description truncated to 1 line on phones and 2 lines from `md` up, category chip, prominent price with a conditional light-gray vendor/margin strip, a collapsible "Isi Paket (N item)" taken from `product_items(count)` before expanding (expanding still fetches and lists the rows; the summary has a chevron and a ≥ 44px tap area on phones; the section is hidden when the count is 0), divider, then **Ubah** (primary button, fills the row on phones, ≥ 44px tall) and **Hapus** (icon-only ghost button with a destructive icon, 44px square on phones; `aria-label` names the product) — right-aligned on desktop. Cards in a grid row stretch to equal heights.
 
 ## Search & filters (server-side)
 
@@ -44,9 +44,12 @@ White rounded card: cover image/box icon + name + status badge ("Aktif" green / 
 | Search box (debounced 350 ms) | name, description (`ilike`, via API `search`) |
 | Kategori select | category id (options from `categories` table) |
 | Status select | Aktif / Nonaktif (`is_active`) |
-| Counter | "X dari Y produk" (X = items loaded, Y = API `total`) |
+| **Hapus filter** (ghost button) | shown only while any filter is active; resets all three |
+| Counter | "X dari Y produk" (X = items loaded, Y = API `total`), `aria-live="polite"` |
 
-Any filter change resets to batch 1 and scrolls to top. Empty filter result shows a **Reset Filter** action; a totally empty catalog shows **Tambah Produk**.
+Toolbar layout: on phones the search box and the counter share the first row, the two selects share the second row, and the filter reset is a small X button inside the search box (shown only while a filter is active). On phones the whole toolbar is sticky right below the fixed header (`top-12`, full-bleed `bg-muted`, `z-20`) so search and filters stay reachable during infinite scroll. From `md` up the controls return to one row with the **Hapus filter** ghost button next to the counter and the table/card toggle.
+
+Any filter change resets to batch 1 and scrolls to top. Empty filter result shows a **Reset Filter** button; a totally empty catalog shows a **Tambah Produk** button. Error and empty states use standard buttons instead of text links.
 
 ### Filter persistence
 
@@ -56,7 +59,7 @@ Filters survive navigation (`usePersistentFilters`): URL params (`?q=&cat=&statu
 
 - `useInfiniteProducts({ search, category, status })`: appends 12-item batches, tracks `items/page/hasMore/loading/loadingMore/error/total`; stale responses dropped via request id + `AbortController`; appended items deduped by id.
 - One sentinel element after the active view, observed by an `IntersectionObserver` with `rootMargin: 200px`; a post-load visibility re-check covers the "sentinel already on screen" case (initial short page, after delete).
-- No pagination controls and no "Load more" button. End of data shows **"Semua produk sudah ditampilkan"**; a failed batch shows **"Gagal memuat. Coba lagi"** with a manual retry (no auto-retry loop).
+- No pagination controls and no "Load more" button. End of data shows **"Semua produk sudah ditampilkan"**; a failed batch shows **"Gagal memuat. Coba lagi"** with a manual retry (outline `Button`, no auto-retry loop).
 
 ## States
 

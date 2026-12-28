@@ -282,14 +282,25 @@ export function useInfiniteSentinel({
  * Admin list view mode: phones always render cards; larger screens use
  * the persisted localStorage preference, falling back to the table.
  */
-export function useAdminViewMode(storageKey: string) {
+export function useAdminViewMode(
+  storageKey: string,
+  /** Below this width (and above phone) the default view is cards. */
+  cardDefaultBelow = 0,
+) {
   const [viewMode, setViewMode] = useState<"table" | "card">("table");
   const [isPhone, setIsPhone] = useState(false);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      if (saved === "card" || saved === "table") setViewMode(saved);
+      if (saved === "card" || saved === "table") {
+        setViewMode(saved);
+      } else if (
+        cardDefaultBelow > 0 &&
+        window.innerWidth < cardDefaultBelow
+      ) {
+        setViewMode("card");
+      }
     } catch {
       // storage unavailable — default to table
     }
@@ -298,7 +309,7 @@ export function useAdminViewMode(storageKey: string) {
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
-  }, [storageKey]);
+  }, [storageKey, cardDefaultBelow]);
 
   const switchView = useCallback(
     (mode: "table" | "card") => {

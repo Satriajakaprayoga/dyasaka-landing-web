@@ -18,9 +18,10 @@ import ConfirmModal, {
   ImpactBookingList,
   type ImpactBookingRef,
 } from "./ConfirmModal";
-import { Card, EmptyState, btnSecondary } from "./ui";
+import { Card, EmptyState } from "./ui";
 import { ProductCardsSkeleton, ProductTableRowsSkeleton } from "./skeletons";
-import { GridViewIcon, TableIcon } from "./icons";
+import { GridViewIcon, PlusIcon, TableIcon, XIcon } from "./icons";
+import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
@@ -109,7 +110,13 @@ export default function ProductsView() {
   // ---------- view mode ----------
   // Phones always get cards; larger screens use the persisted preference
   // (localStorage "productViewMode"), falling back to the table.
-  const { viewMode, switchView, showCards } = useAdminViewMode(VIEW_MODE_KEY);
+  // Phones always get cards; tablets (with the sidebar open) get cards by
+  // default too; larger screens use the persisted preference
+  // (localStorage "productViewMode"), falling back to the table.
+  const { viewMode, switchView, showCards } = useAdminViewMode(
+    VIEW_MODE_KEY,
+    1024,
+  );
 
   // Filter changes restart from batch 1 — scroll back to the top
   // (skipped on the initial mount).
@@ -254,28 +261,55 @@ export default function ProductsView() {
     filters.q.trim() !== "" || filters.cat !== "all" || filters.status !== "all";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {deleteError && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
           {deleteError}
         </p>
       )}
 
-      {/* Toolbar (shared by both views) */}
-      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-        <InputGroup className="md:w-64">
+      {/* Toolbar (shared by both views). Phones: search + counter on one row,
+          filters on the next; the filter reset sits inside the search box. */}
+      <div className="sticky top-12 z-20 -mx-4 -mt-2 flex flex-wrap items-center gap-2 bg-muted px-4 py-2 md:static md:mx-0 md:mt-0 md:bg-transparent md:p-0">
+        <InputGroup className="min-w-0 flex-1 md:min-w-56 md:max-w-sm">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            placeholder="Cari nama / deskripsi produk…"
+            placeholder="Cari produk…"
             value={filters.q}
             onChange={(e) => setFilter({ q: e.target.value })}
             aria-label="Cari produk"
+            className="appearance-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
           />
+          {hasFilters && (
+            <InputGroupAddon align="inline-end" className="pr-1 md:hidden">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={resetFilters}
+                aria-label="Hapus filter"
+                className="size-7 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="h-4 w-4" />
+              </Button>
+            </InputGroupAddon>
+          )}
         </InputGroup>
-        <div className="grid grid-cols-2 gap-2 md:contents">
+        <span
+          aria-live="polite"
+          className="shrink-0 text-xs tabular-nums text-muted-foreground md:hidden"
+        >
+          {list.loading
+            ? "Memuat…"
+            : `${list.items.length} dari ${list.total} produk`}
+        </span>
+        <div className="grid w-full grid-cols-2 items-center gap-2 md:contents">
           <Select
             value={filters.cat}
             onValueChange={(value) => setFilter({ cat: value })}
@@ -308,9 +342,26 @@ export default function ProductsView() {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex items-center gap-2 md:ml-auto">
-          <span className="text-xs text-muted-foreground">
-            {list.loading ? "Memuat…" : `${list.items.length} dari ${list.total} produk`}
+        <div className="hidden items-center gap-2 md:ml-auto md:flex">
+          {hasFilters && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={resetFilters}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <XIcon className="h-3.5 w-3.5" />
+              Hapus filter
+            </Button>
+          )}
+          <span
+            aria-live="polite"
+            className="text-xs tabular-nums text-muted-foreground"
+          >
+            {list.loading
+              ? "Memuat…"
+              : `${list.items.length} dari ${list.total} produk`}
           </span>
           <ToggleGroup
             type="single"
@@ -355,9 +406,9 @@ export default function ProductsView() {
             title="Gagal memuat"
             subtitle="Periksa koneksi internet Anda lalu coba lagi."
           >
-            <button type="button" onClick={list.retry} className={btnSecondary}>
+            <Button type="button" variant="outline" onClick={list.retry}>
               Coba Lagi
-            </button>
+            </Button>
           </EmptyState>
         </Card>
       ) : list.items.length === 0 ? (
@@ -367,25 +418,22 @@ export default function ProductsView() {
               title="Produk tidak ditemukan"
               subtitle="Coba ubah kata kunci atau reset filter."
             >
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-sm font-medium text-foreground underline underline-offset-4"
-              >
+              <Button type="button" variant="outline" onClick={resetFilters}>
+                <XIcon className="h-4 w-4" />
                 Reset Filter
-              </button>
+              </Button>
             </EmptyState>
           ) : (
             <EmptyState
               title="Belum ada produk"
               subtitle="Tambahkan produk pertama untuk melengkapi katalog."
             >
-              <Link
-                href="/admin/products/new"
-                className="text-sm font-medium text-foreground underline underline-offset-4"
-              >
-                Tambah Produk
-              </Link>
+              <Button asChild>
+                <Link href="/admin/products/new">
+                  <PlusIcon className="h-4 w-4" />
+                  Tambah Produk
+                </Link>
+              </Button>
             </EmptyState>
           )}
         </Card>
@@ -413,13 +461,9 @@ export default function ProductsView() {
       {!list.loading && list.error && list.items.length > 0 && (
         <div className="flex items-center justify-center gap-3 py-2">
           <p className="text-sm text-destructive">Gagal memuat. Coba lagi</p>
-          <button
-            type="button"
-            onClick={list.retry}
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted/50"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={list.retry}>
             Coba Lagi
-          </button>
+          </Button>
         </div>
       )}
 
@@ -431,7 +475,7 @@ export default function ProductsView() {
 
       <ConfirmModal
         open={confirmRow !== null}
-        title={confirmRow ? `Hapus produk "${confirmRow.name}"?` : ""}
+        title={confirmRow ? `Hapus produk “${confirmRow.name}”?` : ""}
         description="Tindakan ini tidak dapat dibatalkan."
         busy={deletingId !== null}
         disabled={impact?.blocked ?? false}
