@@ -25,7 +25,7 @@ const STEPS = [
 
 export function HowToOrder() {
   return (
-    <section className="bg-linear-to-b from-white to-pink-50/50 py-14 sm:py-20">
+    <section id="cara-pesan" className="scroll-mt-20 bg-linear-to-b from-white to-pink-50/50 py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <SectionHeading
           eyebrow="Cara Pesan"
@@ -36,17 +36,17 @@ export function HowToOrder() {
           {STEPS.map((step, index) => (
             <li
               key={step.title}
-              className="relative rounded-2xl border border-gray-200 bg-white p-5 shadow-xs"
+              className="relative rounded-2xl border border-[#352513]/10 bg-white p-5 shadow-xs"
             >
               <span
                 aria-hidden="true"
-                className="absolute left-full top-10 hidden h-0 w-4 border-t-2 border-dashed border-pink-200 lg:block"
+                className="absolute left-full top-10 hidden h-0 w-4 border-t-2 border-dashed border-[#e3cfa8] lg:block"
               />
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-100 font-bold text-pink-700">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f3e6cd] font-semibold text-[#6e4610]">
                 {index + 1}
               </div>
-              <h3 className="mt-4 font-semibold text-gray-900">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-gray-500">
+              <h3 className="mt-4 font-semibold text-[#352513]">{step.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#5c4a35]">
                 {step.description}
               </p>
             </li>

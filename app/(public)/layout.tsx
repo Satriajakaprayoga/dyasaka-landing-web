@@ -1,14 +1,24 @@
-import Image from "next/image";
-import Link from "next/link";
 import PageTransition from "@/components/admin/PageTransition";
 import AttributionTracker from "@/components/AttributionTracker";
 import { SiteFooter } from "@/components/landing/SiteFooter";
+import { PublicHeader } from "@/components/landing/PublicHeader";
+import { buildGeneralWhatsAppLink } from "@/lib/booking-helpers";
+import {
+  getPublicCompanyProfile,
+  getWhatsAppNumber,
+} from "@/lib/company-profile";
 
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [profile, whatsappNumber] = await Promise.all([
+    getPublicCompanyProfile(),
+    getWhatsAppNumber(),
+  ]);
+  const waLink = buildGeneralWhatsAppLink(whatsappNumber);
+
   return (
     <div className="theme-brown min-h-screen bg-[#F6EEDF]">
       <AttributionTracker />
@@ -18,37 +28,11 @@ export default function PublicLayout({
       >
         Lewati ke konten
       </a>
-      <header className="sticky top-0 z-40 border-b border-[#3525131f] bg-[#F6EEDF]/95 backdrop-blur">
-        <nav className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/" aria-label="Dyasaka Decoration — Beranda">
-            <Image
-              src="/brand/dyasaka-logo-ink.svg"
-              alt="Dyasaka Decoration"
-              width={110}
-              height={49}
-              unoptimized
-              priority
-            />
-          </Link>
-          <div className="flex gap-4 text-sm">
-            <Link
-              href="/catalog"
-              className="hover:text-pink-600 transition"
-            >
-              Katalog
-            </Link>
-            <Link href="/gallery" className="hover:text-pink-600 transition">
-              Galeri
-            </Link>
-            <Link
-              href="/availability"
-              className="hover:text-pink-600 transition"
-            >
-              Ketersediaan
-            </Link>
-          </div>
-        </nav>
-      </header>
+      <PublicHeader
+        waLink={waLink}
+        phone={profile?.phone ?? null}
+        address={profile?.address ?? null}
+      />
       <PageTransition>{children}</PageTransition>
       <SiteFooter />
     </div>

@@ -26,7 +26,7 @@ export function ProductCard({
       href={`/product/${product.id}`}
       className="group block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-lg"
     >
-      <div className="relative aspect-square overflow-hidden bg-pink-50">
+      <div className="relative aspect-4/5 overflow-hidden bg-[#f2e9d9]">
         {cover ? (
           <Image
             src={cover.image_url}
@@ -37,22 +37,22 @@ export function ProductCard({
             className="object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-pink-300">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#b08432]">
             <GununganIcon className="h-10 w-10" />
             <span className="text-xs">Tanpa foto</span>
           </div>
         )}
       </div>
-      <div className="space-y-1 p-4">
+      <div className="space-y-1.5 p-5">
         {product.categories?.name && (
-          <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8a5a12]">
             {product.categories.name}
           </p>
         )}
-        <h3 className="line-clamp-2 font-semibold leading-snug text-gray-900 transition group-hover:text-pink-600">
+        <h3 className="line-clamp-2 font-semibold leading-snug text-[#352513] transition group-hover:text-[#8a5a12]">
           {product.name}
         </h3>
-        <p className="pt-1 font-bold text-pink-600">
+        <p className="pt-1 font-display text-xl text-[#352513]">
           Rp {product.price.toLocaleString("id-ID")}
         </p>
       </div>

@@ -30,7 +30,7 @@ const FAQS = [
 
 export function FaqSection() {
   return (
-    <section className="bg-linear-to-b from-white to-pink-50/50 py-14 sm:py-20">
+    <section className="bg-[#faf5eb] py-14 sm:py-20">
       <div className="mx-auto max-w-3xl px-4">
         <SectionHeading
           eyebrow="FAQ"
@@ -41,9 +41,9 @@ export function FaqSection() {
           {FAQS.map((faq) => (
             <details
               key={faq.question}
-              className="group rounded-2xl border border-gray-200 bg-white transition open:border-pink-300 hover:border-pink-200"
+              className="group rounded-2xl border border-[#352513]/10 bg-white transition open:border-[#c8902a]/60 hover:border-[#c8902a]/40"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium text-[#352513] [&::-webkit-details-marker]:hidden">
                 {faq.question}
                 <svg
                   viewBox="0 0 24 24"
@@ -52,13 +52,13 @@ export function FaqSection() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-4 w-4 shrink-0 text-pink-500 transition-transform duration-200 group-open:rotate-180"
+                  className="h-4 w-4 shrink-0 text-[#8a5a12] transition-transform duration-200 group-open:rotate-180"
                   aria-hidden="true"
                 >
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </summary>
-              <p className="px-4 pb-4 text-sm leading-relaxed text-gray-500">
+              <p className="px-4 pb-4 text-sm leading-relaxed text-[#5c4a35]">
                 {faq.answer}
               </p>
             </details>

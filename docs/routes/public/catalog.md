@@ -15,7 +15,7 @@ Customer-facing product catalog. Only active products (`is_active = true`) are s
 
 1. **Header** — title + tagline, live result count ("X produk ditemukan", `aria-live`).
 2. **Filter form** (single GET form): search input with icon + **Cari** button; below it a sort select and a **Harga** popover (`<details>`, works without JS) with min/max inputs + Terapkan.
-3. **Category pills** — horizontal-scrollable links (one GET-free navigation per pill), active pill filled pink. "Semua" clears the category.
+3. **Category pills** — horizontal-scrollable links (one GET-free navigation per pill), active pill filled dark brown. "Semua" clears the category.
 4. **Active filter chips** — one removable chip (`×`) per active filter (search, category, min/max price, sort) + **Reset semua**.
 5. **Product grid** (3 columns on desktop) or the **empty state** with a "Reset semua filter" CTA.
 6. **Pagination.**
@@ -49,9 +49,9 @@ filtered set and the page slices it.
 
 ## Card & UX details
 
-- Card: rounded-2xl, hover lift + shadow, image zoom on hover, `line-clamp-2` name, pink bold price.
+- Card: rounded-3xl, hover lift + shadow, 4/5 cover image with zoom on hover, `line-clamp-2` name, serif price.
 - `next/image` with `sizes` for responsive loading; first 3 images `priority` (LCP).
-- No-photo placeholder: branded balloon icon on a pink-50 tile ("Tanpa foto").
+- No-photo placeholder: branded gunungan icon on a cream tile ("Tanpa foto").
 - Sort select auto-submits the form on change (`requestSubmit` — progressive enhancement; the Cari button still applies it without JS).
 
 ## Pagination

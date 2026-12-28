@@ -80,49 +80,9 @@ html.dark {
   animation: balloon-float 1.6s ease-in-out infinite;
 }
 
-@keyframes balloon-drift {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-4deg);
-  }
-  50% {
-    transform: translateY(-28px) rotate(5deg);
-  }
-}
-
-.animate-balloon-drift {
-  animation: balloon-drift 7s ease-in-out infinite;
-}
-
-@keyframes confetti-fall {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-    opacity: 0.7;
-  }
-  50% {
-    transform: translateY(18px) rotate(45deg);
-    opacity: 1;
-  }
-}
-
-.animate-confetti-fall {
-  animation: confetti-fall 4.5s ease-in-out infinite;
-}
-
-/* Keyboard focus must stay visible even where a component removed the
-   browser default with `outline-none`. Unlayered so it wins over the
-   Tailwind utility layer. */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #db2777;
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-page-in,
-  .animate-balloon-float,
-  .animate-balloon-drift,
-  .animate-confetti-fall {
+  .animate-balloon-float {
     animation: none;
   }
 }
@@ -309,7 +269,8 @@ html.dark {
   color: #352513;
 }
 
-.theme-brown :is(h1, h2, h3) {
+.theme-brown :is(h1, h2),
+.font-display {
   font-family: Gambarino, Georgia, serif;
   font-weight: 400;
   letter-spacing: -0.012em;
@@ -319,8 +280,4 @@ html.dark {
 .batik-kawung {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23352513' stroke-opacity='.16' stroke-width='1.2'%3E%3Cellipse cx='14' cy='14' rx='7' ry='10'/%3E%3Cellipse cx='42' cy='14' rx='7' ry='10'/%3E%3Cellipse cx='14' cy='42' rx='7' ry='10'/%3E%3Cellipse cx='42' cy='42' rx='7' ry='10'/%3E%3Ccircle cx='28' cy='28' r='2'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 56px 56px;
-}
-
-.theme-brown :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline-color: #8a5a12;
 }

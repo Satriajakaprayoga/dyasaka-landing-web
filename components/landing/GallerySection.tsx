@@ -8,40 +8,37 @@ export type GalleryImage = {
   productName: string;
 };
 
-// Fixed aspect cycle — masonry variety without randomness (hydration-safe).
-const ASPECTS = ["aspect-4/3", "aspect-square", "aspect-3/4"] as const;
-
 export function GallerySection({ images }: { images: GalleryImage[] }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+    <section className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:py-20">
       <SectionHeading
         eyebrow="Galeri"
-        title="Hasil Karya Kami"
-        description="Lihat beberapa dekorasi yang pernah kami pasang — ketuk foto untuk melihat detail paketnya."
+        title="Foto asli dekorasi kami"
+        description="Semua foto di sini adalah dokumentasi dekorasi Dyasaka, bukan foto stok. Ketuk foto untuk membuka paketnya."
       />
-      <div className="mt-10 columns-2 gap-4 sm:columns-3 *:mb-4">
+      <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {images.map((image, index) => (
           <Link
             key={`${image.productId}-${image.url}`}
             href={`/product/${image.productId}`}
-            className={`group relative block overflow-hidden rounded-2xl ${ASPECTS[index % ASPECTS.length]}`}
+            className="group relative aspect-4/5 overflow-hidden rounded-2xl bg-[#f2e9d9] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8a5a12]"
           >
             <Image
               src={image.url}
               alt={image.productName}
               fill
-              sizes="(max-width: 640px) 50vw, 33vw"
+              sizes="(max-width: 640px) 50vw, 25vw"
               className="object-cover transition duration-300 group-hover:scale-105"
             />
           </Link>
         ))}
       </div>
-      <div className="mt-7 text-center">
+      <div className="mt-8 text-center">
         <Link
           href="/gallery"
-          className="inline-flex rounded-xl border border-pink-200 bg-white px-5 py-2.5 text-sm font-semibold text-pink-700 transition hover:border-pink-300 hover:bg-pink-50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#352513]/20 px-5 py-3 text-sm font-semibold text-[#352513] transition hover:border-[#352513]/50 hover:bg-[#352513]/5"
         >
-          Lihat semua foto
+          Lihat galeri lengkap <span aria-hidden="true">&rarr;</span>
         </Link>
       </div>
     </section>

@@ -195,10 +195,10 @@ export default async function ProductPage(props: {
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
       <Link
         href="/catalog"
-        className="inline-flex items-center gap-1 text-sm font-medium text-gray-500 transition:hover:text-pink-600"
+        className="inline-flex items-center gap-1 text-sm font-medium text-[#5c4a35] transition hover:text-[#8a5a12]"
       >
         &lsaquo; Kembali ke Katalog
       </Link>
@@ -209,29 +209,31 @@ export default async function ProductPage(props: {
         {/* Buy box */}
         <div>
           {categoryName && (
-            <p className="text-[11px] font-medium uppercase tracking-wider text-pink-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8a5a12]">
               {categoryName}
             </p>
           )}
-          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-gray-900">
+          <h1 className="mt-2 text-4xl leading-[1.05] text-[#352513] sm:text-5xl">
             {product.name}
           </h1>
-          <p className="mt-3 text-3xl font-bold text-pink-600">
+          <p className="mt-4 font-display text-3xl text-[#352513]">
             Rp {product.price.toLocaleString("id-ID")}
           </p>
 
           {product.description && (
             <div className="mt-8">
-              <h2 className="font-semibold text-gray-900">Deskripsi</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-600">
+              <h2 className="font-display text-2xl text-[#352513]">Deskripsi</h2>
+              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[#5c4a35]">
                 {product.description}
               </p>
             </div>
           )}
 
-          <div className="mt-8 rounded-2xl border border-gray-100 bg-gray-50 p-5">
-            <h2 className="font-semibold text-gray-900">Tertarik dengan paket ini?</h2>
-            <p className="mt-1 text-sm text-gray-500">
+          <div className="mt-8 rounded-3xl border border-[#352513]/10 bg-[#faf5eb] p-6">
+            <h2 className="font-display text-2xl text-[#352513]">
+              Tertarik dengan paket ini?
+            </h2>
+            <p className="mt-1 text-sm text-[#5c4a35]">
               Konsultasi tema, tanggal, dan harga langsung dengan admin kami.
             </p>
             {waLink && (
@@ -239,18 +241,18 @@ export default async function ProductPage(props: {
                 href={waLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition:hover:bg-green-700 active:scale-[0.98]"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#352513] px-5 py-3.5 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823] active:scale-[0.98]"
               >
                 <WhatsAppIcon className="h-5 w-5" /> Tanya via WhatsApp
               </a>
             )}
 
             <div
-              className="my-3 flex items-center gap-3 text-xs text-gray-500"
+              className="my-4 flex items-center gap-3 text-xs text-[#6b5843]"
               aria-hidden="true"
             >
-              <span className="h-px flex-1 bg-gray-200" /> atau langsung booking
-              <span className="h-px flex-1 bg-gray-200" />
+              <span className="h-px flex-1 bg-[#352513]/10" /> atau langsung booking
+              <span className="h-px flex-1 bg-[#352513]/10" />
             </div>
 
             <BookingModal
@@ -262,11 +264,11 @@ export default async function ProductPage(props: {
 
           {recipeItems.length > 0 && (
             <div className="mt-8">
-              <h2 className="font-semibold text-gray-900">Paket Termasuk</h2>
-              <ul className="mt-3 space-y-2">
+              <h2 className="font-display text-2xl text-[#352513]">Paket Termasuk</h2>
+              <ul className="mt-4 space-y-2.5">
                 {recipeItems.map((item) => (
-                  <li key={item.id} className="flex items-start gap-2.5 text-sm text-gray-600">
-                    <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                  <li key={item.id} className="flex items-start gap-2.5 text-[15px] text-[#5c4a35]">
+                    <CheckIcon className="mt-1 h-4 w-4 shrink-0 text-[#8a5a12]" />
                     <span>
                       <span className="font-semibold text-gray-900">
                         {item.quantity}&times;
@@ -289,7 +291,7 @@ export default async function ProductPage(props: {
           resolveSocialEmbed() decides which, by URL (lib/social-embed.ts). */}
       {socialLinks && socialLinks.length > 0 && (
         <div className="mt-8">
-          <h2 className="font-semibold text-gray-900 mb-3">Sosial Media</h2>
+          <h2 className="mb-3 font-display text-2xl text-[#352513]">Sosial Media</h2>
           <ul className="space-y-5">
             {socialLinks.map((link) => {
               const platform = link.social_media.trim().toLowerCase();
@@ -315,7 +317,7 @@ export default async function ProductPage(props: {
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-pink-600 hover:underline text-sm"
+                      className="text-sm text-[#8a5a12] hover:underline"
                     >
                       {['youtube', 'instagram', 'tiktok', 'facebook'].includes(
                         platform,
@@ -345,13 +347,13 @@ export default async function ProductPage(props: {
 
       {/* Availability */}
       <section
-        className="mt-12 border-t border-gray-100 pt-8"
+        className="mt-12 border-t border-[#352513]/10 pt-8"
         aria-labelledby="availability-heading"
       >
-        <h2 id="availability-heading" className="text-lg font-semibold text-gray-900">
+        <h2 id="availability-heading" className="font-display text-2xl text-[#352513]">
           Cek Ketersediaan Tanggal
         </h2>
-        <p className="mt-1 max-w-lg text-sm text-gray-500">
+        <p className="mt-1 max-w-lg text-sm text-[#5c4a35]">
           Hijau berarti tanggal masih tersedia, merah berarti sudah penuh. Pilih tanggal
           yang diinginkan, lalu konfirmasi lewat WhatsApp.
         </p>

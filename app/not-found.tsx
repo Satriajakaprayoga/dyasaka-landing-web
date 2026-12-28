@@ -17,22 +17,25 @@ export default function NotFound() {
           unoptimized
           aria-hidden="true"
         />
-        <h1 className="mt-4 text-2xl font-bold text-gray-900">
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-[#8a5a12]">
+          404
+        </p>
+        <h1 className="mt-2 font-display text-4xl leading-tight text-[#352513] sm:text-5xl">
           Halaman tidak ditemukan
         </h1>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-3 text-sm leading-relaxed text-[#5c4a35]">
           Tautan yang Anda buka mungkin sudah dipindahkan atau tidak pernah ada.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             href="/"
-            className="rounded-xl bg-pink-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-pink-700"
+            className="rounded-full bg-[#352513] px-5 py-3 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823] active:scale-95"
           >
             Kembali ke Beranda
           </Link>
           <Link
             href="/catalog"
-            className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:border-pink-300 hover:text-pink-600"
+            className="rounded-full border border-[#352513]/20 bg-white px-5 py-3 text-sm font-semibold text-[#352513] transition hover:border-[#352513]/50 hover:bg-[#352513]/5 active:scale-95"
           >
             Lihat Katalog
           </Link>

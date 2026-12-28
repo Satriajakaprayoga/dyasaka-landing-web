@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
-import type { Category, ProductImage } from '@/lib/types';
+import type { Category } from '@/lib/types';
 import { getHomepageCategories } from '@/lib/featured-categories';
 import { Hero } from '@/components/landing/Hero';
 import { PackagesSection } from '@/components/landing/PackagesSection';
@@ -10,7 +10,6 @@ import {
   type GalleryImage,
 } from '@/components/landing/GallerySection';
 import { HowToOrder } from '@/components/landing/HowToOrder';
-import { Testimonials } from '@/components/landing/Testimonials';
 import { FaqSection } from '@/components/landing/FaqSection';
 import { CtaBand } from '@/components/landing/CtaBand';
 import type { LandingProduct } from '@/components/landing/ProductCard';
@@ -36,10 +35,15 @@ export const metadata: Metadata = {
   },
 };
 
-type GallerySource = Pick<ProductImage, 'image_url' | 'sort_order'>;
+type GalleryRow = {
+  id: string;
+  image_url: string;
+  product_id: string;
+  products: { name: string } | null;
+};
 
 export default async function HomePage() {
-  const [featured, categoryRows] = await Promise.all([
+  const [featured, categoryRows, galleryRows] = await Promise.all([
     supabase
       .from('products')
       // Explicit columns — anon only has column-level SELECT on products
@@ -51,31 +55,54 @@ export default async function HomePage() {
       .order('created_at', { ascending: false })
       .limit(FEATURED_LIMIT),
     supabase.from('categories').select('*'),
+    supabase
+      .from('product_images')
+      .select('id, image_url, product_id, products!inner(name)')
+      .eq('products.is_active', true)
+      .order('created_at', { ascending: false })
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(24),
   ]);
 
   const products = (featured.data ?? []) as unknown as LandingProduct[];
   const categories = getHomepageCategories((categoryRows.data ?? []) as Category[]);
 
-  const galleryImages: GalleryImage[] = products
-    .flatMap((p) =>
-      [...p.product_images]
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((img: GallerySource) => ({
-          url: img.image_url,
-          productId: p.id,
-          productName: p.name,
-        })),
-    )
-    .slice(0, 9);
+  const heroImage =
+    products
+      .map((product) => {
+        const cover = [...product.product_images].sort(
+          (a, b) => a.sort_order - b.sort_order,
+        )[0];
+        return cover ? { url: cover.image_url, alt: product.name } : null;
+      })
+      .find((image): image is { url: string; alt: string } => image !== null) ??
+    null;
+
+  const allGalleryImages: GalleryImage[] = (
+    (galleryRows.data ?? []) as unknown as GalleryRow[]
+  ).map((row) => ({
+    url: row.image_url,
+    productId: row.product_id,
+    productName: row.products?.name ?? 'Dekorasi balon',
+  }));
+  // Show one photo per product first for variety, then fill with extra photos.
+  const coverImages = allGalleryImages.filter(
+    (image, index) =>
+      allGalleryImages.findIndex((other) => other.productId === image.productId) === index,
+  );
+  const galleryImages = [
+    ...coverImages,
+    ...allGalleryImages.filter((image) => !coverImages.includes(image)),
+  ].slice(0, 8);
 
   return (
     <main>
-      <Hero />
+      <Hero image={heroImage} hasPackages={products.length > 0} />
       {products.length > 0 && <PackagesSection products={products} />}
       {categories.length > 0 && <CategoryShowcase categories={categories} />}
-      {galleryImages.length > 0 && <GallerySection images={galleryImages} />}
       <HowToOrder />
-      <Testimonials />
+      {galleryImages.length > 0 && <GallerySection images={galleryImages} />}
       <FaqSection />
       <CtaBand />
     </main>

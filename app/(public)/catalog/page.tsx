@@ -160,11 +160,11 @@ function SearchIcon({ className }: { className?: string }) {
 }
 
 const pillActive =
-  'whitespace-nowrap rounded-full bg-pink-600 px-4 py-1.5 text-sm font-medium text-white';
+  'whitespace-nowrap rounded-full bg-[#352513] px-4 py-2 text-sm font-semibold text-[#F6EEDF]';
 const pillIdle =
-  'whitespace-nowrap rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm text-gray-600 transition hover:border-pink-300 hover:text-pink-600';
+  'whitespace-nowrap rounded-full border border-[#352513]/15 bg-white px-4 py-2 text-sm text-[#4a3823] transition hover:border-[#8a5a12]/50 hover:text-[#8a5a12]';
 const chip =
-  'inline-flex items-center gap-1 rounded-full bg-pink-50 px-3 py-1.5 text-xs font-medium text-pink-700 transition hover:bg-pink-100';
+  'inline-flex items-center gap-1 rounded-full bg-[#f7efdf] px-3 py-1.5 text-xs font-medium text-[#6e4610] transition hover:bg-[#f3e6cd]';
 
 export default async function CatalogPage(props: {
   searchParams: Promise<SearchParams>;
@@ -204,37 +204,39 @@ export default async function CatalogPage(props: {
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
       {/* Header */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">Katalog</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="font-display text-4xl leading-none text-[#352513] sm:text-5xl">
+            Katalog
+          </h1>
+          <p className="mt-2 text-sm text-[#5c4a35]">
             Dekorasi balon untuk setiap momen spesial Anda
           </p>
         </div>
-        <p className="text-sm text-gray-500" aria-live="polite">
+        <p className="text-sm text-[#5c4a35]" aria-live="polite">
           {result.total} produk ditemukan
         </p>
       </div>
 
       {/* Search, sort, price */}
-      <form method="get" className="mb-3 space-y-2">
+      <form method="get" className="mb-4 space-y-2">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a5a12]" />
             <input
               type="search"
               name="q"
               defaultValue={searchParams.q}
               placeholder="Cari dekorasi balon…"
               aria-label="Cari produk"
-              className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 outline-hidden transition placeholder:text-gray-400 focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+              className="w-full rounded-full border border-[#352513]/15 bg-white py-3 pl-11 pr-4 text-sm text-[#352513] outline-hidden transition placeholder:text-[#a8957c] focus:border-[#8a5a12] focus:ring-2 focus:ring-[#e3cfa8]"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-pink-700 active:scale-95"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#352513] px-5 py-3 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823] active:scale-95"
           >
             <SearchIcon className="h-4 w-4 sm:hidden" />
             <span className="hidden sm:inline">Cari</span>
@@ -243,7 +245,7 @@ export default async function CatalogPage(props: {
         <div className="flex flex-wrap items-center gap-2">
           <SortSelect defaultValue={searchParams.sort ?? ''} />
           <details className="relative">
-            <summary className="inline-flex cursor-pointer list-none select-none items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 outline-hidden transition hover:border-pink-300 hover:text-pink-600 [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex cursor-pointer list-none select-none items-center gap-1.5 rounded-full border border-[#352513]/15 bg-white px-4 py-2.5 text-sm text-[#4a3823] outline-hidden transition hover:border-[#8a5a12]/50 hover:text-[#8a5a12] [&::-webkit-details-marker]:hidden">
               Harga
               <svg
                 viewBox="0 0 24 24"
@@ -252,13 +254,13 @@ export default async function CatalogPage(props: {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="h-3.5 w-3.5 text-gray-400"
+                className="h-3.5 w-3.5 text-[#a8957c]"
                 aria-hidden="true"
               >
                 <path d="m6 9 6 6 6-6" />
               </svg>
             </summary>
-            <div className="absolute left-0 z-10 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-3 shadow-lg">
+            <div className="absolute left-0 z-10 mt-2 w-64 rounded-2xl border border-[#352513]/10 bg-white p-3 shadow-lg">
               <div className="flex items-center gap-2">
                 <MoneyInput
                   name="min_price"
@@ -266,21 +268,21 @@ export default async function CatalogPage(props: {
                   placeholder="Min"
                   defaultValue={searchParams.min_price}
                   aria-label="Harga minimum"
-                  className="h-auto w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+                  className="h-auto w-full rounded-xl border border-[#352513]/15 px-3 py-2 text-sm outline-hidden transition focus:border-[#8a5a12] focus:ring-2 focus:ring-[#e3cfa8]"
                 />
-                <span className="text-gray-400">&ndash;</span>
+                <span className="text-[#a8957c]">&ndash;</span>
                 <MoneyInput
                   name="max_price"
                   min={0}
                   placeholder="Maks"
                   defaultValue={searchParams.max_price}
                   aria-label="Harga maksimum"
-                  className="h-auto w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-hidden transition focus:border-pink-400 focus:ring-2 focus:ring-pink-100"
+                  className="h-auto w-full rounded-xl border border-[#352513]/15 px-3 py-2 text-sm outline-hidden transition focus:border-[#8a5a12] focus:ring-2 focus:ring-[#e3cfa8]"
                 />
               </div>
               <button
                 type="submit"
-                className="mt-3 w-full rounded-lg bg-pink-600 py-2 text-sm font-medium text-white transition hover:bg-pink-700"
+                className="mt-3 w-full rounded-full bg-[#352513] py-2 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823]"
               >
                 Terapkan
               </button>
@@ -338,7 +340,7 @@ export default async function CatalogPage(props: {
               {sortLabel} <span aria-hidden="true">&times;</span>
             </Link>
           )}
-          <Link href="/catalog" className="ml-1 text-sm font-medium text-pink-600 hover:underline">
+          <Link href="/catalog" className="ml-1 text-sm font-medium text-[#8a5a12] hover:underline">
             Reset semua
           </Link>
         </div>
@@ -346,16 +348,16 @@ export default async function CatalogPage(props: {
 
       {/* Results */}
       {pageItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 py-16 text-center">
-          <GununganIcon className="h-12 w-12 text-pink-200" />
-          <p className="mt-4 font-medium text-gray-900">Tidak ada produk yang cocok</p>
-          <p className="mt-1 max-w-xs text-sm text-gray-500">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#352513]/20 bg-[#faf5eb] py-16 text-center">
+          <GununganIcon className="h-12 w-12 text-[#b08432]" />
+          <p className="mt-4 text-lg font-semibold text-[#352513]">Tidak ada produk yang cocok</p>
+          <p className="mt-1 max-w-xs text-sm text-[#5c4a35]">
             Coba ubah kata kunci atau harga, atau lihat semua produk katalog.
           </p>
           {hasFilters && (
             <Link
               href="/catalog"
-              className="mt-5 rounded-xl bg-pink-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pink-700"
+              className="mt-5 rounded-full bg-[#352513] px-5 py-2.5 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823]"
             >
               Reset semua filter
             </Link>
@@ -378,27 +380,27 @@ export default async function CatalogPage(props: {
               {page > 1 ? (
                 <Link
                   href={buildHref(searchParams, { page: String(page - 1) })}
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-pink-300 hover:text-pink-600"
+                  className="rounded-full border border-[#352513]/15 bg-white px-4 py-2 text-sm font-medium text-[#352513] transition hover:border-[#8a5a12]/50 hover:text-[#8a5a12]"
                 >
                   &lsaquo; Sebelumnya
                 </Link>
               ) : (
-                <span className="rounded-xl border border-gray-100 px-4 py-2 text-sm text-gray-300">
+                <span className="rounded-full border border-[#352513]/10 px-4 py-2 text-sm text-[#a8957c]">
                   &lsaquo; Sebelumnya
                 </span>
               )}
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-[#5c4a35]">
                 Halaman {page} dari {totalPages}
               </span>
               {page < totalPages ? (
                 <Link
                   href={buildHref(searchParams, { page: String(page + 1) })}
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-pink-300 hover:text-pink-600"
+                  className="rounded-full border border-[#352513]/15 bg-white px-4 py-2 text-sm font-medium text-[#352513] transition hover:border-[#8a5a12]/50 hover:text-[#8a5a12]"
                 >
                   Selanjutnya &rsaquo;
                 </Link>
               ) : (
-                <span className="rounded-xl border border-gray-100 px-4 py-2 text-sm text-gray-300">
+                <span className="rounded-full border border-[#352513]/10 px-4 py-2 text-sm text-[#a8957c]">
                   Selanjutnya &rsaquo;
                 </span>
               )}

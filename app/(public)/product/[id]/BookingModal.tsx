@@ -270,7 +270,7 @@ export default function BookingModal({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-pink-600 bg-white px-5 py-3 text-sm font-semibold text-pink-600 transition hover:bg-pink-50 active:scale-[0.98]"
+        className="flex w-full items-center justify-center gap-2 rounded-full border border-[#352513]/30 px-5 py-3.5 text-sm font-semibold text-[#352513] transition hover:border-[#352513]/60 hover:bg-[#352513]/5 active:scale-[0.98]"
       >
         <svg
           viewBox="0 0 24 24"
@@ -304,7 +304,7 @@ export default function BookingModal({
           <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:rounded-2xl">
             {succeeded ? (
               <div className="flex flex-col items-center py-6 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green-100">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#e9efdd]">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -312,17 +312,17 @@ export default function BookingModal({
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-7 w-7 text-green-600"
+                    className="h-7 w-7 text-[#4f6432]"
                     aria-hidden="true"
                   >
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                 </span>
-                <h2 className="mt-4 text-lg font-bold text-gray-900">Booking Terkirim!</h2>
-                <p className="mt-2 max-w-sm text-sm leading-relaxed text-gray-500">
-                  Booking Anda untuk <span className="font-medium text-gray-700">{productName}</span>{" "}
+                <h2 className="mt-4 font-display text-2xl text-[#352513]">Booking Terkirim!</h2>
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#5c4a35]">
+                  Booking Anda untuk <span className="font-medium text-[#352513]">{productName}</span>{" "}
                   pada {formatDateID(date)} sudah kami terima dengan status{" "}
-                  <span className="font-medium text-amber-600">menunggu konfirmasi</span>.
+                  <span className="font-medium text-[#8a5a12]">menunggu konfirmasi</span>.
                   Admin akan menghubungi Anda via WhatsApp.
                 </p>
                 {waFollowUp && (
@@ -330,7 +330,7 @@ export default function BookingModal({
                     href={waFollowUp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-5 w-full rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-700 active:scale-[0.98]"
+                    className="mt-5 w-full rounded-full bg-[#352513] px-5 py-3.5 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823] active:scale-[0.98]"
                   >
                     Follow-up via WhatsApp
                   </a>
@@ -338,7 +338,7 @@ export default function BookingModal({
                 <button
                   type="button"
                   onClick={handleCloseAfterSuccess}
-                  className="mt-2 w-full rounded-xl border border-gray-200 px-5 py-3 text-sm font-medium text-gray-600 transition hover:bg-gray-50 active:scale-[0.98]"
+                  className="mt-2 w-full rounded-full border border-[#352513]/20 px-5 py-3.5 text-sm font-medium text-[#352513] transition hover:bg-[#352513]/5 active:scale-[0.98]"
                 >
                   Selesai
                 </button>
@@ -347,8 +347,8 @@ export default function BookingModal({
               <>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900">Booking Paket</h2>
-                    <p className="mt-0.5 text-sm text-gray-500">{productName}</p>
+                    <h2 className="font-display text-2xl text-[#352513]">Booking Paket</h2>
+                    <p className="mt-0.5 text-sm text-[#5c4a35]">{productName}</p>
                   </div>
                   <button
                     type="button"
@@ -509,7 +509,7 @@ export default function BookingModal({
                     </div>
 
                     {locationError && (
-                      <p role="alert" className="mt-2 text-xs text-red-600">
+                      <p role="alert" className="mt-2 text-xs text-[#a24b32]">
                         {locationError}
                       </p>
                     )}
@@ -602,7 +602,7 @@ export default function BookingModal({
                   </div>
 
                   {error && (
-                    <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-600">
+                    <p role="alert" className="rounded-xl bg-[#f7e3dc] px-3.5 py-2.5 text-sm text-[#a24b32]">
                       {error}
                     </p>
                   )}
@@ -610,7 +610,7 @@ export default function BookingModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-xl bg-pink-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full rounded-full bg-[#352513] px-5 py-3.5 text-sm font-semibold text-[#F6EEDF] transition hover:bg-[#4a3823] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? "Mengirim..." : "Kirim Booking"}
                   </button>

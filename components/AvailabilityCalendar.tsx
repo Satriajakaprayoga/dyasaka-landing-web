@@ -82,7 +82,7 @@ export function AvailabilityCalendar({
     };
   }, [rangeStart, rangeEnd]);
 
-  if (error) return <div className="text-sm text-red-500">{error}</div>;
+  if (error) return <div className="text-sm text-[#a24b32]">{error}</div>;
 
   const todayISO = todayKey();
   const weekdays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -221,9 +221,9 @@ export function AvailabilityCalendar({
                                 isPast
                                   ? "text-gray-300"
                                   : available
-                                    ? "bg-green-50 font-medium text-green-700"
-                                    : "bg-red-50 text-red-400 line-through",
-                                isToday ? "ring-1 ring-pink-400" : "",
+                                    ? "bg-[#e9efdd] font-medium text-[#4f6432]"
+                                    : "bg-[#f7e3dc] text-[#a24b32] line-through",
+                                isToday ? "ring-1 ring-[#b08432]" : "",
                               ].join(" ")}
                             >
                               {date.getDate()}
@@ -242,14 +242,14 @@ export function AvailabilityCalendar({
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm border border-green-200 bg-green-50"
+            className="inline-block h-3 w-3 rounded-sm border border-[#cfdcb8] bg-[#e9efdd]"
           />
           Tersedia
         </span>
         <span className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-sm border border-red-200 bg-red-50"
+            className="inline-block h-3 w-3 rounded-sm border border-[#ecc4b7] bg-[#f7e3dc]"
           />
           Penuh
         </span>
@@ -257,7 +257,7 @@ export function AvailabilityCalendar({
           <span className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="inline-block h-3 w-3 rounded-sm border border-pink-400"
+              className="inline-block h-3 w-3 rounded-sm border border-[#b08432]"
             />
             Hari ini
           </span>
