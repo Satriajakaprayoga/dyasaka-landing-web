@@ -22,6 +22,7 @@ import {
   TagIcon,
 } from "@/components/admin/icons";
 import UtmLinkBuilder from "@/components/admin/UtmLinkBuilder";
+import SupabaseUsageCard from "@/components/admin/SupabaseUsageCard";
 import {
   DashboardSectionSkeleton,
   StatsGridSkeleton,
@@ -50,6 +51,15 @@ export default function AdminHomePage() {
       <Suspense fallback={<StatsGridSkeleton />}>
         <StatsGrid />
       </Suspense>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
+          Pemakaian Supabase
+        </h2>
+        <Suspense fallback={<DashboardSectionSkeleton />}>
+          <SupabaseUsageCard />
+        </Suspense>
+      </section>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold tracking-tight text-foreground">
