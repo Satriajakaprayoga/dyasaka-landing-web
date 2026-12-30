@@ -241,6 +241,7 @@ export function moduleForApiPath(pathname: string): string | null {
   // yang membatasi baris/aksi. Halaman /admin/ledger tetap dijaga proxy.
   if (
     pathname.startsWith("/api/admin/bookings") ||
+    pathname.startsWith("/api/admin/date-capacity") ||
     pathname.startsWith("/api/admin/booking-items") ||
     pathname.startsWith("/api/admin/booking-staff") ||
     pathname.startsWith("/api/admin/checklist-items") ||

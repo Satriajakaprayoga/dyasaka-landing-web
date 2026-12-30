@@ -54,6 +54,7 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/products/new` | [admin/products-new.md](admin/products-new.md) | Create product (vendor + cost price with margin hint) + upload photos |
 | `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, social links, is_active, recipe ("Isi Paket") |
 | `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list (default **Belum DP** + **Akan Datang**), search/filters, pagination, inline status change |
+| `/admin/bookings/capacity` | [admin/bookings-capacity.md](admin/bookings-capacity.md) | Daily booking capacity (`date_capacity.max_capacity`) per event date |
 | `/admin/projects` | [admin/projects.md](admin/projects.md) | Project board: DP-received jobs by date, readiness blockers, horizon/ready filters, auto status |
 | `/admin/projects/[id]` | [admin/projects.md](admin/projects.md) | Project detail: readiness, checklist progress, staff, payment/invoice status |
 | `/admin/fieldwork` | [admin/fieldwork.md](admin/fieldwork.md) | Phone-first Kerja Lapangan list: assigned events + preparation progress |
@@ -91,6 +92,7 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/api/admin/products` | [api/admin-products.md](api/admin-products.md) | POST, PATCH, DELETE |
 | `/api/admin/categories` | [api/admin-categories.md](api/admin-categories.md) | POST, PATCH, DELETE |
 | `/api/admin/bookings` | [api/admin-bookings.md](api/admin-bookings.md) | POST (optional product + recipe seeding), PATCH (allow-list), DELETE |
+| `/api/admin/date-capacity` | [api/admin-date-capacity.md](api/admin-date-capacity.md) | GET month rows, PATCH upsert one date's `max_capacity` |
 | `/api/admin/items` | [api/admin-items.md](api/admin-items.md) | POST, PATCH, DELETE |
 | `/api/admin/vendors` | [api/admin-vendors.md](api/admin-vendors.md) | POST, PATCH (allow-list), DELETE |
 | `/api/admin/product-items` | [api/admin-product-items.md](api/admin-product-items.md) | POST (upsert), PATCH, DELETE |

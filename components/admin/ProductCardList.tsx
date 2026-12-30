@@ -5,8 +5,10 @@ import Link from "next/link";
 import type { ProductRow } from "./useInfiniteProducts";
 import { Badge, Card, Skeleton, formatRupiah } from "./ui";
 import {
+  CheckIcon,
   ChevronDownIcon,
   PackageIcon,
+  ShareIcon,
   PencilIcon,
   TrashIcon,
 } from "./icons";
@@ -124,6 +126,74 @@ function ProductRecipeDetails({
   );
 }
 
+const MAX_PHOTOS = 4;
+
+/**
+ * Product photo with up to 4 slides and dot indicators overlaid at the
+ * bottom center. When there are no photos a muted placeholder box is
+ * shown. The photo still links to the edit page but stays out of the
+ * keyboard tab order so each card has one stop (the title).
+ */
+function ProductPhoto({
+  productId,
+  name,
+  photos,
+}: {
+  productId: string;
+  name: string;
+  photos: { image_url: string; sort_order: number }[];
+}) {
+  const [index, setIndex] = useState(0);
+  const slides = [...photos]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .slice(0, MAX_PHOTOS);
+  const current = slides[Math.min(index, slides.length - 1)];
+
+  return (
+    <div className="relative aspect-[5/6] w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:w-24 md:w-28">
+      <Link
+        href={`/admin/products/${productId}/edit`}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="flex h-full w-full items-center justify-center "
+      >
+        {current ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={current.image_url}
+            alt={name}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <PackageIcon className="h-6 w-6 text-muted-foreground" />
+        )}
+      </Link>
+      {slides.length > 1 && (
+        <div className="absolute inset-x-0 bottom-1.5 flex items-center justify-center gap-0.5">
+          {slides.map((slide, i) => (
+            <button
+              key={slide.image_url}
+              type="button"
+              tabIndex={-1}
+              aria-label={`Tampilkan foto ${i + 1} dari ${slides.length}`}
+              aria-current={i === index ? "true" : undefined}
+              onClick={() => setIndex(i)}
+              className="rounded-full p-0.5"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-1.5 rounded-full transition-all ${
+                  i === index ? "w-3 bg-white" : "w-1.5 bg-white/50"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 type Props = {
   items: ProductRow[];
   deletingId: string | null;
@@ -131,7 +201,115 @@ type Props = {
   loadingMore?: boolean;
   onEdit: (p: ProductRow) => void;
   onDelete: (p: ProductRow) => void;
+  /** Copies the public product link; `copiedId` drives the brief check icon. */
+  onCopyLink: (p: ProductRow) => void;
+  copiedId: string | null;
 };
+
+function ProductCard({
+  product: p,
+  deletingId,
+  copiedId,
+  onEdit,
+  onDelete,
+  onCopyLink,
+}: {
+  product: ProductRow;
+  deletingId: string | null;
+  copiedId: string | null;
+  onEdit: (p: ProductRow) => void;
+  onDelete: (p: ProductRow) => void;
+  onCopyLink: (p: ProductRow) => void;
+}) {
+  const recipeCount = p.product_items?.[0]?.count ?? 0;
+
+  return (
+    <Card className="flex flex-col p-3 transition hover:shadow-md md:p-4">
+      <div className="flex gap-3">
+        <ProductPhoto
+          productId={p.id}
+          name={p.name}
+          photos={p.product_images ?? []}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {p.categories?.name && (
+            <p className="truncate text-[11px] leading-tight text-muted-foreground">
+              {p.categories.name}
+            </p>
+          )}
+
+          <div className="mt-0.5 flex items-start justify-between gap-2">
+            {/* title */}
+            <Link
+              href={`/admin/products/${p.id}/edit`}
+              className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-foreground underline-offset-4 hover:underline"
+            >
+              {p.name}
+            </Link>
+            <div className="shrink-0 text-right">
+              <p className="text-sm font-semibold tabular-nums leading-snug text-foreground">
+                {formatRupiah(p.price)}
+              </p>
+            </div>
+          </div>
+
+          {p.description && (
+            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {p.description}
+            </p>
+          )}
+
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <Badge tone={p.is_active ? "green" : "gray"}>
+              {p.is_active ? "Aktif" : "Nonaktif"}
+            </Badge>
+          </div>
+
+          <div className="mt-auto flex gap-2 pt-3">
+            <Button
+              type="button"
+              onClick={() => onEdit(p)}
+              className="min-h-10 flex-1 md:min-h-8 md:px-4"
+            >
+              <PencilIcon className="h-3.5 w-3.5" />
+              Ubah
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onCopyLink(p)}
+              aria-label={`Salin tautan produk ${p.name}`}
+              title={copiedId === p.id ? "Tautan disalin" : "Salin tautan"}
+              className="min-h-10 w-10 shrink-0 md:min-h-8 md:w-9"
+            >
+              {copiedId === p.id ? (
+                <CheckIcon className="h-4 w-4 text-green-600" />
+              ) : (
+                <ShareIcon className="h-4 w-4" />
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onDelete(p)}
+              disabled={deletingId === p.id}
+              aria-label={`Hapus produk ${p.name}`}
+              title="Hapus"
+              className="min-h-10 w-10 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive md:min-h-8 md:w-9"
+            >
+              <TrashIcon className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {recipeCount > 0 && (
+        <ProductRecipeDetails productId={p.id} count={recipeCount} />
+      )}
+    </Card>
+  );
+}
 
 // Card view — the phone default (1 column) and the desktop/tablet
 // alternative via the view toggle (2–3 columns). Presentation only:
@@ -142,115 +320,22 @@ export default function ProductCardList({
   loadingMore = false,
   onEdit,
   onDelete,
+  onCopyLink,
+  copiedId,
 }: Props) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-      {items.map((p) => {
-        const cover = [...(p.product_images ?? [])].sort(
-          (a, b) => a.sort_order - b.sort_order,
-        )[0];
-        return (
-          <Card
-            key={p.id}
-            className="flex flex-col p-4 transition hover:shadow-md"
-          >
-            <div className="flex justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3">
-                <Link
-                  href={`/admin/products/${p.id}/edit`}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  {cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={cover.image_url}
-                      alt={p.name}
-                      className="h-10 w-10 rounded-lg border border-border object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <PackageIcon className="h-4 w-4" />
-                    </span>
-                  )}
-                </Link>
-                <div className="min-w-0">
-                  {/* title */}
-                  <Link
-                    href={`/admin/products/${p.id}/edit`}
-                    className="line-clamp-2 text-sm font-semibold leading-snug text-foreground underline-offset-4 hover:underline"
-                  >
-                    {p.name}
-                  </Link>
-                  {p.categories?.name && (
-                    <div className="mt-2 self-start">
-                      <Badge tone="gray">{p.categories.name}</Badge>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <Badge tone={p.is_active ? "green" : "gray"}>
-                  {p.is_active ? "Aktif" : "Nonaktif"}
-                </Badge>
-                {p.cost_source === "vendor" && <Badge tone="blue">Vendor</Badge>}
-              </div>
-            </div>
-
-            {p.description && (
-              <p className="mt-2 line-clamp-1 text-xs text-muted-foreground md:line-clamp-2">
-                {p.description}
-              </p>
-            )}
-
-            <div className="mt-3">
-              <p className="text-base font-semibold tabular-nums text-foreground">
-                {formatRupiah(p.price)}
-              </p>
-              {p.vendor_price != null && (
-                <p className="mt-1 rounded-md bg-muted/50 px-2 py-1 text-xs text-muted-foreground">
-                  Vendor {formatRupiah(Number(p.vendor_price))} · Margin{" "}
-                  {formatRupiah(p.price - Number(p.vendor_price))}
-                </p>
-              )}
-            </div>
-
-            {(p.product_items?.[0]?.count ?? 0) > 0 && (
-              <ProductRecipeDetails
-                productId={p.id}
-                count={p.product_items?.[0]?.count ?? 0}
-              />
-            )}
-
-            {/* mt-auto pins actions to the bottom so grid rows stretch
-                to equal heights even when the vendor strip is absent. */}
-            <div className="mt-auto pt-3">
-              <div className="flex gap-2 border-t border-border pt-3 md:justify-end">
-                <Button
-                  type="button"
-                  onClick={() => onEdit(p)}
-                  className="min-h-11 flex-1 md:min-h-8 md:flex-none md:px-4"
-                >
-                  <PencilIcon className="h-3.5 w-3.5" />
-                  Ubah
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => onDelete(p)}
-                  disabled={deletingId === p.id}
-                  aria-label={`Hapus produk ${p.name}`}
-                  title="Hapus"
-                  className="min-h-11 w-11 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive md:min-h-8 md:w-9"
-                >
-                  <TrashIcon className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </Card>
-        );
-      })}
+      {items.map((p) => (
+        <ProductCard
+          key={p.id}
+          product={p}
+          deletingId={deletingId}
+          copiedId={copiedId}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onCopyLink={onCopyLink}
+        />
+      ))}
       {loadingMore &&
         Array.from({ length: 3 }).map((_, i) => (
           <ProductCardSkeleton key={`loading-${i}`} />
@@ -263,19 +348,23 @@ function ProductCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-xs"
+      className="flex flex-col rounded-xl border border-border bg-card p-3 shadow-xs md:p-4"
     >
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
-        <Skeleton className="h-4 min-w-0 flex-1" />
-        <Skeleton className="h-5 w-14 shrink-0 rounded-full" />
-      </div>
-      <Skeleton className="mt-2 h-3 w-4/5" />
-      <Skeleton className="mt-2 h-5 w-20 rounded-full" />
-      <Skeleton className="mt-3 h-5 w-28" />
-      <div className="mt-3 flex gap-2 border-t border-border pt-3 md:justify-end">
-        <Skeleton className="h-11 flex-1 rounded-lg md:h-8 md:w-20 md:flex-none" />
-        <Skeleton className="h-11 w-11 shrink-0 rounded-lg md:h-8 md:w-9" />
+      <div className="flex gap-3">
+        <Skeleton className="aspect-[5/6] w-20 shrink-0 rounded-xl sm:w-24 md:w-28" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Skeleton className="h-3 w-16" />
+          <div className="mt-1.5 flex justify-between gap-2">
+            <Skeleton className="h-4 min-w-0 flex-1" />
+            <Skeleton className="h-4 w-16 shrink-0" />
+          </div>
+          <Skeleton className="mt-2 h-3 w-full" />
+          <Skeleton className="mt-2 h-5 w-24 rounded-full" />
+          <div className="mt-auto flex gap-2 pt-3">
+            <Skeleton className="h-10 flex-1 rounded-lg md:h-8" />
+            <Skeleton className="h-10 w-10 shrink-0 rounded-lg md:h-8 md:w-9" />
+          </div>
+        </div>
       </div>
     </div>
   );

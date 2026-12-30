@@ -12,6 +12,7 @@ import {
   useDebouncedValue,
   type ProductRow,
 } from "./useInfiniteProducts";
+import { useSnackbar } from "./Snackbar";
 import { useAdminViewMode, useInfiniteSentinel } from "./useInfiniteList";
 import { usePersistentFilters } from "./usePersistentFilters";
 import ConfirmModal, {
@@ -59,6 +60,7 @@ const VIEW_MODE_KEY = "productViewMode";
  */
 export default function ProductsView() {
   const router = useRouter();
+  const { showSnackbar } = useSnackbar();
 
   // ---------- filters (persisted across navigation, shared by both views) ----------
   const [filters, setFilter, resetFilters] = usePersistentFilters<{
@@ -243,6 +245,36 @@ export default function ProductsView() {
   const onEdit = useCallback(
     (p: ProductRow) => router.push(`/admin/products/${p.id}/edit`),
     [router],
+  );
+
+  // ---------- copy public product link ----------
+  // Same link as "Salin Tautan Booking" in the edit form:
+  // `${origin}/product/${id}`. The icon flips to a check for 2 seconds.
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+  const onCopyLink = useCallback(
+    async (p: ProductRow) => {
+      try {
+        await navigator.clipboard.writeText(
+          `${window.location.origin}/product/${p.id}`,
+        );
+        setCopiedId(p.id);
+        if (copyTimer.current) clearTimeout(copyTimer.current);
+        copyTimer.current = setTimeout(() => setCopiedId(null), 2000);
+      } catch {
+        showSnackbar(
+          "Tautan tidak dapat disalin. Salin alamat halaman produk secara manual.",
+          "error",
+        );
+      }
+    },
+    [showSnackbar],
   );
 
   // ---------- infinite scroll sentinel ----------
@@ -444,6 +476,8 @@ export default function ProductsView() {
           loadingMore={list.loadingMore}
           onEdit={onEdit}
           onDelete={handleDeleteClick}
+          onCopyLink={onCopyLink}
+          copiedId={copiedId}
         />
       ) : (
         <ProductsTable
@@ -452,6 +486,8 @@ export default function ProductsView() {
           loadingMore={list.loadingMore}
           onEdit={onEdit}
           onDelete={handleDeleteClick}
+          onCopyLink={onCopyLink}
+          copiedId={copiedId}
         />
       )}
 

@@ -18,7 +18,7 @@ Edit product master data, manage its photos, and maintain the package recipe ("I
 
 ## Section nav
 
-Three anchor chips above the form jump to `#salin-produk` (Salin dari Produk Lain), `#isi-paket` (Isi Paket + item count), and `#template-checklist` (Template Checklist + row count). Each section has `scroll-mt-24` so the heading clears the sticky admin header.
+The anchor chips that used to sit above the form (`#salin-produk`, `#isi-paket`, `#template-checklist`) have been removed. Each section keeps `scroll-mt-24` so the heading clears the sticky admin header when reached by URL hash.
 
 ## Form (`ProductForm`, edit mode)
 
@@ -28,7 +28,8 @@ Three anchor chips above the form jump to `#salin-produk` (Salin dari Produk Lai
 - Submitting `PATCH` sends `cost_source`, the normalized vendor fields and `is_active`, then redirects to `/admin/products`.
 - Existing photos: rendered by `ExistingImage` with delete + **Jadikan utama** (cover pick). The cover is UI state only until save: on save the chosen photo is renumbered to `sort_order = 0` and the rest follow contiguously, so the catalog/landing card (lowest `sort_order`) and the product gallery (first slide) both use it. If the cover is a not-yet-uploaded file, saved photos are renumbered from `1` and that file uploads at `0`. A photo marked **Utama** shows a pink badge; the default cover is the first saved photo (or the first picked file when the product has none).
 - Photo validation, compression, and error handling: same pipeline as [products-new.md](products-new.md) — failed files stay selected on the form for retry, and removed photos are deleted from Storage.
-- Submits `PATCH /api/admin/products` with `{ id, …changes }`.
+- Submits `PATCH /api/admin/products` with `{ id, …changes }`. A clipboard failure on **Salin Tautan Booking** shows an error snackbar (`useSnackbar`, `components/admin/Snackbar.tsx`) instead of an inline message.
+- Section headings (**Isi Paket**, **Salin dari Produk Lain**, **Template Checklist**) no longer show the decorative pink icon box beside the title.
 
 ## Social media links
 
@@ -37,10 +38,27 @@ product exists — new rows need its `product_id`). It writes
 `product_social_links` **directly with the browser client**, not through an API
 route (RLS gives `authenticated` full access):
 
-- Existing links show as a card with `{label}: {url}`, a **Hapus** button and an
-  inline embed preview (`<SocialEmbedFrame size="preview">`) when the URL is
-  playable; pre-existing link-only rows get an amber "tidak bisa diputar" note
-  instead (they stay editable/deletable, nothing is blocked retroactively).
+- Existing links show in a carousel (`SocialLinksCarousel`): one slide at a
+  time with the platform label and a **Hapus** button in the header (the URL
+  is not shown), an inline embed preview (`<SocialEmbedFrame size="preview">`)
+  in the middle, and prev/next arrows plus an `n / total` counter when there
+  is more than one link. Pre-existing link-only rows get an amber "tidak bisa
+  diputar" note instead (they stay editable/deletable, nothing is blocked
+  retroactively).
+- **Tambah only edits local state** — nothing is written to
+  `product_social_links` until the form is saved with **Simpan Perubahan** /
+  **Simpan Produk** (the public page will not show the link before that). To
+  prevent confusion the section description says so, a newly added slide
+  carries a `Belum disimpan` badge (row IDs not yet in the database, tracked by
+  `savedSocialIds`), and an amber "Ada perubahan media sosial yang belum
+  disimpan" note appears below the add form whenever there is a pending add or
+  remove. After a successful save the stored IDs replace the temporary ones.
+- Profile links from Settings (`instagram_url`, `facebook_url`, `tiktok_url`)
+  are no longer shown as an inline card. A small **Lihat social media** button
+  in the section header (right of the "Media sosial" title) opens a compact
+  dialog (`max-w-sm`) listing "Buka Instagram/Facebook/TikTok" anchors that
+  open the profile in a new tab and preselect that platform in the add form;
+  the dialog closes on its own only when the user closes it.
 - Add form: platform `<select>` + URL input + **Tambah**; the new row gets a
   client-generated UUID, `sort_order = socialLinks.length`, and is appended to
   local state. Enter inside the URL field adds the link instead of submitting

@@ -96,36 +96,6 @@ export default async function EditProductPage(props: {
         </p>
       )}
 
-      <nav
-        aria-label="Bagian produk"
-        className="mb-8 flex flex-wrap gap-2"
-      >
-        <a
-          href="#salin-produk"
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-pink-500/40 hover:text-foreground"
-        >
-          Salin dari Produk Lain
-        </a>
-        <a
-          href="#isi-paket"
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-pink-500/40 hover:text-foreground"
-        >
-          Isi Paket
-          <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
-            {recipe.length}
-          </span>
-        </a>
-        <a
-          href="#template-checklist"
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground transition hover:border-pink-500/40 hover:text-foreground"
-        >
-          Template Checklist
-          <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
-            {(templates ?? []).length}
-          </span>
-        </a>
-      </nav>
-
       <div className="space-y-8">
         <ProductForm
           categories={(categories ?? []) as Category[]}

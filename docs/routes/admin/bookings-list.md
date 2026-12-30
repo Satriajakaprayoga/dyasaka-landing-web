@@ -32,13 +32,15 @@ Manage all event bookings: schedule overview, status workflow, edits. Works on d
 - View switching via `matchMedia` — no reload, loaded items and scroll position are kept. Only one view is mounted at a time.
 - Both views are presentation-only with the same props (`items`, `deletingId`, `statusBusyId`, `loadingMore`, `onStatusChange`, `onDelete`); the card list renders its own loading-more skeletons.
 
+The toolbar is sticky on phones (`sticky top-12`, background `bg-muted`) with the search box, counter and an inline reset button inside the search field; tablets/desktop get the full row with **Hapus filter**, counter and the view toggle on the right.
+
 ### Table
 
-Columns `TANGGAL | PRODUK | TEMA | CUSTOMER | STATUS | AKSI`. Sticky header (`sticky top-0`), `overflow-x-auto` wrapper, AKSI column has a fixed min-width so Detail/Ubah/Hapus never clip. Date and customer name link to the booking detail.
+Columns `TANGGAL | CUSTOMER | PRODUK | TEMA | STATUS | DP | PENGERJAAN | AKSI`. The TEMA column is hidden below `xl`; when hidden, the theme appears as a second muted line under the product name. PRODUK shows the booked product's cover photo (first `product_images` by `sort_order`, 44×44 rounded) with a package icon placeholder for custom bookings or products without photos. The API (`/api/admin/bookings`) selects `products(name, product_images(image_url, sort_order))` for this. STATUS holds only the inline status `<select>`; **Sudah DP / Belum DP** is its own DP column and the project status badge is its own PENGERJAAN column, so the cells stay roomy. Header row uses `bg-muted/50`; AKSI has a fixed min-width so Detail/Ubah/Hapus never clip and shows **Menghapus…** while deleting. Date and customer name link to the booking detail.
 
 ### Card
 
-White rounded card: event date (link) + booking status badge, customer name (link) + phone, chips for product ("Custom" when null) and theme, then the inline status `<select>` + project status badge, divider, and Detail / Ubah / Hapus — ≥ 44px tall buttons on phones, right-aligned on desktop.
+White rounded card: top row with the customer name (link) and the project status badge (e.g. **Belum Mulai**) side by side on the left, and the three-dot actions menu button on the right. Below that, the booked product's cover photo on the left (same `aspect-[5/6]` shape as the product list photo, package icon placeholder when missing) beside the text column whose first row shows the product name (link) on the left and the **Sudah DP / Belum DP** badge (green/amber) on the right; the next row shows the theme (“Tema: <theme>”, when set) on the left and the event date on the right, on the same line; followed by optional “Untuk <celebrant>” as a muted text line (same style as the theme line, no badge), and the customer message/notes as a 2-line muted description prefixed with **Catatan:** (same placement as the product description). Phone number and the inline status select are not shown on the card. The three-dot menu (`aria-label="Aksi booking <customer>"`) contains **Ganti status** (submenu with the four booking statuses, current one disabled, calls the same status update as the table), **Ubah** (link to the edit page), and **Hapus** (destructive, opens the same delete confirmation). Footer actions: primary **Detail** button plus the WhatsApp icon button (opens `wa.me` with a prefilled message to the booking phone, new tab; hidden when the phone is empty) — 40px tall on phones, 32px on desktop; icon buttons carry `aria-label` and `title`.
 
 ## Search & filters (server-side)
 
@@ -76,7 +78,7 @@ Filters survive navigation (`usePersistentFilters`): URL params (`?q=&status=&pe
 
 ## Interactions
 
-- **Inline status `<select>`** (table row and card) → `PATCH /api/admin/bookings` `{ id, status }` → the row is updated **in place** (`updateLocal`) — no refetch; status badge mirrors the change, project status badge unchanged (separate field). Failures surface as a red error strip.
+- **Inline status `<select>`** (table row and card) → `PATCH /api/admin/bookings` `{ id, status }` → the row is updated **in place** (`updateLocal`) — no refetch; select shows the new value, project status badge unchanged (separate field). Failures surface as a red error strip.
 - **Detail** → `/admin/bookings/[id]` (date/customer cells and the explicit Detail button).
 - **Ubah** → `/admin/bookings/[id]/edit`.
 - **Hapus** → `ConfirmModal` with cascade info: counts `booking_items` + `checklist_items` (both cascade), plus a note when the booking is `confirmed` (capacity recalculated) and a **"Lihat detail booking"** link (`ModalLinkRow`) → confirm → `DELETE /api/admin/bookings?id=` → the row is removed **locally** (`removeLocal`) and `total` decremented — no refetch, scroll position kept. If too few items remain on screen while more exist, the next batch loads automatically.

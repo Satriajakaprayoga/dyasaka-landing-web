@@ -39,7 +39,8 @@ One query on `bookings`:
 
 ```
 select id, customer_name, celebrant_name, event_date, project_status,
-       dp_received_at, products(name),
+       dp_received_at, theme,
+       products(name, product_images(image_url, sort_order)),
        checklist_items(phase, status), booking_staff(status)
 where dp_received_at is not null
   and status != 'cancelled'
@@ -122,9 +123,15 @@ A ready project shows one green **Siap** chip instead.
 
 ## Screen
 
-Each row is a link to `/admin/projects/[id]`: short date, customer +
-celebrant, package name (or "Booking custom"), `ProjectStatusBadge`, then
-the blocker chips. Rows keep the event order inside each group.
+Each row is a link to `/admin/projects/[id]` and follows the booking card
+layout: the product cover photo (`aspect-[5/6]`, package icon placeholder
+when missing) on the left; on the right the customer name with the
+`ProjectStatusBadge` on the right of that row, then the product name (or
+"Booking custom") on the left with the event date on the same line at the
+right edge, optional “Tema: <theme>” and “Untuk <celebrant>” muted lines,
+and the readiness/blocker chips (**Siap** when ready). Staff see the same
+card layout with the checklist count instead of readiness chips. Rows keep
+the event order inside each group.
 
 Empty states:
 
@@ -145,8 +152,11 @@ Empty states:
 
 A read-only operational summary; actions stay on the booking page.
 
-- Header: customer + celebrant, booking/project status, DP timestamp,
-  package, event date, **Buka Booking** button.
+- Header: product cover photo on the left (placeholder icon when
+  missing); customer name with booking/project status badges and DP badge,
+  product name + celebrant, “Tema: <theme>” (or `--`) with the event date,
+  and the `Catatan:` line (customer message, or `--` when empty);
+  **Buka Booking** button full-width on phones.
 - **Kesiapan**: the same `assessProjectReadiness` chips as the board, or a
   green "Siap dikerjakan" line.
 - **Checklist**: progress per non-empty phase (`buildChecklistFlow`) and
@@ -164,7 +174,8 @@ A read-only operational summary; actions stay on the booking page.
   `out` reversals); the final invoice counts the DP already paid via
   `effectivePaid`. Before a final invoice exists, the DP invoice is the
   only bill on record.
-- **Acara**: event/installation date, phone, theme, address, message.
+- **Acara**: event/installation date, phone, theme (`--` when empty),
+  address, and `Catatan` (customer message, or `--` when empty).
 - Unknown id → `notFound()`. The page opens for any booking, so a booking
   without DP shows the `DP Belum` badge instead of disappearing.
 

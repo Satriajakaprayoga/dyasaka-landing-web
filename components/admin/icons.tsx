@@ -134,6 +134,18 @@ export function PencilIcon(props: IconProps) {
   );
 }
 
+export function ShareIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.59 13.51 6.83 3.98" />
+      <path d="m15.41 6.51-6.82 3.98" />
+    </Svg>
+  );
+}
+
 export function TrashIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -245,6 +257,25 @@ export function UserIcon(props: IconProps) {
   );
 }
 
+export function EllipsisVerticalIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="5" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+    </Svg>
+  );
+}
+
+export function WhatsAppIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+      <path d="M9.2 8.8c.4-.5 1.3-.4 1.5.2l.4 1c.1.3 0 .6-.2.8-.3.3-.5.7-.2 1.3.4.8 1.2 1.6 2.1 1.9.5.2.9-.1 1.2-.4.2-.2.5-.3.8-.2l1 .4c.6.2.7 1.1.2 1.5-1 .8-2.6.7-4.2-.5-1.6-1.2-2.9-3.2-2.7-5 0-.4.1-.7.1-1Z" />
+    </Svg>
+  );
+}
+
 export function WalletIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -313,6 +344,15 @@ export function TableIcon(props: IconProps) {
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M3 9h18" />
       <path d="M3 15h18" />
+    </Svg>
+  );
+}
+
+export function SlidersIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+      <path d="M2 14h4M10 8h4M18 16h4" />
     </Svg>
   );
 }

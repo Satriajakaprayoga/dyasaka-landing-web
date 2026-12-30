@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import type { Booking, BookingStatus, Product } from "@/lib/types";
+import type {
+  Booking,
+  BookingStatus,
+  Product,
+  ProductImage,
+} from "@/lib/types";
 import {
-  BookingStatusBadge,
   Card,
   ProjectStatusBadge,
   Skeleton,
   formatDate,
 } from "./ui";
-import { EyeIcon, PencilIcon, TrashIcon } from "./icons";
+import { EyeIcon, PackageIcon, PencilIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -20,7 +24,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export type BookingRow = Booking & { products: Pick<Product, "name"> | null };
+export type BookingRow = Booking & {
+  products:
+    | (Pick<Product, "name"> & {
+        product_images?: Pick<ProductImage, "image_url" | "sort_order">[] | null;
+      })
+    | null;
+};
+
+/** First saved photo of the booked product, or null when none exists. */
+export function bookingProductCover(b: BookingRow) {
+  return [...(b.products?.product_images ?? [])].sort(
+    (a, c) => a.sort_order - c.sort_order,
+  )[0];
+}
 
 export const bookingStatusOptions: { value: BookingStatus; label: string }[] =
   [
@@ -41,6 +58,9 @@ type Props = {
   onDelete: (b: BookingRow) => void;
 };
 
+const headCell =
+  "h-10 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground";
+
 // Desktop/tablet table view — presentation only. Data, filters and the
 // delete/status flows live in BookingsView.
 export default function BookingsTable({
@@ -55,23 +75,17 @@ export default function BookingsTable({
     <Card className="overflow-hidden">
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
-              Tanggal
-            </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
-              Produk
-            </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+          <TableRow className="bg-muted/50 hover:bg-transparent">
+            <TableHead className={headCell}>Tanggal</TableHead>
+            <TableHead className={headCell}>Customer</TableHead>
+            <TableHead className={headCell}>Produk</TableHead>
+            <TableHead className={`${headCell} hidden xl:table-cell`}>
               Tema
             </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
-              Customer
-            </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 bg-muted/95 px-4 text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
-              Status
-            </TableHead>
-            <TableHead className="sticky top-0 z-10 h-10 min-w-56 bg-muted/95 px-4 text-right text-xs uppercase tracking-wide text-muted-foreground backdrop-blur">
+            <TableHead className={headCell}>Status</TableHead>
+            <TableHead className={headCell}>DP</TableHead>
+            <TableHead className={headCell}>Pengerjaan</TableHead>
+            <TableHead className={`${headCell} min-w-60 text-right`}>
               Aksi
             </TableHead>
           </TableRow>
@@ -79,35 +93,63 @@ export default function BookingsTable({
         <TableBody>
           {items.map((b) => (
             <TableRow key={b.id}>
-              <TableCell className="whitespace-nowrap px-4 py-3 font-medium text-foreground">
+              <TableCell className="whitespace-nowrap px-4 py-3 align-top">
                 <Link
                   href={`/admin/bookings/${b.id}`}
-                  className="hover:underline underline-offset-2"
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   {formatDate(b.event_date)}
                 </Link>
               </TableCell>
-              <TableCell className="px-4 py-3 text-muted-foreground">
-                {b.products?.name ?? "Custom"}
-              </TableCell>
-              <TableCell className="px-4 py-3 text-muted-foreground">
-                {b.theme ?? "—"}
-              </TableCell>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-4 py-3 align-top">
                 <Link
                   href={`/admin/bookings/${b.id}`}
-                  className="font-medium text-foreground hover:underline underline-offset-2"
+                  className="font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   {b.customer_name}
                 </Link>
-                <div className="text-xs text-muted-foreground">{b.phone}</div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{b.phone}</p>
                 {b.celebrant_name && (
-                  <div className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Untuk {b.celebrant_name}
-                  </div>
+                  </p>
                 )}
               </TableCell>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-4 py-3 align-top text-muted-foreground">
+                <div className="flex items-center gap-2.5">
+                  {(() => {
+                    const cover = bookingProductCover(b);
+                    return cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={cover.image_url}
+                        alt=""
+                        className="h-11 w-11 shrink-0 rounded-lg border border-border object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <PackageIcon className="h-4 w-4" />
+                      </span>
+                    );
+                  })()}
+                  <div className="min-w-0">
+                    <span className="block max-w-36 truncate">
+                      {b.products?.name ?? "Custom"}
+                    </span>
+                    {b.theme && (
+                      <span className="mt-0.5 block max-w-36 truncate text-xs xl:hidden">
+                        {b.theme}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell className="hidden px-4 py-3 align-top text-muted-foreground xl:table-cell">
+                <span className="block max-w-44 truncate">
+                  {b.theme ?? "—"}
+                </span>
+              </TableCell>
+              <TableCell className="px-4 py-3 align-top">
                 <select
                   value={b.status}
                   disabled={statusBusyId === b.id}
@@ -124,45 +166,61 @@ export default function BookingsTable({
                     </option>
                   ))}
                 </select>
-                <div className="mt-1.5 flex flex-col items-start gap-1">
-                  <BookingStatusBadge status={b.status} />
-                  <ProjectStatusBadge status={b.project_status} />
-                </div>
               </TableCell>
-              <TableCell className="whitespace-nowrap px-4 py-3 text-right">
-                <div className="flex justify-end gap-1">
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href={`/admin/bookings/${b.id}`}>
-                      <EyeIcon className="h-3.5 w-3.5" />
-                      Detail
-                    </Link>
-                  </Button>
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href={`/admin/bookings/${b.id}/edit`}>
-                      <PencilIcon className="h-3.5 w-3.5" />
-                      Ubah
-                    </Link>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onDelete(b)}
-                    disabled={deletingId === b.id}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <TrashIcon className="h-3.5 w-3.5" />
-                    {deletingId === b.id ? "…" : "Hapus"}
-                  </Button>
-                </div>
+              <TableCell className="whitespace-nowrap px-4 py-3 align-top">
+                {b.dp_received_at ? (
+                  <span className="text-xs text-muted-foreground">
+                    Sudah DP
+                  </span>
+                ) : (
+                  <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Belum DP
+                  </span>
+                )}
+              </TableCell>
+              <TableCell className="whitespace-nowrap px-4 py-3 align-top">
+                <ProjectStatusBadge status={b.project_status} />
+              </TableCell>
+              <TableCell className="whitespace-nowrap px-4 py-3 text-right align-top">
+                {deletingId === b.id ? (
+                  <span className="px-2 py-1.5 text-xs text-muted-foreground">
+                    Menghapus…
+                  </span>
+                ) : (
+                  <div className="flex justify-end gap-1">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link href={`/admin/bookings/${b.id}`}>
+                        <EyeIcon className="h-3.5 w-3.5" />
+                        Detail
+                      </Link>
+                    </Button>
+                    <Button asChild variant="ghost" size="sm">
+                      <Link href={`/admin/bookings/${b.id}/edit`}>
+                        <PencilIcon className="h-3.5 w-3.5" />
+                        Ubah
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onDelete(b)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <TrashIcon className="h-3.5 w-3.5" />
+                      Hapus
+                    </Button>
+                  </div>
+                )}
               </TableCell>
             </TableRow>
           ))}
           {loadingMore &&
             Array.from({ length: 3 }).map((_, i) => (
               <TableRow key={`loading-${i}`} aria-hidden="true">
-                <TableCell colSpan={6} className="px-4 py-3">
+                <TableCell colSpan={8} className="px-4 py-3">
                   <div className="flex items-center gap-3">
+                    <Skeleton className="h-11 w-11 shrink-0 rounded-lg" />
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <Skeleton className="h-4 w-1/3" />
                       <Skeleton className="h-3 w-1/2" />

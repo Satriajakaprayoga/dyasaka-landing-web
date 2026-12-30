@@ -2,9 +2,9 @@ import { supabase } from '@/lib/supabase';
 import { buildWhatsAppInquiryLink } from '@/lib/booking-helpers';
 import { getWhatsAppNumber } from '@/lib/company-profile';
 import { resolveSocialEmbed } from '@/lib/social-embed';
-import SocialEmbedFrame from '@/components/SocialEmbedFrame';
 import { AvailabilityCalendar } from '@/components/AvailabilityCalendar';
 import ProductGallery from './ProductGallery';
+import SocialMediaCarousel, { type SocialSlide } from './SocialMediaCarousel';
 import BookingModal from './BookingModal';
 import type { Product, ProductImage } from '@/lib/types';
 import type { Metadata } from 'next';
@@ -286,16 +286,18 @@ export default async function ProductPage(props: {
         </div>
       </div>
 
-      {/* Social Media Links. A single video/post/reel plays inline; a
-          channel or profile link cannot be embedded, so it stays a link.
-          resolveSocialEmbed() decides which, by URL (lib/social-embed.ts). */}
+      {/* Social Media Links. Shown as a carousel: one link per slide. A
+          single video/post/reel plays inline; a channel or profile link
+          cannot be embedded, so it stays a link. resolveSocialEmbed()
+          decides which, by URL (lib/social-embed.ts). */}
       {socialLinks && socialLinks.length > 0 && (
         <div className="mt-8">
           <h2 className="mb-3 font-display text-2xl text-[#352513]">Sosial Media</h2>
-          <ul className="space-y-5">
-            {socialLinks.map((link) => {
+          <SocialMediaCarousel
+            productName={product.name}
+            slides={socialLinks.map((link): SocialSlide => {
               const platform = link.social_media.trim().toLowerCase();
-              const displayName =
+              const label =
                 platform === 'youtube'
                   ? 'YouTube'
                   : platform === 'instagram'
@@ -305,43 +307,17 @@ export default async function ProductPage(props: {
                       : platform === 'facebook'
                         ? 'Facebook'
                         : link.social_media;
-              const embed = resolveSocialEmbed(platform, link.url);
-
-              return (
-                <li key={link.id} className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-medium text-gray-700">
-                      {displayName}
-                    </span>
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-[#8a5a12] hover:underline"
-                    >
-                      {['youtube', 'instagram', 'tiktok', 'facebook'].includes(
-                        platform,
-                      )
-                        ? `Buka ${displayName}`
-                        : 'Buka link'}
-                    </a>
-                    {embed && (
-                      <span className="text-xs text-gray-400">
-                        · dapat diputar di sini
-                      </span>
-                    )}
-                  </div>
-
-                  {embed && (
-                    <SocialEmbedFrame
-                      embed={embed}
-                      title={`${displayName} untuk ${product.name}`}
-                    />
-                  )}
-                </li>
-              );
+              return {
+                id: link.id,
+                label,
+                url: link.url,
+                embed: resolveSocialEmbed(platform, link.url),
+                knownPlatform: ['youtube', 'instagram', 'tiktok', 'facebook'].includes(
+                  platform,
+                ),
+              };
             })}
-          </ul>
+          />
         </div>
       )}
 
@@ -354,8 +330,8 @@ export default async function ProductPage(props: {
           Cek Ketersediaan Tanggal
         </h2>
         <p className="mt-1 max-w-lg text-sm text-[#5c4a35]">
-          Hijau berarti tanggal masih tersedia, merah berarti sudah penuh. Pilih tanggal
-          yang diinginkan, lalu konfirmasi lewat WhatsApp.
+          Hijau berarti tanggal masih tersedia, merah berarti sudah penuh. Tanggal penuh
+          tetap bisa dipesan — booking akan menunggu konfirmasi admin lewat WhatsApp.
         </p>
         <div className="mt-5">
           <AvailabilityCalendar compact />

@@ -108,7 +108,9 @@ export async function GET(req: NextRequest) {
 
   let query = supabase
     .from('bookings')
-    .select('*, products(name)', { count: 'exact' })
+    .select('*, products(name, product_images(image_url, sort_order))', {
+      count: 'exact',
+    })
     // id tiebreaker keeps pagination deterministic — many bookings
     // share an event_date.
     .order('event_date', { ascending: true })

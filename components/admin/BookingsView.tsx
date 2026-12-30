@@ -19,7 +19,7 @@ import { usePersistentFilters } from "./usePersistentFilters";
 import ConfirmModal, { ModalLinkRow } from "./ConfirmModal";
 import { Card, EmptyState, formatDate } from "./ui";
 import { ProductCardsSkeleton, ProductTableRowsSkeleton } from "./skeletons";
-import { GridViewIcon, TableIcon } from "./icons";
+import { GridViewIcon, PlusIcon, TableIcon, XIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -236,16 +236,20 @@ export default function BookingsView() {
     : `${list.items.length} dari ${list.total} booking`;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {(deleteError || statusError) && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
           {deleteError ?? statusError}
         </p>
       )}
 
-      {/* Toolbar (shared by both views) */}
-      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-        <InputGroup className="md:w-72">
+      {/* Toolbar (shared by both views). Phones: search + counter on one row,
+          filters on the next; the filter reset sits inside the search box. */}
+      <div className="sticky top-12 z-20 -mx-4 -mt-2 flex flex-wrap items-center gap-2 bg-muted px-4 py-2 md:static md:mx-0 md:mt-0 md:bg-transparent md:p-0">
+        <InputGroup className="min-w-0 flex-1 md:min-w-56 md:max-w-sm">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
@@ -255,9 +259,30 @@ export default function BookingsView() {
             value={filters.q}
             onChange={(e) => setFilter({ q: e.target.value })}
             aria-label="Cari booking"
+            className="appearance-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
           />
+          {hasFilters && (
+            <InputGroupAddon align="inline-end" className="pr-1 md:hidden">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={resetFilters}
+                aria-label="Hapus filter"
+                className="size-7 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="h-4 w-4" />
+              </Button>
+            </InputGroupAddon>
+          )}
         </InputGroup>
-        <div className="grid grid-cols-2 gap-2 md:contents">
+        <span
+          aria-live="polite"
+          className="shrink-0 text-xs tabular-nums text-muted-foreground md:hidden"
+        >
+          {counter}
+        </span>
+        <div className="grid w-full grid-cols-2 items-center gap-2 md:contents">
           <Select value={dp} onValueChange={(value) => setFilter({ dp: value })}>
             <SelectTrigger className="w-full md:w-36" aria-label="Filter DP">
               <SelectValue />
@@ -286,25 +311,44 @@ export default function BookingsView() {
               ))}
             </SelectContent>
           </Select>
-          <Select
-            value={filters.period}
-            onValueChange={(value) => setFilter({ period: value })}
-          >
-            <SelectTrigger
-              className="w-full md:w-40"
-              aria-label="Filter periode acara"
+          <div className="col-span-2 md:contents">
+            <Select
+              value={filters.period}
+              onValueChange={(value) => setFilter({ period: value })}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Semua Periode</SelectItem>
-              <SelectItem value="upcoming">Akan Datang</SelectItem>
-              <SelectItem value="past">Sudah Lewat</SelectItem>
-            </SelectContent>
-          </Select>
+              <SelectTrigger
+                className="w-full md:w-40"
+                aria-label="Filter periode acara"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Periode</SelectItem>
+                <SelectItem value="upcoming">Akan Datang</SelectItem>
+                <SelectItem value="past">Sudah Lewat</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div className="flex items-center gap-2 md:ml-auto">
-          <span className="text-xs text-muted-foreground">{counter}</span>
+        <div className="hidden items-center gap-2 md:ml-auto md:flex">
+          {hasFilters && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={resetFilters}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <XIcon className="h-3.5 w-3.5" />
+              Hapus filter
+            </Button>
+          )}
+          <span
+            aria-live="polite"
+            className="text-xs tabular-nums text-muted-foreground"
+          >
+            {counter}
+          </span>
           <ToggleGroup
             type="single"
             variant="outline"
@@ -360,33 +404,30 @@ export default function BookingsView() {
               title="Tidak ada booking yang cocok"
               subtitle="Coba ubah kata kunci atau reset filter."
             >
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-sm font-medium text-foreground underline underline-offset-4"
-              >
+              <Button type="button" variant="outline" onClick={resetFilters}>
+                <XIcon className="h-4 w-4" />
                 Reset Filter
-              </button>
+              </Button>
             </EmptyState>
           ) : (
             <EmptyState
               title="Tidak ada booking akan datang yang menunggu DP"
               subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Project. Booking lama bisa dibuka lewat Semua Periode."
             >
-              <div className="flex flex-wrap items-center justify-center gap-4">
-                <button
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => setFilter({ period: "all", dp: "all" })}
-                  className="text-sm font-medium text-foreground underline underline-offset-4"
                 >
                   Tampilkan semua periode
-                </button>
-                <Link
-                  href="/admin/bookings/new"
-                  className="text-sm font-medium text-foreground underline underline-offset-4"
-                >
-                  Tambah Booking
-                </Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/admin/bookings/new">
+                    <PlusIcon className="h-4 w-4" />
+                    Tambah Booking
+                  </Link>
+                </Button>
               </div>
             </EmptyState>
           )}

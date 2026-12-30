@@ -3,7 +3,13 @@
 import Link from "next/link";
 import type { ProductRow } from "./useInfiniteProducts";
 import { Badge, Card, Skeleton, formatRupiah } from "./ui";
-import { PackageIcon, PencilIcon, TrashIcon } from "./icons";
+import {
+  CheckIcon,
+  PackageIcon,
+  ShareIcon,
+  PencilIcon,
+  TrashIcon,
+} from "./icons";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -21,6 +27,9 @@ type Props = {
   loadingMore?: boolean;
   onEdit: (p: ProductRow) => void;
   onDelete: (p: ProductRow) => void;
+  /** Copies the public product link; `copiedId` drives the brief check icon. */
+  onCopyLink: (p: ProductRow) => void;
+  copiedId: string | null;
 };
 
 // Desktop/tablet table view — presentation only. Data, filters and the
@@ -31,6 +40,8 @@ export default function ProductsTable({
   loadingMore = false,
   onEdit,
   onDelete,
+  onCopyLink,
+  copiedId,
 }: Props) {
   return (
     <Card className="overflow-hidden">
@@ -108,9 +119,8 @@ export default function ProductsTable({
                     {formatRupiah(p.price)}
                   </span>
                   {p.vendor_price != null && (
-                    <span className="mt-0.5 block max-w-36 whitespace-normal text-xs font-normal text-muted-foreground xl:max-w-none xl:whitespace-nowrap">
-                      Vendor {formatRupiah(Number(p.vendor_price))} · Margin{" "}
-                      {formatRupiah(p.price - Number(p.vendor_price))}
+                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                      Margin {formatRupiah(p.price - Number(p.vendor_price))}
                     </span>
                   )}
                 </TableCell>
@@ -135,6 +145,25 @@ export default function ProductsTable({
                         >
                           <PencilIcon className="h-3.5 w-3.5" />
                           Ubah
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onCopyLink(p)}
+                          aria-label={`Salin tautan produk ${p.name}`}
+                          title={
+                            copiedId === p.id
+                              ? "Tautan disalin"
+                              : "Salin tautan"
+                          }
+                          className="px-2"
+                        >
+                          {copiedId === p.id ? (
+                            <CheckIcon className="h-3.5 w-3.5 text-green-600" />
+                          ) : (
+                            <ShareIcon className="h-3.5 w-3.5" />
+                          )}
                         </Button>
                         <Button
                           type="button"

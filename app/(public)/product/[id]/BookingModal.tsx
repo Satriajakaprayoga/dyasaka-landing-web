@@ -39,6 +39,11 @@ export default function BookingModal({
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
+  // True when the submitted date was already at max capacity: the booking
+  // still succeeds (pending), and the success screen says so.
+  const [submittedFull, setSubmittedFull] = useState(false);
+  // Event date whose date_capacity row is currently full (null = not full).
+  const [fullDate, setFullDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
@@ -83,7 +88,34 @@ export default function BookingModal({
     addressEditedRef.current = false;
     setTheme("");
     setMessage("");
+    setSubmittedFull(false);
+    setFullDate(null);
   }, []);
+
+  // Read-only capacity check for the picked date (public SELECT on
+  // date_capacity). Full dates are still bookable — the customer just gets
+  // a notice that the request waits for admin confirmation.
+  useEffect(() => {
+    if (!open || !date || date < todayKey()) return;
+    let cancelled = false;
+    const picked = date;
+    void supabase
+      .from("date_capacity")
+      .select("booked_count, max_capacity")
+      .eq("event_date", picked)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setFullDate(
+          data && data.booked_count >= data.max_capacity ? picked : null,
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, date]);
+
+  const dateIsFull = date !== "" && fullDate === date;
 
   // Scroll lock, Escape to close, focus in/out while open.
   useEffect(() => {
@@ -210,6 +242,19 @@ export default function BookingModal({
 
     const locationPoint = toMapPoint(latitude, longitude);
     setSubmitting(true);
+
+    // Capture the capacity state at submit time so the success screen is
+    // accurate even if the row changed while the modal was open. A failed
+    // read just means no extra notice.
+    const { data: capacityRow } = await supabase
+      .from("date_capacity")
+      .select("booked_count, max_capacity")
+      .eq("event_date", date)
+      .maybeSingle();
+    const fullAtSubmit = Boolean(
+      capacityRow && capacityRow.booked_count >= capacityRow.max_capacity,
+    );
+
     const attribution = readAttribution();
     const { error: insertError } = await supabase.from("bookings").insert({
       product_id: productId,
@@ -246,6 +291,7 @@ export default function BookingModal({
       return;
     }
     clearAttribution();
+    setSubmittedFull(fullAtSubmit);
     setSucceeded(true);
   };
 
@@ -322,9 +368,19 @@ export default function BookingModal({
                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#5c4a35]">
                   Booking Anda untuk <span className="font-medium text-[#352513]">{productName}</span>{" "}
                   pada {formatDateID(date)} sudah kami terima dengan status{" "}
-                  <span className="font-medium text-[#8a5a12]">menunggu konfirmasi</span>.
+                  <span className="font-medium text-[#8a5a12]">menunggu konfirmasi admin</span>.
                   Admin akan menghubungi Anda via WhatsApp.
                 </p>
+                {submittedFull && (
+                  <p
+                    role="status"
+                    className="mt-4 w-full rounded-xl border border-[#e6c76a] bg-[#fdf4d8] px-3.5 py-2.5 text-left text-sm leading-relaxed text-[#8a5a12]"
+                  >
+                    Tanggal yang Anda pilih sudah penuh. Booking Anda tetap
+                    berhasil dikirim dan menunggu konfirmasi admin. Admin akan
+                    mengabari via WhatsApp apakah tanggal masih bisa diambil.
+                  </p>
+                )}
                 {waFollowUp && (
                   <a
                     href={waFollowUp}
@@ -436,6 +492,15 @@ export default function BookingModal({
                     <p className="mt-1 text-xs text-gray-500">
                       Cek kalender ketersediaan di bawah sebelum memilih tanggal.
                     </p>
+                    {dateIsFull && (
+                      <p
+                        role="status"
+                        className="mt-1.5 rounded-xl bg-[#fdf4d8] px-3 py-2 text-xs leading-relaxed text-[#8a5a12]"
+                      >
+                        Tanggal ini sudah penuh. Anda tetap bisa mengirim
+                        booking — permintaan akan menunggu konfirmasi admin.
+                      </p>
+                    )}
                   </div>
 
                   <div>

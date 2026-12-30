@@ -22,7 +22,7 @@ import {
   ProjectStatusBadge,
   formatDate,
 } from "@/components/admin/ui";
-import { ChevronRightIcon } from "@/components/admin/icons";
+import { ChevronRightIcon, PackageIcon } from "@/components/admin/icons";
 
 type ProjectRow = {
   id: string;
@@ -31,7 +31,11 @@ type ProjectRow = {
   event_date: string;
   project_status: ProjectStatus;
   dp_received_at: string | null;
-  products: { name: string } | null;
+  products: {
+    name: string;
+    product_images?: { image_url: string; sort_order: number }[] | null;
+  } | null;
+  theme: string | null;
   checklist_items: { phase: ChecklistPhase; status: ChecklistStatus }[] | null;
   booking_staff: { status: BookingStaffStatus }[] | null;
 };
@@ -66,6 +70,35 @@ function hrefFor(horizon: Horizon, showReady: boolean) {
   if (showReady) sp.set("ready", "1");
   const qs = sp.toString();
   return qs ? `/admin/projects?${qs}` : "/admin/projects";
+}
+
+/** Booked product cover, same shape as the booking card photo. */
+function ProjectPhoto({
+  name,
+  images,
+}: {
+  name: string;
+  images?: { image_url: string; sort_order: number }[] | null;
+}) {
+  const cover = [...(images ?? [])].sort(
+    (a, b) => a.sort_order - b.sort_order,
+  )[0];
+  return (
+    <div className="relative aspect-[5/6] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:w-20">
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={cover.image_url}
+          alt={name}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center">
+          <PackageIcon className="h-5 w-5 text-muted-foreground" />
+        </span>
+      )}
+    </div>
+  );
 }
 
 function BlockerChip({ blocker }: { blocker: ReadinessBlocker }) {
@@ -173,30 +206,34 @@ export default async function ProjectsPage(props: {
                 <Link
                   key={row.id}
                   href={`/admin/projects/${row.id}`}
-                  className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
+                  className="flex gap-3 p-3 transition hover:bg-muted/40 md:p-4"
                 >
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatDate(row.event_date)}
-                  </span>
-                  <div className="min-w-0 sm:flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {row.customer_name}
-                      {row.celebrant_name && (
-                        <span className="font-normal text-muted-foreground">
-                          {" "}
-                          · {row.celebrant_name}
-                        </span>
-                      )}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {row.product_name ?? "Booking custom"}
-                    </p>
-                  </div>
-                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:ml-auto sm:justify-end">
-                    <ProjectStatusBadge status={row.project_status} />
-                    <Badge tone={p.done === p.total && p.total > 0 ? "green" : "amber"}>
-                      Checklist {p.done}/{p.total}
-                    </Badge>
+                  <ProjectPhoto name={row.product_name ?? "Produk"} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 truncate text-sm font-semibold leading-snug text-foreground">
+                        {row.customer_name}
+                      </p>
+                      <ProjectStatusBadge status={row.project_status} />
+                    </div>
+                    <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                      <p className="min-w-0 truncate text-xs text-muted-foreground">
+                        {row.product_name ?? "Booking custom"}
+                      </p>
+                      <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                        {formatDate(row.event_date)}
+                      </span>
+                    </div>
+                    {row.celebrant_name && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        Untuk {row.celebrant_name}
+                      </p>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <Badge tone={p.done === p.total && p.total > 0 ? "green" : "amber"}>
+                        Checklist {p.done}/{p.total}
+                      </Badge>
+                    </div>
                   </div>
                 </Link>
               );
@@ -210,7 +247,7 @@ export default async function ProjectsPage(props: {
   let query = supabase
     .from("bookings")
     .select(
-      "id, customer_name, celebrant_name, event_date, project_status, dp_received_at, products(name), checklist_items(phase, status), booking_staff(status)",
+      "id, customer_name, celebrant_name, event_date, project_status, dp_received_at, theme, products(name, product_images(image_url, sort_order)), checklist_items(phase, status), booking_staff(status)",
     )
     // Entry gate: a booking becomes a project when its DP is received.
     .not("dp_received_at", "is", null)
@@ -366,37 +403,49 @@ export default async function ProjectsPage(props: {
                   <Link
                     key={p.id}
                     href={`/admin/projects/${p.id}`}
-                    className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 transition hover:bg-muted/40 sm:flex sm:flex-wrap sm:gap-x-4"
+                    className="flex gap-3 p-3 transition hover:bg-muted/40 md:p-4"
                   >
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {formatDate(p.event_date)}
-                    </span>
-                    <div className="min-w-0 sm:flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {p.customer_name}
-                        {p.celebrant_name && (
-                          <span className="font-normal text-muted-foreground">
-                            {" "}
-                            · {p.celebrant_name}
-                          </span>
-                        )}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {p.products?.name ?? "Booking custom"}
-                      </p>
-                    </div>
-                    <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:ml-auto sm:justify-end">
-                      <ProjectStatusBadge status={p.project_status} />
-                      {p.ready ? (
-                        <Badge tone="green">Siap</Badge>
-                      ) : (
-                        p.blockers.map((blocker) => (
-                          <BlockerChip
-                            key={blocker.code}
-                            blocker={blocker}
-                          />
-                        ))
+                    <ProjectPhoto
+                      name={p.products?.name ?? "Produk"}
+                      images={p.products?.product_images}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-sm font-semibold leading-snug text-foreground">
+                          {p.customer_name}
+                        </p>
+                        <ProjectStatusBadge status={p.project_status} />
+                      </div>
+                      <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                        <p className="min-w-0 truncate text-xs text-muted-foreground">
+                          {p.products?.name ?? "Booking custom"}
+                        </p>
+                        <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                          {formatDate(p.event_date)}
+                        </span>
+                      </div>
+                      {p.theme && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          Tema: {p.theme}
+                        </p>
                       )}
+                      {p.celebrant_name && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          Untuk {p.celebrant_name}
+                        </p>
+                      )}
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {p.ready ? (
+                          <Badge tone="green">Siap</Badge>
+                        ) : (
+                          p.blockers.map((blocker) => (
+                            <BlockerChip
+                              key={blocker.code}
+                              blocker={blocker}
+                            />
+                          ))
+                        )}
+                      </div>
                     </div>
                   </Link>
                 ))}

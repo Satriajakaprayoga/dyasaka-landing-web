@@ -10,6 +10,7 @@ import {
   LayersIcon,
   PackageIcon,
   SettingsIcon,
+  SlidersIcon,
   TableIcon,
   TruckIcon,
   UserIcon,
@@ -44,6 +45,12 @@ export const adminNavGroups: AdminNavGroup[] = [
         href: "/admin/bookings",
         label: "Booking",
         icon: CalendarIcon,
+        module: "bookings",
+      },
+      {
+        href: "/admin/bookings/capacity",
+        label: "Kapasitas Tanggal",
+        icon: SlidersIcon,
         module: "bookings",
       },
       {

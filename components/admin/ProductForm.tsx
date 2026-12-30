@@ -20,6 +20,7 @@ import {
 } from "@/lib/social-embed";
 import SocialEmbedFrame from "@/components/SocialEmbedFrame";
 import { Card } from "./ui";
+import { useSnackbar } from "./Snackbar";
 import { ImageIcon, PlusIcon } from "./icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import {
   CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CopyIcon,
   Loader2Icon,
   SearchIcon,
@@ -47,24 +50,124 @@ import {
 function FormSection({
   title,
   description,
+  action,
   children,
 }: {
   title: string;
   description?: string;
+  /** Optional control shown to the right of the title. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="space-y-4 p-4 sm:p-6">
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
-          {title}
-        </h2>
-        {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        )}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
+          {description && (
+            <p className="text-sm text-muted-foreground">{description}</p>
+          )}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
       <div className="space-y-4">{children}</div>
     </section>
+  );
+}
+
+/**
+ * Carousel for the saved social links: one preview at a time, with the
+ * platform name and a remove button in the header. The URL is not shown
+ * to keep the card clean; arrows (and a counter) move between slides.
+ */
+function SocialLinksCarousel({
+  links,
+  savedIds,
+  submitting,
+  onRemove,
+}: {
+  links: ProductSocialLink[];
+  /** IDs already stored in the database; anything else is a pending add. */
+  savedIds: Set<string>;
+  submitting: boolean;
+  onRemove: (id: string) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  if (links.length === 0) return null;
+
+  const safeIndex = Math.min(index, links.length - 1);
+  const link = links[safeIndex];
+  const platform = link.social_media.trim().toLowerCase();
+  const label = SOCIAL_PLATFORM_LABELS[platform] ?? link.social_media;
+  const embed = resolveSocialEmbed(platform, link.url);
+  const multiple = links.length > 1;
+  const go = (delta: number) =>
+    setIndex((safeIndex + delta + links.length) % links.length);
+
+  return (
+    <div className="rounded-xl border border-border p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Badge variant="outline">{label}</Badge>
+          {!savedIds.has(link.id) && (
+            <Badge variant="warning">Belum disimpan</Badge>
+          )}
+          {multiple && (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {safeIndex + 1} / {links.length}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onRemove(link.id)}
+          className="shrink-0 text-xs font-medium text-destructive underline-offset-2 hover:underline disabled:opacity-50"
+          disabled={submitting}
+        >
+          Hapus
+        </button>
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-2">
+        {multiple && (
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            aria-label="Media sebelumnya"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-50"
+            disabled={submitting}
+          >
+            <ChevronLeftIcon className="h-4 w-4" />
+          </button>
+        )}
+        <div className="flex min-w-0 flex-1 justify-center">
+          {embed ? (
+            <SocialEmbedFrame
+              embed={embed}
+              title={`Pratinjau ${label}`}
+              size="preview"
+            />
+          ) : (
+            <p className="py-6 text-center text-xs text-amber-600 dark:text-amber-400">
+              Link ini tidak bisa diputar — hanya tampil sebagai tautan di
+              halaman produk.
+            </p>
+          )}
+        </div>
+        {multiple && (
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label="Media berikutnya"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-50"
+            disabled={submitting}
+          >
+            <ChevronRightIcon className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -243,6 +346,7 @@ export default function ProductForm({
   product,
 }: Props) {
   const router = useRouter();
+  const { showSnackbar } = useSnackbar();
   const isEdit = Boolean(product);
 
   const [addedCategories, setAddedCategories] = useState<Category[]>([]);
@@ -277,7 +381,6 @@ export default function ProductForm({
   } | null>(null);
   const nameCheckRequest = useRef(0);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [copyLinkError, setCopyLinkError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     cost_source: (product?.cost_source ?? "recipe") as ProductCostSource,
@@ -300,8 +403,19 @@ export default function ProductForm({
       (a, b) => a.sort_order - b.sort_order,
     ),
   );
+  // Row IDs already written to product_social_links. A link added with
+  // "Tambah" only lives in local state until the form is saved, so this set
+  // drives the "Belum disimpan" marker and the unsaved-changes note.
+  const [savedSocialIds, setSavedSocialIds] = useState<Set<string>>(
+    () => new Set((product?.product_social_links ?? []).map((l) => l.id)),
+  );
+  // Unsaved = a pending added link, or a stored link that was removed.
+  const socialDirty =
+    socialLinks.some((l) => !savedSocialIds.has(l.id)) ||
+    [...savedSocialIds].some((id) => !socialLinks.some((l) => l.id === id));
   const [newSocialMedia, setNewSocialMedia] = useState("youtube");
   const [newSocialUrl, setNewSocialUrl] = useState("");
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   // Catalog cover pick. `null` = the default: the first saved photo, or the
   // first newly picked file when the product has no saved photos yet. The
@@ -439,7 +553,6 @@ export default function ProductForm({
 
   async function copyBookingLink() {
     if (!product) return;
-    setCopyLinkError(null);
     setLinkCopied(false);
     try {
       await navigator.clipboard.writeText(
@@ -447,7 +560,10 @@ export default function ProductForm({
       );
       setLinkCopied(true);
     } catch {
-      setCopyLinkError("Tautan tidak dapat disalin. Salin alamat halaman produk secara manual.");
+      showSnackbar(
+        "Tautan tidak dapat disalin. Salin alamat halaman produk secara manual.",
+        "error",
+      );
     }
   }
 
@@ -775,6 +891,7 @@ export default function ProductForm({
         }
       }
 
+      const newlySavedSocialIds: string[] = [];
       for (const link of socialLinks) {
         const payload = {
           social_media: link.social_media,
@@ -800,6 +917,7 @@ export default function ProductForm({
         if (!originalIds.has(link.id)) {
           const savedId = (data as { id?: string } | null)?.id;
           if (savedId) {
+            newlySavedSocialIds.push(savedId);
             setSocialLinks((prev) =>
               prev.map((item) =>
                 item.id === link.id ? { ...item, id: savedId } : item,
@@ -808,6 +926,13 @@ export default function ProductForm({
           }
         }
       }
+      // Reflect what is now stored: kept originals plus the inserted rows.
+      setSavedSocialIds(
+        new Set([
+          ...[...originalIds].filter((id) => !removedIds.includes(id)),
+          ...newlySavedSocialIds,
+        ]),
+      );
 
       // Photos and social links are written through the browser supabase
       // client (steps 2-5), so the API route can't purge for us — do it
@@ -1180,83 +1305,62 @@ export default function ProductForm({
 
         <FormSection
           title="Media sosial"
-          description="Link video atau postingan yang dikenali diputar langsung di halaman produk. Link lain tetap disimpan sebagai tautan biasa."
+          description="Link yang dikenali diputar di halaman produk. Perubahan baru tersimpan setelah Anda menekan Simpan."
+          action={
+            profileLinks.length > 0 ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setProfileDialogOpen(true)}
+                >
+                  Lihat social media
+                </Button>
+                <Dialog
+                  open={profileDialogOpen}
+                  onOpenChange={setProfileDialogOpen}
+                >
+                  <DialogContent className="max-w-sm">
+                    <DialogHeader>
+                      <DialogTitle>Social media dari Pengaturan</DialogTitle>
+                      <DialogDescription>
+                        Buka profil, salin URL postingan.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-2">
+                      {profileLinks.map((link) => (
+                        <a
+                          key={link.platform}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setNewSocialMedia(link.platform)}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                            className: "justify-start",
+                          })}
+                        >
+                          Buka {link.label}
+                        </a>
+                      ))}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </>
+            ) : undefined
+          }
         >
           <div className="space-y-3">
-            {socialLinks.map((link) => {
-              const platform = link.social_media.trim().toLowerCase();
-              const label =
-                SOCIAL_PLATFORM_LABELS[platform] ?? link.social_media;
-              const embed = resolveSocialEmbed(platform, link.url);
-              return (
-                <div
-                  key={link.id}
-                  className="rounded-xl border border-border p-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1.5">
-                      <Badge variant="outline">{label}</Badge>
-                      <p className="break-all text-sm text-foreground">
-                        {link.url}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSocialLinks((prev) =>
-                          prev.filter((l) => l.id !== link.id),
-                        )
-                      }
-                      className="shrink-0 text-xs font-medium text-destructive underline-offset-2 hover:underline disabled:opacity-50"
-                      disabled={submitting}
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                  {embed ? (
-                    <SocialEmbedFrame
-                      embed={embed}
-                      title={`Pratinjau ${label}`}
-                      size="preview"
-                      className="mt-3"
-                    />
-                  ) : (
-                    <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                      Link ini tidak bisa diputar — hanya tampil sebagai tautan
-                      di halaman produk.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Always available, including while creating a product —
-                the rows are saved after the product id exists. */}
-            {profileLinks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/30 px-3 py-3">
-                <span className="w-full text-xs font-medium text-muted-foreground">
-                  Profil dari Pengaturan
-                </span>
-                {profileLinks.map((link) => (
-                  <a
-                    key={link.platform}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setNewSocialMedia(link.platform)}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                  >
-                    Buka {link.label}
-                  </a>
-                ))}
-                <span className="w-full text-xs text-muted-foreground">
-                  Salin URL postingan dari profil, lalu tempel di bawah.
-                </span>
-              </div>
-            )}
+            <SocialLinksCarousel
+              links={socialLinks}
+              savedIds={savedSocialIds}
+              submitting={submitting}
+              onRemove={(id) =>
+                setSocialLinks((prev) => prev.filter((l) => l.id !== id))
+              }
+            />
 
             <div className="space-y-3 rounded-xl border border-dashed border-border p-3">
               <div className="grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)_auto] sm:items-end">
@@ -1324,6 +1428,27 @@ export default function ProductForm({
                 />
               )}
             </div>
+
+            {socialDirty ? (
+              <p
+                role="status"
+                className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+              >
+                Belum disimpan. Tekan{" "}
+                <span className="font-semibold">
+                  {isEdit ? "Simpan Perubahan" : "Simpan Produk"}
+                </span>{" "}
+                di bawah.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Link baru tersimpan setelah Anda menekan{" "}
+                <span className="font-medium">
+                  {isEdit ? "Simpan Perubahan" : "Simpan Produk"}
+                </span>
+                .
+              </p>
+            )}
           </div>
         </FormSection>
 
@@ -1356,11 +1481,6 @@ export default function ProductForm({
                       className="text-xs text-muted-foreground"
                     >
                       Tautan berhasil disalin.
-                    </span>
-                  )}
-                  {copyLinkError && (
-                    <span role="alert" className="text-xs text-destructive">
-                      {copyLinkError}
                     </span>
                   )}
                 </>

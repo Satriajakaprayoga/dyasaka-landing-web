@@ -69,8 +69,20 @@ export default function AdminSidebar({ logoUrl, permissions }: Props) {
     }))
     .filter((group) => group.items.length > 0);
 
+  // Pick the most specific matching menu entry, so /admin/bookings/capacity
+  // highlights "Kapasitas Tanggal" only (not Booking at the same time).
+  const visibleHrefs = groups.flatMap((group) =>
+    group.items.map((item) => item.href),
+  );
+
   function isActive(href: string) {
-    return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+    if (href === "/admin") return pathname === "/admin";
+    const matches = visibleHrefs.filter(
+      (h) => h !== "/admin" && (pathname === h || pathname.startsWith(h + "/")),
+    );
+    if (matches.length === 0) return false;
+    const best = matches.reduce((a, b) => (b.length > a.length ? b : a));
+    return href === best;
   }
 
   function closeMobile() {

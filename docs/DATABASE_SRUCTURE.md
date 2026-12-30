@@ -68,11 +68,21 @@ directly by the app.
 
 Since `20261127150000_booking_capacity_guard.sql` the limit is **enforced**,
 not just displayed: a `BEFORE INSERT/UPDATE` trigger
-(`bookings_enforce_capacity`) refuses a new booking — admin or public — when
-the confirmed bookings on that date already fill `max_capacity`. `done` and
-`cancelled` never consume capacity, and edits that leave `event_date`/`status`
-unchanged are not re-validated. The error text is surfaced by the booking
-forms (`'Tanggal … sudah penuh (kapasitas …)'`).
+(`bookings_enforce_capacity`) refuses a **confirmed** booking when the
+confirmed bookings on that date already fill `max_capacity`. Since
+`20261230100000_pending_bookings_allow_full_date.sql` only `confirmed` rows
+are checked: `pending` requests (admin or public) are always accepted, even
+on a full date, and wait for the admin — confirming them is blocked until
+capacity is raised. `done` and `cancelled` never consume capacity, and edits
+that leave `event_date`/`status` unchanged are not re-validated. The error
+text is surfaced by the booking forms
+(`'Tanggal … sudah penuh (kapasitas …)'`).
+
+Since `20261230110000_booking_default_capacity.sql` the single-row
+`booking_settings` table holds `default_capacity` (1–99, default 1). It is read
+publicly and updated by admins with the `bookings` module permission. When
+`recalc_date_capacity` creates a new `date_capacity` row, `max_capacity` takes
+this default instead of the hardcoded 1; existing rows keep their own value.
 
 ### `products`
 

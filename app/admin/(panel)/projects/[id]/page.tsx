@@ -37,11 +37,15 @@ import {
   formatDateTime,
   formatRupiah,
 } from "@/components/admin/ui";
-import { ArrowLeftIcon } from "@/components/admin/icons";
+import { ArrowLeftIcon, PackageIcon } from "@/components/admin/icons";
 import { Button } from "@/components/ui/button";
 
 type BookingWithProduct = Booking & {
-  products: Pick<Product, "name"> | null;
+  products:
+    | (Pick<Product, "name"> & {
+        product_images?: { image_url: string; sort_order: number }[] | null;
+      })
+    | null;
 };
 
 type StaffRow = {
@@ -139,7 +143,7 @@ export default async function ProjectDetailPage(props: {
     await Promise.all([
       supabase
         .from("bookings")
-        .select("*, products(name)")
+        .select("*, products(name, product_images(image_url, sort_order))")
         .eq("id", bookingId)
         .single(),
       supabase
@@ -227,6 +231,10 @@ export default async function ProjectDetailPage(props: {
     );
   const staffPlanned = staff.filter((s) => s.status === "planned").length;
   const phaseRows = flow.phases.filter((p) => p.state !== "empty");
+  const productCover =
+    [...(booking.products?.product_images ?? [])].sort(
+      (a, b) => a.sort_order - b.sort_order,
+    )[0] ?? null;
 
   return (
     <div>
@@ -248,29 +256,53 @@ export default async function ProjectDetailPage(props: {
         </Link>
       </div>
 
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-foreground">
-              {booking.customer_name}
-            </h1>
-            <BookingStatusBadge status={booking.status} />
-            <ProjectStatusBadge status={booking.project_status} />
-            {booking.dp_received_at ? (
-              <Badge tone="green">
-                DP {formatDateTime(booking.dp_received_at)}
-              </Badge>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 gap-3">
+          <div className="relative aspect-[5/6] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:w-20">
+            {productCover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={productCover.image_url}
+                alt={booking.products?.name ?? "Produk"}
+                className="h-full w-full object-cover"
+              />
             ) : (
-              <Badge tone="amber">DP Belum</Badge>
+              <span className="flex h-full w-full items-center justify-center">
+                <PackageIcon className="h-5 w-5 text-muted-foreground" />
+              </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {booking.products?.name ?? "Booking custom"}
-            {booking.celebrant_name
-              ? ` · Untuk ${booking.celebrant_name}`
-              : ""}{" "}
-            · {formatDate(booking.event_date)}
-          </p>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="min-w-0 break-words text-xl font-semibold text-foreground sm:text-2xl">
+                {booking.customer_name}
+              </h1>
+              <BookingStatusBadge status={booking.status} />
+              <ProjectStatusBadge status={booking.project_status} />
+              {booking.dp_received_at ? (
+                <Badge tone="green">
+                  DP {formatDateTime(booking.dp_received_at)}
+                </Badge>
+              ) : (
+                <Badge tone="amber">DP Belum</Badge>
+              )}
+            </div>
+            <p className="mt-1 text-sm font-medium text-foreground">
+              {booking.products?.name ?? "Booking custom"}
+              {booking.celebrant_name
+                ? ` · Untuk ${booking.celebrant_name}`
+                : ""}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Tema: {booking.theme || "--"}
+              {" · "}
+              {formatDate(booking.event_date)}
+            </p>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              <span className="font-medium text-foreground">Catatan:</span>{" "}
+              {booking.message?.trim() ? booking.message : "--"}
+            </p>
+          </div>
         </div>
         <Button asChild className="w-full sm:w-auto">
           <Link href={`/admin/bookings/${booking.id}`}>Buka Booking</Link>
@@ -584,21 +616,19 @@ export default async function ProjectDetailPage(props: {
             <div>
               <dt className="text-xs text-muted-foreground">Tema</dt>
               <dd className="mt-0.5 text-foreground">
-                {booking.theme || "—"}
+                {booking.theme || "--"}
               </dd>
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
               <dt className="text-xs text-muted-foreground">Lokasi</dt>
               <dd className="mt-0.5 text-foreground">{booking.event_address}</dd>
             </div>
-            {booking.message && (
-              <div className="sm:col-span-2 lg:col-span-4">
-                <dt className="text-xs text-muted-foreground">Pesan / catatan</dt>
-                <dd className="mt-0.5 whitespace-pre-line text-foreground">
-                  {booking.message}
-                </dd>
-              </div>
-            )}
+            <div className="sm:col-span-2 lg:col-span-4">
+              <dt className="text-xs text-muted-foreground">Catatan</dt>
+              <dd className="mt-0.5 whitespace-pre-line break-words text-foreground">
+                {booking.message?.trim() ? booking.message : "--"}
+              </dd>
+            </div>
           </dl>
         </Card>
       </div>

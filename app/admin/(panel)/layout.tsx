@@ -5,6 +5,7 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import BottomNav from "@/components/admin/BottomNav";
 import NavigationLoader from "@/components/admin/NavigationLoader";
 import PageTransition from "@/components/admin/PageTransition";
+import SnackbarProvider from "@/components/admin/Snackbar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createServerSupabase } from "@/lib/supabase-server";
@@ -46,6 +47,7 @@ export default async function AdminPanelLayout({
 
   return (
     <TooltipProvider>
+      <SnackbarProvider>
       <AdminThemeSync />
       <SidebarProvider>
         <AdminSidebar
@@ -61,6 +63,7 @@ export default async function AdminPanelLayout({
         <BottomNav permissions={permissions} />
         <NavigationLoader logoUrl={companyRes.data?.logo_url ?? null} />
       </SidebarProvider>
+      </SnackbarProvider>
     </TooltipProvider>
   );
 }
