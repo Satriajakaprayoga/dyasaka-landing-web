@@ -7,6 +7,13 @@ import { BOOKING_DESIGN_BUCKET, bookingDesignPath } from '@/lib/booking-design';
 import { isHttpUrl, toMapPoint } from '@/lib/map-location';
 
 const BOOKING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled'] as const;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+function cleanTime(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const time = value.trim();
+  return TIME_PATTERN.test(time) ? time : null;
+}
 
 /**
  * Writes to `bookings` can be refused by CHECK constraints — most
@@ -186,7 +193,9 @@ export async function POST(req: NextRequest) {
     celebrant_name,
     phone,
     event_date,
+    event_time,
     installation_date,
+    installation_time,
     source,
     utm_campaign,
     event_address,
@@ -283,7 +292,9 @@ export async function POST(req: NextRequest) {
       celebrant_name: cleanCelebrant,
       phone,
       event_date,
+      event_time: cleanTime(event_time),
       installation_date: installationDate,
+      installation_time: cleanTime(installation_time),
       source: cleanSource,
       utm_campaign: cleanCampaign || null,
       event_address,
@@ -424,7 +435,9 @@ export async function PATCH(req: NextRequest) {
     'celebrant_name',
     'phone',
     'event_date',
+    'event_time',
     'installation_date',
+    'installation_time',
     'source',
     'utm_campaign',
     'event_address',
@@ -454,6 +467,8 @@ export async function PATCH(req: NextRequest) {
   if (updates.product_id === '') updates.product_id = null;
   if (updates.celebrant_name === '') updates.celebrant_name = null;
   if (updates.installation_date === '') updates.installation_date = null;
+  if (updates.event_time === '') updates.event_time = null;
+  if (updates.installation_time === '') updates.installation_time = null;
   if (updates.source === '') updates.source = null;
   if (updates.utm_campaign === '') updates.utm_campaign = null;
   if (updates.transport_fee === '') updates.transport_fee = null;
@@ -484,6 +499,19 @@ export async function PATCH(req: NextRequest) {
       { error: 'Tanggal pemasangan tidak boleh setelah tanggal acara' },
       { status: 400 },
     );
+  }
+  for (const key of ['event_time', 'installation_time'] as const) {
+    const value = updates[key];
+    if (value === null || value === '') {
+      updates[key] = null;
+    } else if (typeof value === 'string') {
+      if (!TIME_PATTERN.test(value)) {
+        return NextResponse.json(
+          { error: 'Format jam tidak valid' },
+          { status: 400 },
+        );
+      }
+    }
   }
   if (
     typeof updates.source === 'string' &&

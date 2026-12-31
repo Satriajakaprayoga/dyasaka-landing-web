@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import LocationPickerMap from "@/components/LocationPickerMap";
+import PhoneInput from "@/components/PhoneInput";
 import { buildWhatsAppInquiryLink } from "@/lib/booking-helpers";
 import { publicBookingErrorMessage } from "@/lib/booking-errors";
 import { clearAttribution, readAttribution } from "@/lib/attribution";
@@ -465,14 +466,14 @@ export default function BookingModal({
                     <label htmlFor="bk-phone" className={labelClass}>
                       No. WhatsApp <span className="text-pink-600">*</span>
                     </label>
-                    <input
+                    <PhoneInput
                       id="bk-phone"
-                      type="tel"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={setPhone}
                       required
                       placeholder="cth: 0812xxxxxxx"
-                      className={inputClass}
+                      selectClassName="w-[7.5rem] shrink-0 rounded-xl border border-gray-200 bg-white px-2.5 py-2.5 text-sm text-gray-900 focus:border-pink-500 focus:outline-hidden focus:ring-2 focus:ring-pink-100"
+                      inputClassName={inputClass}
                     />
                   </div>
 
@@ -583,12 +584,16 @@ export default function BookingModal({
                       <div className="mt-3">
                         <LocationPickerMap
                           initialPoint={locationPoint}
+                          initialQuery={address}
                           onPick={handlePickOnMap}
                           onAddress={handleMapAddress}
                         />
                         <p className="mt-1.5 text-[11px] leading-relaxed text-gray-500">
-                          Cari nama tempat atau geser peta, lalu tap titik lokasi
-                          acara. Alamat acara terisi otomatis dari titik itu.
+                          Pilih provinsi lalu kota/kabupaten untuk mengarahkan
+                          peta, atau langsung ketik alamat lalu pilih salah satu
+                          saran lokasi — pin langsung terpasang. Pin juga bisa
+                          digeser atau tap peta. Alamat acara terisi otomatis
+                          dari titik itu.
                         </p>
                       </div>
                     )}

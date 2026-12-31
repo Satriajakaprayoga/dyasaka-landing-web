@@ -127,11 +127,13 @@ attach to (`booking_items`, `checklist_items`,
   birthday child), distinct from `customer_name`
 - `phone`
 - `event_date`
+- `event_time` — nullable `time`; event clock time, set from the admin booking form (`20261230120000`)
 - `installation_date` — not null; defaults to `event_date`. May be earlier
   (installed the day before), never later (`check (installation_date <=
   event_date)`). A BEFORE INSERT/UPDATE trigger fills nulls and moves a
   same-day installation along when `event_date` changes; an installation
   deliberately set earlier stays put
+- `installation_time` — nullable `time`; installation clock time, optional (`20261230120000`)
 - `event_address`
 - `event_latitude`, `event_longitude` — nullable pair; exact customer pin from
   geolocation or a parsed Maps link. Both are null or both set, with lat
@@ -651,8 +653,14 @@ to the invoice — net of reversals, and booking-wide for a `final` invoice
   path
 - `issue_date`
 - `due_date` — nullable
-- `subtotal`
-- `total`
+- `subtotal` — sum of the lines. On a `dp` invoice the lines are the
+event cost breakdown (package, items, transport), so this is the total
+event cost
+- `total` — amount billed on this invoice. Equal to `subtotal` for a
+`final` invoice; on a `dp` invoice it is the deposit (`subtotal > total`
+marks a DP invoice with a visible breakdown)
+- `dp_label` — nullable; label of the deposit row on a `dp` invoice
+  (`"Deposit (DP)"` when NULL / empty, or the admin's own wording)
 - `bank_account_id` — FK → `company_bank_accounts`, `on delete set null`;
   the draft-time working reference for which account to show. Only used
   while drafting — at issue the account is copied into
@@ -703,10 +711,13 @@ the transport fee, or be typed freely by the admin.
 
 **Decision (recorded):** several invoices per booking. `booking_id` is not
 unique. Each invoice has an `invoice_type` (`dp` or `final`), and a booking
-may have at most one non-void invoice of each type. The deposit invoice has a
-single line (the deposit amount, typed by the admin, optionally prefilled from
-a percentage); items added to the booking after the deposit are not billed
-until the final invoice. A wrong issued invoice is voided and replaced; the
+may have at most one non-void invoice of each type. The deposit invoice lists
+the event cost breakdown (package, items, transport) as its lines — showing
+the total event cost — and bills only the deposit amount typed by the admin
+(`total`, labelled by `dp_label`); items added to the booking after the
+deposit are not billed until the final invoice. Older DP invoices with a
+single deposit line remain valid and render without a breakdown
+(`20261231100000_dp_invoice_breakdown.sql`). A wrong issued invoice is voided and replaced; the
 voided number is never reused — the invoice number sequence
 (`INV/YYYY/MM/NNNN`) counts every invoice issued in the month, regardless of
 later status.

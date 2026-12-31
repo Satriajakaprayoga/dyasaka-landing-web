@@ -84,8 +84,12 @@ export type Booking = {
   celebrant_name: string | null;
   phone: string;
   event_date: string;
+  // Optional clock time (HH:MM[:SS]) for the event.
+  event_time: string | null;
   // Defaults to event_date; may be earlier, never later.
   installation_date: string;
+  // Optional clock time (HH:MM[:SS]) for the installation.
+  installation_time: string | null;
   // First meaningful channel; null on legacy/manual rows never attributed.
   source: BookingSource | null;
   utm_campaign: string | null;
@@ -332,6 +336,8 @@ export type Invoice = {
   due_date: string | null;
   subtotal: number;
   total: number;
+  /** DP invoices only: label of the deposit row (NULL -> "Deposit (DP)"). */
+  dp_label: string | null;
   bank_account_id: string | null;
   company_name_snapshot: string | null;
   bank_account_snapshot: string | null;

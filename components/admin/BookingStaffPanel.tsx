@@ -15,11 +15,27 @@ import {
   EmptyState,
   formatRupiah,
 } from "@/components/admin/ui";
-import { PlusIcon, TrashIcon, UserIcon, WalletIcon } from "@/components/admin/icons";
+import { EllipsisVerticalIcon, PlusIcon } from "@/components/admin/icons";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import InfoModal from "@/components/admin/InfoModal";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -62,6 +78,12 @@ export default function BookingStaffPanel({
   const [payValue, setPayValue] = useState("");
   // Controlled so the submit button can enforce the same cap as the API.
   const [payAmount, setPayAmount] = useState("");
+  const [editRow, setEditRow] = useState<StaffAssignmentRow | null>(null);
+  const [editRole, setEditRole] = useState("");
+  const [editPay, setEditPay] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [payBlockedName, setPayBlockedName] = useState<string | null>(null);
 
   const activeStaff = staff.filter((s) => s.is_active);
   const expectedTotal = assignments
@@ -116,6 +138,7 @@ export default function BookingStaffPanel({
       form.reset();
       setSelectedStaffId("");
       setPayValue("");
+      setAddOpen(false);
     });
   }
 
@@ -137,20 +160,18 @@ export default function BookingStaffPanel({
       setError("Nominal pembayaran harus lebih dari 0");
       return;
     }
+    if (a.status === "planned") {
+      setError(
+        "Konfirmasi kehadiran staff terlebih dahulu sebelum mencatat pembayaran.",
+      );
+      return;
+    }
     if (amount > remaining) {
       setError("Nominal melebihi sisa bayar penugasan");
       return;
     }
 
     await run(async () => {
-      // Paying implies the assignment is confirmed; avoid asking for two
-      // separate actions. The explicit Konfirmasi button stays available.
-      if (a.status === "planned") {
-        await api("/api/admin/booking-staff", "PATCH", {
-          id: a.id,
-          status: "confirmed",
-        });
-      }
       await api("/api/admin/transactions", "POST", {
         direction: "out",
         amount: amount,
@@ -165,12 +186,45 @@ export default function BookingStaffPanel({
     });
   }
 
+  function openEdit(a: StaffAssignmentRow) {
+    setEditError(null);
+    setEditRole(a.role ?? "");
+    setEditPay(String(a.planned_pay));
+    setEditRow(a);
+  }
+
+  async function handleEditSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editRow) return;
+    const pay = Number(editPay);
+    if (!Number.isFinite(pay) || pay < 0) {
+      setEditError("Rencana bayar tidak boleh negatif");
+      return;
+    }
+
+    setBusy(true);
+    setEditError(null);
+    try {
+      await api("/api/admin/booking-staff", "PATCH", {
+        id: editRow.id,
+        role: editRole,
+        planned_pay: pay,
+      });
+      setEditRow(null);
+      router.refresh();
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Gagal menyimpan");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const defaultCategory =
     categories.find((c) => c.name === "Helper pay") ?? categories[0] ?? null;
 
   return (
     <Card>
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div>
           <p className="text-sm font-semibold text-foreground">Staff &amp; Helper</p>
           <p className="text-xs text-muted-foreground">
@@ -178,60 +232,126 @@ export default function BookingStaffPanel({
             {assignments.filter((a) => a.status !== "cancelled").length} orang
           </p>
         </div>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            setError(null);
+            setAddOpen(true);
+          }}
+        >
+          <PlusIcon className="h-4 w-4" />
+          Tambah
+        </Button>
       </div>
-
-      <form onSubmit={handleAdd} className="border-b border-border px-4 py-3">
-        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_110px_auto]">
-          <select
-            name="staff_id"
-            required
-            className={selectClass}
-            value={selectedStaffId}
-            onChange={(e) => {
-              const id = e.target.value;
-              setSelectedStaffId(id);
-              const chosen = activeStaff.find((s) => s.id === id);
-              setPayValue(
-                chosen?.event_rate != null ? String(chosen.event_rate) : "",
-              );
-            }}
-          >
-            <option value="" disabled>
-              Pilih staff…
-            </option>
-            {activeStaff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.event_rate != null
-                  ? ` — ${formatRupiah(Number(s.event_rate))}`
-                  : ""}
-              </option>
-            ))}
-          </select>
-          <Input
-            name="role"
-            type="text"
-            placeholder="Tugas di acara ini"
-          />
-          <MoneyInput
-            name="planned_pay"
-            min={0}
-            placeholder="Bayar"
-            value={payValue}
-            onValueChange={setPayValue}
-          />
-          <Button type="submit" size="icon" disabled={busy}>
-            <PlusIcon className="h-4 w-4" />
-            <span className="sr-only">Tambah penugasan</span>
-          </Button>
-        </div>
-      </form>
 
       {error && (
         <p className="mx-4 mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
+
+      <Dialog
+        open={addOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !busy) {
+            setAddOpen(false);
+            setError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 p-0 sm:max-w-lg">
+          <DialogHeader className="border-b border-border px-5 pb-4 pr-12 pt-5">
+            <DialogTitle>Tambah Staff</DialogTitle>
+            <DialogDescription>
+              Pilih staff, isi tugas di acara ini, lalu tentukan rencana
+              bayarnya.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAdd} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              <Field>
+                <FieldLabel htmlFor="tambah-staff">Staff</FieldLabel>
+                <select
+                  id="tambah-staff"
+                  name="staff_id"
+                  required
+                  className={selectClass}
+                  value={selectedStaffId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSelectedStaffId(id);
+                    const chosen = activeStaff.find((s) => s.id === id);
+                    setPayValue(
+                      chosen?.event_rate != null
+                        ? String(chosen.event_rate)
+                        : "",
+                    );
+                  }}
+                >
+                  <option value="" disabled>
+                    Pilih staff…
+                  </option>
+                  {activeStaff.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                      {s.event_rate != null
+                        ? ` — ${formatRupiah(Number(s.event_rate))}`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="tambah-tugas">Tugas</FieldLabel>
+                <Input
+                  id="tambah-tugas"
+                  name="role"
+                  type="text"
+                  placeholder="Tugas di acara ini"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="tambah-rencana-bayar">
+                  Rencana Bayar (Rp)
+                </FieldLabel>
+                <MoneyInput
+                  id="tambah-rencana-bayar"
+                  name="planned_pay"
+                  min={0}
+                  placeholder="Bayar"
+                  value={payValue}
+                  onValueChange={setPayValue}
+                />
+              </Field>
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/50 px-5 py-3 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setAddOpen(false);
+                  setError(null);
+                }}
+                disabled={busy}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={busy || !selectedStaffId}>
+                {busy ? "Menyimpan…" : "Tambah"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {assignments.length === 0 ? (
         <EmptyState
@@ -243,110 +363,133 @@ export default function BookingStaffPanel({
           {assignments.map((a) => {
             const paid = paidByAssignment[a.id] ?? 0;
             const remaining = Math.max(Number(a.planned_pay) - paid, 0);
+            const payNow = Number(payAmount);
+            const remainingAfterPay = Number.isFinite(payNow)
+              ? Math.max(remaining - payNow, 0)
+              : remaining;
+            const amountInvalid =
+              payAmount !== "" &&
+              (!Number.isFinite(payNow) || payNow <= 0 || payNow > remaining);
             const warnings = doubleBooked[a.staff_id] ?? [];
             const badge = statusBadge[a.status];
             return (
               <li key={a.id} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                      <UserIcon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-medium text-foreground">
-                          {a.staff?.name ?? "Staff terhapus"}
-                        </p>
-                        <Badge tone={badge.tone}>{badge.label}</Badge>
-                      </div>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {[
-                          a.role,
-                          `Rencana ${formatRupiah(Number(a.planned_pay))}`,
-                          paid > 0
-                            ? `Terbayar ${formatRupiah(paid)}`
-                            : "Belum dibayar",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                      {warnings.length > 0 && a.status !== "cancelled" && (
-                        <p className="mt-1 rounded-lg bg-amber-500/100/10 px-2 py-1 text-xs text-amber-700">
-                          Juga ditugaskan di: {warnings.join(", ")} pada tanggal
-                          yang sama
-                        </p>
-                      )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold uppercase text-foreground">
+                      {a.staff?.name ?? "Staff terhapus"}
+                    </p>
+                    <p className="mt-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Status Kehadiran
+                    </p>
+                    <div className="mt-0.5">
+                      <Badge tone={badge.tone}>{badge.label}</Badge>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                    {a.status !== "cancelled" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          run(() =>
-                            api("/api/admin/booking-staff", "PATCH", {
-                              id: a.id,
-                              status: "cancelled",
-                            }).then(() => undefined),
-                          )
-                        }
-                      >
-                        Batal
-                      </Button>
+                    <p className="mt-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Tugas
+                    </p>
+                    <p className="mt-0.5 text-sm text-foreground">
+                      {a.role || "-"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Rencana {formatRupiah(Number(a.planned_pay))}
+                    </p>
+                    {warnings.length > 0 && a.status !== "cancelled" && (
+                      <p className="mt-1 rounded-lg bg-amber-500/100/10 px-2 py-1 text-xs text-amber-700">
+                        Juga ditugaskan di: {warnings.join(", ")} pada tanggal
+                        yang sama
+                      </p>
                     )}
-                    {remaining > 0 &&
-                      a.status !== "cancelled" &&
-                      bookingStatus !== "cancelled" && (
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
                         <Button
                           type="button"
                           variant="ghost"
-                          size="sm"
+                          size="icon"
+                          aria-label={`Aksi ${a.staff?.name ?? "staff"}`}
+                          title="Aksi"
                           disabled={busy}
-                          onClick={() => {
-                            setError(null);
-                            setPayAmount(String(remaining));
-                            setPayFormFor(payFormFor === a.id ? null : a.id);
-                          }}
+                          className="-mr-1.5 -mt-1 h-8 w-8"
                         >
-                          <WalletIcon className="h-3.5 w-3.5" />
-                          Bayar
+                          <EllipsisVerticalIcon className="h-4 w-4" />
                         </Button>
-                      )}
-                    {a.status === "planned" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={busy}
-                        className="text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-                        onClick={() =>
-                          run(() =>
-                            api("/api/admin/booking-staff", "PATCH", {
-                              id: a.id,
-                              status: "confirmed",
-                            }).then(() => undefined),
-                          )
-                        }
-                      >
-                        Konfirmasi
-                      </Button>
-                    )}
-                    {paid === 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Hapus penugasan"
-                        disabled={busy}
-                        onClick={() => setConfirmDelete(a)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <TrashIcon className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem
+                          disabled={paid > 0}
+                          onSelect={() => openEdit(a)}
+                        >
+                          Edit
+                        </DropdownMenuItem>
+                        {remaining > 0 &&
+                          a.status !== "cancelled" &&
+                          bookingStatus !== "cancelled" && (
+                            <DropdownMenuItem
+                              onSelect={() => {
+                                if (a.status === "planned") {
+                                  setPayFormFor(null);
+                                  setError(null);
+                                  setPayBlockedName(a.staff?.name ?? "Staff");
+                                  return;
+                                }
+                                setError(null);
+                                setPayAmount(String(remaining));
+                                setPayFormFor(payFormFor === a.id ? null : a.id);
+                              }}
+                            >
+                              Bayar
+                            </DropdownMenuItem>
+                          )}
+                        {a.status === "planned" && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              void run(() =>
+                                api("/api/admin/booking-staff", "PATCH", {
+                                  id: a.id,
+                                  status: "confirmed",
+                                }).then(() => undefined),
+                              );
+                            }}
+                          >
+                            Konfirmasi
+                          </DropdownMenuItem>
+                        )}
+                        {paid === 0 && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() => setConfirmDelete(a)}
+                            >
+                              Hapus
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <p className="text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Sisa bayar
+                    </p>
+                    <p className="text-right text-sm font-semibold tabular-nums text-foreground">
+                      {formatRupiah(remaining)}
+                    </p>
+                    <p className="mt-2 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Status Pembayaran
+                    </p>
+                    <p
+                      className={
+                        "text-right text-xs font-medium " +
+                        (paid > 0
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-muted-foreground")
+                      }
+                    >
+                      {paid > 0
+                        ? `Terbayar ${formatRupiah(paid)}`
+                        : "Belum dibayar"}
+                    </p>
                   </div>
                 </div>
 
@@ -372,15 +515,36 @@ export default function BookingStaffPanel({
                           required
                           value={payAmount}
                           onValueChange={setPayAmount}
-                          aria-invalid={
-                            payAmount !== "" &&
-                            (Number(payAmount) <= 0 ||
-                              Number(payAmount) > remaining)
-                          }
+                          aria-invalid={amountInvalid}
                           id="jumlah"
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Sisa {formatRupiah(remaining)}
+                        <p
+                          className={
+                            "mt-1 text-xs " +
+                            (amountInvalid
+                              ? "text-destructive"
+                              : "text-muted-foreground")
+                          }
+                        >
+                          {amountInvalid ? (
+                            <>
+                              Nominal harus antara Rp 1 dan sisa{" "}
+                              {formatRupiah(remaining)}.
+                            </>
+                          ) : (
+                            <>
+                              Sisa bayar {formatRupiah(remaining)}
+                              {payAmount !== "" && Number.isFinite(payNow) && (
+                                <>
+                                  {" "}
+                                  − bayar {formatRupiah(payNow)} ={" "}
+                                  <span className="font-medium text-foreground">
+                                    sisa {formatRupiah(remainingAfterPay)}
+                                  </span>
+                                </>
+                              )}
+                            </>
+                          )}
                         </p>
                       </div>
                       <div>
@@ -424,14 +588,6 @@ export default function BookingStaffPanel({
                       defaultValue={`Bayar helper ${a.staff?.name ?? ""} — ${bookingLabel}`}
                     />
                                           <div className="flex items-center justify-end gap-2">
-                        {payAmount !== "" &&
-                          (Number(payAmount) <= 0 ||
-                            Number(payAmount) > remaining) && (
-                            <p className="mr-auto text-xs text-destructive">
-                              Nominal harus antara Rp 1 dan sisa{" "}
-                              {formatRupiah(remaining)}.
-                            </p>
-                          )}
                         <Button
                           type="button"
                           variant="ghost"
@@ -443,12 +599,7 @@ export default function BookingStaffPanel({
                         <Button
                           type="submit"
                           size="sm"
-                          disabled={
-                            busy ||
-                            !Number.isFinite(Number(payAmount)) ||
-                            Number(payAmount) <= 0 ||
-                            Number(payAmount) > remaining
-                          }
+                          disabled={busy || amountInvalid || payAmount === ""}
                         >
                           {busy ? "…" : "Catat Pembayaran"}
                         </Button>
@@ -460,6 +611,81 @@ export default function BookingStaffPanel({
           })}
         </ul>
       )}
+
+      <InfoModal
+        open={payBlockedName !== null}
+        title="Konfirmasi Kehadiran Dulu"
+        description={`Konfirmasi kehadiran ${payBlockedName ?? "staff"} terlebih dahulu sebelum mencatat pembayaran. Gunakan menu Konfirmasi untuk mengonfirmasi kehadiran.`}
+        onClose={() => setPayBlockedName(null)}
+      />
+
+      <Dialog
+        open={editRow !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !busy) setEditRow(null);
+        }}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] gap-0 p-0 sm:max-w-lg">
+          <DialogHeader className="border-b border-border px-5 pb-4 pr-12 pt-5">
+            <DialogTitle>Edit Penugasan</DialogTitle>
+            <DialogDescription>
+              Ubah tugas atau rencana bayar untuk {" "}
+              {editRow?.staff?.name ?? "staff"}. Tidak bisa diedit setelah ada
+              pembayaran.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={handleEditSubmit}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              <Field>
+                <FieldLabel htmlFor="edit-tugas">Tugas</FieldLabel>
+                <Input
+                  id="edit-tugas"
+                  type="text"
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value)}
+                  placeholder="Tugas di acara ini"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="edit-rencana-bayar">
+                  Rencana Bayar (Rp)
+                </FieldLabel>
+                <MoneyInput
+                  id="edit-rencana-bayar"
+                  min={0}
+                  required
+                  value={editPay}
+                  onValueChange={setEditPay}
+                />
+              </Field>
+              {editError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {editError}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/50 px-5 py-3 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditRow(null)}
+                disabled={busy}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? "Menyimpan…" : "Simpan Perubahan"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmModal
         open={confirmDelete !== null}

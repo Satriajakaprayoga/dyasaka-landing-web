@@ -88,14 +88,19 @@ export function Breadcrumbs({
 export function BackLink({
   href,
   label = "Kembali",
+  className,
 }: {
   href: string;
   label?: string;
+  className?: string;
 }) {
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground",
+        className,
+      )}
     >
       <ArrowLeftIcon className="h-4 w-4" />
       {label}
@@ -302,6 +307,11 @@ export function formatDate(iso: string) {
     month: "short",
     year: "numeric",
   });
+}
+
+export function formatTime(time: string | null | undefined) {
+  if (!time) return "";
+  return time.slice(0, 5);
 }
 
 export function formatDateTime(iso: string) {

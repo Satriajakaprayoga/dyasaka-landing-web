@@ -7,9 +7,11 @@
 
 Event-date capacity settings for the [Kapasitas Tanggal page](../admin/bookings-capacity.md).
 
-## GET — list one month
+## GET — list one month, or one date's availability
 
-Query: `month=YYYY-MM` (optional, defaults to the current Asia/Jakarta month). Invalid format → 400 `Format bulan tidak valid`.
+Query `month=YYYY-MM` (optional, defaults to the current Asia/Jakarta month). Invalid format → 400 `Format bulan tidak valid`.
+
+Query `date=YYYY-MM-DD` instead returns the availability fallback used by the booking form: `{ date, capacity, default_capacity, bookings }`. `capacity` is the `date_capacity` row or null, and `bookings` lists the **confirmed** bookings on that date (`id, customer_name, celebrant_name, phone, event_time, product_name`) ordered by time, so the admin sees who already holds the date. Invalid date → 400 `Tanggal tidak valid`.
 
 Response: `{ month, items: DateCapacity[], default_capacity }` — `date_capacity` rows between the first and last day of the month, ordered by `event_date`, plus the global default from `booking_settings` (fallback 1 when the migration is not applied).
 

@@ -216,11 +216,94 @@ export async function POST(req: NextRequest) {
     sort_order: number;
   };
 
+  // Event cost breakdown: package, items, transport. The final invoice
+  // bills all of it; the DP invoice shows it on its lines as the cost
+  // breakdown and bills only the deposit on top.
+  const breakdown: PrefillLine[] = [];
+
+  // The catalog price is only a default when an item is ADDED to a booking
+  // later; it must never reprice an existing deal. Included lines keep
+  // their frozen price — usually Rp 0 — so a free component can never
+  // reappear as a chargeable line.
+  const { data: bookingItems } = await supabase
+    .from('booking_items')
+    .select(
+      'quantity, unit_price, is_included, unit_cost, item_variants(color, size, cost_price, items(name, type))',
+    )
+    .eq('booking_id', booking_id)
+    .order('id');
+
+  const rows = (bookingItems ?? []) as unknown as {
+    quantity: number;
+    unit_price: number;
+    is_included: boolean;
+    unit_cost: number | null;
+    item_variants: {
+      color: string | null;
+      size: string | null;
+      cost_price: number | null;
+      items: { name: string; type: string } | null;
+    } | null;
+  }[];
+
+  // 1) The package itself, first on the bill.
+  if (product_id && pkg) {
+    // The package's vendor price is counted at booking level by the
+    // margin page, so its line carries no cost snapshot (no double count).
+    breakdown.push({
+      description: pkg.name,
+      quantity: 1,
+      // The frozen booking price wins; the catalog price is only a
+      // fallback for bookings created before the snapshot existed.
+      unit_price: Number(package_price ?? pkg.price),
+      source_type: 'custom',
+      cost_snapshot: null,
+      sort_order: 0,
+    });
+  }
+
+  // 2) Item lines at the booking's frozen price (included or add-on).
+  rows.forEach((r, i) => {
+    // Unknown cost stays NULL so the margin page can tell "not filled
+    // in" apart from a genuine zero. Rentables are assets, cost 0.
+    const isConsumable = r.item_variants?.items?.type === 'consumable';
+    const knownCost = r.unit_cost ?? r.item_variants?.cost_price ?? null;
+    const unitCost = isConsumable
+      ? knownCost == null
+        ? null
+        : Number(knownCost)
+      : 0;
+    breakdown.push({
+      description: describeVariant(r.item_variants),
+      quantity: r.quantity,
+      unit_price: Number(r.unit_price),
+      source_type: 'item',
+      cost_snapshot: unitCost,
+      sort_order: (i + 1) * 10,
+    });
+  });
+
+  // 3) Transport last.
+  if (booking.transport_fee != null && Number(booking.transport_fee) > 0) {
+    breakdown.push({
+      description: 'Biaya Transport',
+      quantity: 1,
+      unit_price: Number(booking.transport_fee),
+      source_type: 'transport',
+      cost_snapshot: null,
+      sort_order: breakdown.length * 10,
+    });
+  }
+
   let lines: PrefillLine[] = [];
+  let subtotal = 0;
+  let total = 0;
+  let dp_label: string | null = null;
 
   if (invoice_type === 'dp') {
-    // Deposit invoice: exactly one typed line, optionally prefilled by
-    // the UI from a percentage of the booking total.
+    // Deposit invoice: the lines are the event cost breakdown when the
+    // booking has priced lines; total is the deposit billed now. The
+    // admin types the amount and an optional deposit label.
     const amount = Number(body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json(
@@ -228,102 +311,53 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    lines = [
-      {
-        description:
-          typeof body.description === 'string' && body.description.trim()
-            ? body.description.trim().slice(0, 200)
-            : 'Deposit (DP)',
-        quantity: 1,
-        unit_price: amount,
-        source_type: 'custom',
-        cost_snapshot: null,
-        sort_order: 0,
-      },
-    ];
+    dp_label =
+      typeof body.description === 'string' && body.description.trim()
+        ? body.description.trim().slice(0, 200)
+        : 'Deposit (DP)';
+
+    const eventTotal = breakdown.reduce(
+      (s, l) => s + l.quantity * l.unit_price,
+      0,
+    );
+    if (eventTotal > 0) {
+      if (amount > eventTotal) {
+        return NextResponse.json(
+          {
+            error: `Nominal DP tidak boleh melebihi total biaya acara (${eventTotal})`,
+          },
+          { status: 400 },
+        );
+      }
+      lines = breakdown;
+      subtotal = eventTotal;
+      total = amount;
+    } else {
+      // Custom booking with no priced lines yet: fall back to a single
+      // deposit line so the invoice still has something to bill.
+      lines = [
+        {
+          description: dp_label ?? 'Deposit (DP)',
+          quantity: 1,
+          unit_price: amount,
+          source_type: 'custom',
+          cost_snapshot: null,
+          sort_order: 0,
+        },
+      ];
+      subtotal = amount;
+      total = amount;
+    }
   } else {
-    // Final invoice: prefilled from the booking's frozen prices. The
-    // catalog price is only a default when an item is ADDED to a booking
-    // later; it must never reprice an existing deal. Included lines keep
-    // their frozen price — usually Rp 0 — so a free component can never
-    // reappear as a chargeable line.
-    const { data: bookingItems } = await supabase
-      .from('booking_items')
-      .select(
-        'quantity, unit_price, is_included, unit_cost, item_variants(color, size, cost_price, items(name, type))',
-      )
-      .eq('booking_id', booking_id)
-      .order('id');
-
-    const rows = (bookingItems ?? []) as unknown as {
-      quantity: number;
-      unit_price: number;
-      is_included: boolean;
-      unit_cost: number | null;
-      item_variants: {
-        color: string | null;
-        size: string | null;
-        cost_price: number | null;
-        items: { name: string; type: string } | null;
-      } | null;
-    }[];
-
-    // 1) The package itself, first on the bill.
-    if (product_id && pkg) {
-      // The package's vendor price is counted at booking level by the
-      // margin page, so its line carries no cost snapshot (no double count).
-      lines.push({
-        description: pkg.name,
-        quantity: 1,
-        // The frozen booking price wins; the catalog price is only a
-        // fallback for bookings created before the snapshot existed.
-        unit_price: Number(package_price ?? pkg.price),
-        source_type: 'custom',
-        cost_snapshot: null,
-        sort_order: 0,
-      });
-    }
-
-    // 2) Item lines at the booking's frozen price (included or add-on).
-    rows.forEach((r, i) => {
-      // Unknown cost stays NULL so the margin page can tell "not filled
-      // in" apart from a genuine zero. Rentables are assets, cost 0.
-      const isConsumable = r.item_variants?.items?.type === 'consumable';
-      const knownCost = r.unit_cost ?? r.item_variants?.cost_price ?? null;
-      const unitCost = isConsumable
-        ? knownCost == null
-          ? null
-          : Number(knownCost)
-        : 0;
-      lines.push({
-        description: describeVariant(r.item_variants),
-        quantity: r.quantity,
-        unit_price: Number(r.unit_price),
-        source_type: 'item',
-        cost_snapshot: unitCost,
-        sort_order: (i + 1) * 10,
-      });
-    });
-
-    // 3) Transport last.
-    if (booking.transport_fee != null && Number(booking.transport_fee) > 0) {
-      lines.push({
-        description: 'Biaya Transport',
-        quantity: 1,
-        unit_price: Number(booking.transport_fee),
-        source_type: 'transport',
-        cost_snapshot: null,
-        sort_order: lines.length * 10,
-      });
-    }
+    lines = breakdown;
+    subtotal = lines.reduce((s, l) => s + l.quantity * l.unit_price, 0);
+    total = subtotal;
   }
-
-  const subtotal = lines.reduce((s, l) => s + l.quantity * l.unit_price, 0);
 
   const { data: invoice, error } = await supabase
     .from('invoices')
     // access_token is generated by the DB default.
-    .insert({ booking_id, invoice_type, subtotal, total: subtotal })
+    .insert({ booking_id, invoice_type, subtotal, total, dp_label })
     .select()
     .single();
 
@@ -438,6 +472,33 @@ export async function PATCH(req: NextRequest) {
       0,
     );
 
+    // A DP invoice lists the event breakdown as its lines (subtotal) but
+    // bills only the deposit (total). A final invoice's total is the line
+    // sum.
+    const isDp = invoice.invoice_type === 'dp';
+    let total = subtotal;
+    let dpLabel: string | null = null;
+    if (isDp) {
+      const rawDp = Number(body.dp_amount);
+      if (!Number.isFinite(rawDp) || rawDp <= 0) {
+        return NextResponse.json(
+          { error: 'Nominal DP harus lebih besar dari 0' },
+          { status: 400 },
+        );
+      }
+      if (subtotal > 0 && rawDp > subtotal) {
+        return NextResponse.json(
+          {
+            error: `Nominal DP tidak boleh melebihi total biaya acara (${subtotal})`,
+          },
+          { status: 400 },
+        );
+      }
+      total = rawDp;
+      const label = typeof body.dp_label === 'string' ? body.dp_label.trim() : '';
+      dpLabel = label ? label.slice(0, 200) : null;
+    }
+
     // Replace-all: rewriting the whole line set is simpler than diffing.
     const { error: delError } = await supabase
       .from('invoice_items')
@@ -466,7 +527,8 @@ export async function PATCH(req: NextRequest) {
         bank_account_id,
         bank_account_snapshot: bankSnapshot,
         subtotal,
-        total: subtotal,
+        total,
+        dp_label: isDp ? dpLabel : null,
       })
       .eq('id', invoice.id)
       .select()
@@ -556,6 +618,10 @@ export async function PATCH(req: NextRequest) {
       .maybeSingle();
 
     const subtotal = items.reduce((s, r) => s + Number(r.line_total), 0);
+    // A DP invoice bills only its deposit; its lines are the event cost
+    // breakdown. A final invoice bills the full line sum.
+    const total =
+      invoice.invoice_type === 'dp' ? Number(invoice.total) : subtotal;
     const issueDate = todayKey();
     const [year, month] = issueDate.split('-');
     const lastDay = new Date(
@@ -590,7 +656,7 @@ export async function PATCH(req: NextRequest) {
           event_address_snapshot: booking.event_address,
           event_date_snapshot: booking.event_date,
           subtotal,
-          total: subtotal,
+          total,
         })
         .eq('id', invoice.id)
         .select()

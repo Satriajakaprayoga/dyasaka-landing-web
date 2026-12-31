@@ -36,6 +36,7 @@ import {
   formatDate,
   formatDateTime,
   formatRupiah,
+  formatTime,
 } from "@/components/admin/ui";
 import { ArrowLeftIcon, PackageIcon } from "@/components/admin/icons";
 import { Button } from "@/components/ui/button";
@@ -297,6 +298,7 @@ export default async function ProjectDetailPage(props: {
               Tema: {booking.theme || "--"}
               {" · "}
               {formatDate(booking.event_date)}
+              {booking.event_time ? ` · ${formatTime(booking.event_time)}` : ""}
             </p>
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
               <span className="font-medium text-foreground">Catatan:</span>{" "}
@@ -601,12 +603,16 @@ export default async function ProjectDetailPage(props: {
               <dt className="text-xs text-muted-foreground">Tanggal acara</dt>
               <dd className="mt-0.5 text-foreground">
                 {formatDate(booking.event_date)}
+                {booking.event_time ? ` · ${formatTime(booking.event_time)}` : ""}
               </dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Instalasi</dt>
               <dd className="mt-0.5 text-foreground">
                 {formatDate(booking.installation_date)}
+                {booking.installation_time
+                  ? ` · ${formatTime(booking.installation_time)}`
+                  : ""}
               </dd>
             </div>
             <div>

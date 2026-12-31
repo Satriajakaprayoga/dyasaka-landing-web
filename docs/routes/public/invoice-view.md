@@ -59,7 +59,11 @@ Print-friendly centered `max-w-2xl` document on a gray page background
 - **Lines table** — description, qty, `line_total` (`formatRupiah`).
 - **Totals** — subtotal, total, Dibayar (ledger-computed, net), bold
   **Sisa Tagihan** (ledger-computed, floor 0). On a final invoice the
-  paid figure includes the deposit paid earlier.
+  paid figure includes the deposit paid earlier. A DP invoice with a
+  breakdown (`subtotal > total`, helper `dpBreakdown`) instead shows
+  **Total Biaya Acara** (event cost = subtotal), the deposit row labelled
+  `dp_label` or "Deposit (DP)" (amount = total), **Sisa setelah DP**
+  (event total − deposit), then Dibayar and Sisa Tagihan (deposit − paid).
 - **Bank box** — `bank_account_snapshot` ("{bank} a/n {holder} •
   {number}") snapshotted at issue.
 - **Notes** — free text, when present.

@@ -15,11 +15,18 @@ import BookingItemPicker, {
   type BookingItemBatchRow,
   type BookingItemBulkProgress,
 } from "./BookingItemPicker";
-import { PlusIcon, TrashIcon } from "./icons";
+import { PackageIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type Impact = { blocked: boolean; lines: { text: string; danger: boolean }[] };
 
@@ -107,8 +114,7 @@ function AddBookingItemForm({
     ),
   );
 
-  const baseUnit =
-    variantById.get(variantId)?.item.base_unit ?? "unit";
+  const baseUnit = variantById.get(variantId)?.item.base_unit ?? "unit";
 
   function selectVariant(id: string) {
     setVariantId(id);
@@ -126,76 +132,223 @@ function AddBookingItemForm({
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!variantId) return;
-        onSubmit({
-          booking_id: bookingId,
-          item_variant_id: variantId,
-          quantity: Number(quantity),
-          ...(price !== "" ? { unit_price: Number(price) } : {}),
-        });
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
       }}
-      className="space-y-4 rounded-lg border border-border bg-muted/40 p-4"
     >
-      <Field>
-        <FieldLabel>Item</FieldLabel>
-        <BookingItemPicker
-          catalog={catalog}
-          includedVariantIds={includedVariantIds}
-          existingVariantIds={existingVariantIds}
-          variantId={variantId}
-          onSelect={selectVariant}
-          onAddAll={onAddAll}
-          bulkProgress={bulkProgress}
-          busy={busy}
-        />
-      </Field>
+      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 p-0 sm:max-w-lg">
+        <DialogHeader className="border-b border-border px-5 pb-4 pr-12 pt-5">
+          <DialogTitle>Tambah Item</DialogTitle>
+          <DialogDescription>
+            Pilih item dari inventori atau produk, lalu atur jumlah dan harga
+            satuannya.
+          </DialogDescription>
+        </DialogHeader>
 
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
-        <Field>
-          <FieldLabel htmlFor="jumlah">Jumlah ({baseUnit})</FieldLabel>
-          <Input
-            type="number"
-            required
-            min={1}
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            id="jumlah"
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="harga-satuan-rp">Harga Satuan (Rp)</FieldLabel>
-          <MoneyInput
-            min={0}
-            value={price}
-            onValueChange={setPrice}
-            id="harga-satuan-rp"
-          />
-          {includedVariantIds.has(variantId) && (
-            <p className="text-xs text-muted-foreground">
-              Termasuk paket — default gratis, bisa diubah.
-            </p>
-          )}
-        </Field>
-      </FieldGroup>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!variantId) return;
+            onSubmit({
+              booking_id: bookingId,
+              item_variant_id: variantId,
+              quantity: Number(quantity),
+              ...(price !== "" ? { unit_price: Number(price) } : {}),
+            });
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+            <Field>
+              <FieldLabel>Item</FieldLabel>
+              <BookingItemPicker
+                catalog={catalog}
+                includedVariantIds={includedVariantIds}
+                existingVariantIds={existingVariantIds}
+                variantId={variantId}
+                onSelect={selectVariant}
+                onAddAll={onAddAll}
+                bulkProgress={bulkProgress}
+                busy={busy}
+              />
+            </Field>
 
-      {error && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="jumlah">Jumlah ({baseUnit})</FieldLabel>
+                <Input
+                  type="number"
+                  required
+                  min={1}
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  id="jumlah"
+                  className="tabular-nums"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="harga-satuan-rp">
+                  Harga Satuan (Rp)
+                </FieldLabel>
+                <MoneyInput
+                  min={0}
+                  value={price}
+                  onValueChange={setPrice}
+                  id="harga-satuan-rp"
+                />
+                {includedVariantIds.has(variantId) && (
+                  <p className="text-xs text-muted-foreground">
+                    Termasuk paket — default gratis, bisa diubah.
+                  </p>
+                )}
+              </Field>
+            </FieldGroup>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Batal
-        </Button>
-        <Button type="submit" disabled={busy || !variantId}>
-          {busy ? "Menyimpan…" : "Tambah Item"}
-        </Button>
-      </div>
-    </form>
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/50 px-5 py-3 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={busy}
+              className="sm:min-w-[88px]"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              disabled={busy || !variantId}
+              className="sm:min-w-[130px]"
+            >
+              {busy ? "Menyimpan…" : "Tambah Item"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------- Edit-item form ----------
+
+function EditBookingItemForm({
+  row,
+  busy,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  row: BookingItemRow;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (payload: { quantity: number; unit_price: number }) => void;
+  onCancel: () => void;
+}) {
+  const [quantity, setQuantity] = useState(String(row.quantity));
+  const [price, setPrice] = useState(String(row.unit_price));
+  const baseUnit = row.item_variants?.items?.base_unit ?? "unit";
+  const name = variantTitle(
+    row.item_variants?.items?.name,
+    row.item_variants?.color,
+    row.item_variants?.size,
+  );
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) onCancel();
+      }}
+    >
+      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 p-0 sm:max-w-lg">
+        <DialogHeader className="border-b border-border px-5 pb-4 pr-12 pt-5">
+          <DialogTitle>Ubah Item</DialogTitle>
+          <DialogDescription>
+            Ubah jumlah atau harga satuan untuk {name}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit({
+              quantity: Number(quantity),
+              unit_price: Number(price),
+            });
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="edit-jumlah">
+                  Jumlah ({baseUnit})
+                </FieldLabel>
+                <Input
+                  type="number"
+                  required
+                  min={1}
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  id="edit-jumlah"
+                  className="tabular-nums"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="edit-harga-satuan-rp">
+                  Harga Satuan (Rp)
+                </FieldLabel>
+                <MoneyInput
+                  min={0}
+                  value={price}
+                  onValueChange={setPrice}
+                  id="edit-harga-satuan-rp"
+                />
+              </Field>
+            </FieldGroup>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/50 px-5 py-3 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={busy}
+              className="sm:min-w-[88px]"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              disabled={busy || Number(quantity) <= 0}
+              className="sm:min-w-[130px]"
+            >
+              {busy ? "Menyimpan…" : "Simpan Perubahan"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -220,23 +373,40 @@ export default function BookingItemsPanel({
 }: Props) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [editingRow, setEditingRow] = useState<BookingItemRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const [bulkProgress, setBulkProgress] =
     useState<BookingItemBulkProgress | null>(null);
-  // Per-row editable drafts (qty/price), persisted on blur when changed.
-  const [drafts, setDrafts] = useState<
-    Record<string, { quantity?: string; unit_price?: string }>
-  >({});
   const [confirmRow, setConfirmRow] = useState<BookingItemRow | null>(null);
   const [impact, setImpact] = useState<Impact | null>(null);
 
-  function setDraft(id: string, key: "quantity" | "unit_price", value: string) {
-    setDrafts((d) => ({
-      ...d,
-      [id]: { ...d[id], [key]: value },
-    }));
+  const catalogById = new Map(
+    catalog.flatMap((item) =>
+      item.item_variants.map((v) => [
+        v.id,
+        {
+          name: item.name,
+          type: item.type,
+          base_unit: item.base_unit,
+          variant: v,
+        },
+      ]),
+    ),
+  );
+
+  function openCreate() {
+    setFormError(null);
+    setEditingRow(null);
+    setCreating(true);
+  }
+
+  function openEdit(row: BookingItemRow) {
+    setEditError(null);
+    setCreating(false);
+    setEditingRow(row);
   }
 
   async function handleAdd(payload: Record<string, unknown>) {
@@ -257,6 +427,29 @@ export default function BookingItemsPanel({
     }
 
     setCreating(false);
+    router.refresh();
+  }
+
+  async function handleEdit(payload: { quantity: number; unit_price: number }) {
+    if (!editingRow) return;
+
+    setBusy(true);
+    setEditError(null);
+
+    const res = await fetch("/api/admin/booking-items", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: editingRow.id, ...payload }),
+    });
+    setBusy(false);
+
+    if (!res.ok) {
+      const body = await res.json();
+      setEditError(body.error ?? "Gagal menyimpan perubahan");
+      return;
+    }
+
+    setEditingRow(null);
     router.refresh();
   }
 
@@ -329,49 +522,6 @@ export default function BookingItemsPanel({
     }
   }
 
-  async function handleBlurCommit(
-    row: BookingItemRow,
-    key: "quantity" | "unit_price",
-  ) {
-    const raw = drafts[row.id]?.[key];
-    if (raw === undefined) return;
-
-    setDrafts((d) => {
-      const next = { ...d };
-      const entry = { ...next[row.id] };
-      delete entry[key];
-      if (Object.keys(entry).length === 0) delete next[row.id];
-      next[row.id] = entry;
-      return next;
-    });
-
-    const value = Number(raw);
-    if (key === "quantity") {
-      if (!Number.isInteger(value) || value <= 0 || value === row.quantity)
-        return;
-    } else {
-      if (Number.isNaN(value) || value < 0 || value === row.unit_price) return;
-    }
-
-    setBusy(true);
-    setRowError(null);
-
-    const res = await fetch("/api/admin/booking-items", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: row.id, [key]: value }),
-    });
-    setBusy(false);
-
-    if (!res.ok) {
-      const body = await res.json();
-      setRowError(body.error ?? "Gagal menyimpan perubahan");
-      return;
-    }
-
-    router.refresh();
-  }
-
   // checklist_items.booking_item_id cascades on booking_items delete.
   async function computeImpact(row: BookingItemRow): Promise<Impact> {
     const { count } = await supabase
@@ -420,75 +570,101 @@ export default function BookingItemsPanel({
     router.refresh();
   }
 
+  const rowName = (row: BookingItemRow) => {
+    const meta = catalogById.get(row.item_variant_id);
+    return variantTitle(
+      row.item_variants?.items?.name ?? meta?.name,
+      row.item_variants?.color ?? meta?.variant.color ?? null,
+      row.item_variants?.size ?? meta?.variant.size ?? null,
+    );
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">Item Booking</h2>
-        {!creating && (
-          <Button type="button" onClick={() => setCreating(true)}>
-            <PlusIcon className="h-4 w-4" />
-            Tambah Item
-          </Button>
-        )}
+    <Card>
+      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-foreground">
+              Item Booking
+            </p>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+              {items.length} item
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Item dan bahan untuk booking ini. Harga satuan di luar paket
+            dihitung ke total tagihan.
+          </p>
+        </div>
+        <Button type="button" size="sm" onClick={openCreate}>
+          <PlusIcon className="h-4 w-4" />
+          Tambah Item
+        </Button>
       </div>
 
-      {creating && (
-        <Card className="p-4">
-          <AddBookingItemForm
-            bookingId={bookingId}
-            catalog={catalog}
-            includedVariantIds={includedVariantIds}
-            existingVariantIds={
-              new Set(items.map((item) => item.item_variant_id))
-            }
-            onAddAll={handleAddAll}
-            bulkProgress={bulkProgress}
-            busy={busy}
-            error={formError}
-            onSubmit={handleAdd}
-            onCancel={() => setCreating(false)}
-          />
-        </Card>
-      )}
-
       {rowError && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p
+          role="alert"
+          className="mx-4 mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
           {rowError}
         </p>
       )}
 
-      {items.length === 0 && !creating ? (
-        <Card>
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            Belum ada item. Tambahkan item manual untuk booking custom.
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <PackageIcon className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              Belum ada item dalam booking
+            </p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Tambahkan item manual untuk booking custom.
+            </p>
           </div>
-        </Card>
+          <Button type="button" variant="outline" size="sm" onClick={openCreate}>
+            <PlusIcon className="h-4 w-4" />
+            Tambah Item Pertama
+          </Button>
+        </div>
       ) : (
-        items.length > 0 && (
-          <Card className="divide-y divide-border">
-            {items.map((row) => {
-              const v = row.item_variants;
-              const isRentable = v?.items?.type === "rentable";
-              const owned = v?.items?.quantity_owned ?? 0;
-              const otherDemand = demand[row.item_variant_id] ?? 0;
-              const available = owned - otherDemand;
-              const overDemanded = isRentable && row.quantity > available;
-              const qtyDraft = drafts[row.id]?.quantity;
-              const priceDraft = drafts[row.id]?.unit_price;
+        <ul className="divide-y divide-border">
+          {items.map((row) => {
+            const v = row.item_variants;
+            const meta = catalogById.get(row.item_variant_id);
+            const isRentable = v?.items?.type === "rentable";
+            const owned = v?.items?.quantity_owned ?? 0;
+            const otherDemand = demand[row.item_variant_id] ?? 0;
+            const available = owned - otherDemand;
+            const overDemanded = isRentable && row.quantity > available;
+            const baseUnit = v?.items?.base_unit ?? meta?.base_unit ?? "unit";
+            const name = rowName(row);
 
-              return (
-                <div key={row.id} className="space-y-2 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-foreground">
-                          {variantTitle(v?.items?.name, v?.color, v?.size)}
-                        </p>
-                        {isRentable && row.rental_status && (
-                          <RentalStatusBadge status={row.rental_status} />
-                        )}
-                      </div>
-                      {isRentable && (
+            return (
+              <li key={row.id} className="space-y-2 px-4 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 flex-1 break-words font-medium text-foreground">
+                    {name}
+                  </p>
+                  {isRentable && row.rental_status && (
+                    <div className="shrink-0">
+                      <RentalStatusBadge status={row.rental_status} />
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">
+                      Harga: {formatRupiah(row.unit_price)} / {baseUnit}
+                      {isRentable ? " · Sewa" : " · Habis Pakai"}
+                    </p>
+                    <p className="mt-0.5 text-sm font-medium text-foreground">
+                      Subtotal: {formatRupiah(row.quantity * row.unit_price)}
+                    </p>
+                    {isRentable &&
+                      (row.checked_out_at || row.returned_at) && (
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {row.checked_out_at &&
                             `Keluar: ${formatDateTime(row.checked_out_at)} · `}
@@ -496,80 +672,87 @@ export default function BookingItemsPanel({
                             `Kembali: ${formatDateTime(row.returned_at)}`}
                         </p>
                       )}
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="text-right text-sm tabular-nums">
-                        <p className="font-semibold text-foreground">
-                          {formatRupiah(row.quantity * row.unit_price)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">subtotal</p>
-                      </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 sm:justify-start">
+                    <span className="whitespace-nowrap rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm tabular-nums text-foreground">
+                      {row.quantity} {baseUnit}
+                    </span>
+                    <div className="flex items-center gap-1 sm:gap-2">
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        aria-label="Hapus item"
+                        onClick={() => openEdit(row)}
+                        disabled={busy}
+                        title="Ubah item"
+                        aria-label={`Ubah ${name}`}
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        <PencilIcon className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Hapus ${name}`}
+                        title="Hapus item"
                         onClick={() => handleDeleteClick(row)}
                         disabled={busy}
-                        className="text-destructive hover:text-destructive"
+                        className="text-muted-foreground hover:text-destructive"
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                    <label className="flex items-center gap-2">
-                      Jumlah ({v?.items?.base_unit ?? "unit"})
-                      <input
-                        type="number"
-                        min={1}
-                        value={qtyDraft ?? String(row.quantity)}
-                        onChange={(e) =>
-                          setDraft(row.id, "quantity", e.target.value)
-                        }
-                        onBlur={() => handleBlurCommit(row, "quantity")}
-                        className="h-8 w-20 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                      />
-                    </label>
-                    <label className="flex items-center gap-2">
-                      Harga
-                      <MoneyInput
-                        min={0}
-                        value={priceDraft ?? String(row.unit_price)}
-                        onValueChange={(value) =>
-                          setDraft(row.id, "unit_price", value)
-                        }
-                        onBlur={() => handleBlurCommit(row, "unit_price")}
-                        className="h-8 w-28 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                      />
-                    </label>
-                  </div>
-
-                  {overDemanded && (
-                    <p className="rounded-lg bg-amber-500/100/10 px-3 py-2 text-xs text-amber-700">
-                      Melebihi ketersediaan: butuh {row.quantity}, tersedia{" "}
-                      {available} di tanggal ini ({owned} dimiliki,{" "}
-                      {otherDemand} dipakai booking lain). Tidak diblokir —
-                      tinjau stok atau sewa tambahan.
-                    </p>
-                  )}
                 </div>
-              );
-            })}
-          </Card>
-        )
+
+                {overDemanded && (
+                  <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
+                    Melebihi ketersediaan: butuh {row.quantity}, tersedia{" "}
+                    {available} di tanggal ini ({owned} dimiliki,{" "}
+                    {otherDemand} dipakai booking lain). Tidak diblokir —
+                    tinjau stok atau sewa tambahan.
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {creating && (
+        <AddBookingItemForm
+          bookingId={bookingId}
+          catalog={catalog}
+          includedVariantIds={includedVariantIds}
+          existingVariantIds={
+            new Set(items.map((item) => item.item_variant_id))
+          }
+          onAddAll={handleAddAll}
+          bulkProgress={bulkProgress}
+          busy={busy}
+          error={formError}
+          onSubmit={handleAdd}
+          onCancel={() => setCreating(false)}
+        />
+      )}
+
+      {editingRow && (
+        <EditBookingItemForm
+          key={editingRow.id}
+          row={editingRow}
+          busy={busy}
+          error={editError}
+          onSubmit={handleEdit}
+          onCancel={() => setEditingRow(null)}
+        />
       )}
 
       <ConfirmModal
         open={confirmRow !== null}
         title={
           confirmRow
-            ? `Hapus "${variantTitle(
-                confirmRow.item_variants?.items?.name,
-                confirmRow.item_variants?.color,
-                confirmRow.item_variants?.size,
-              )}" dari booking ini?`
+            ? `Hapus "${rowName(confirmRow)}" dari booking ini?`
             : ""
         }
         description="Tindakan ini tidak dapat dibatalkan."
@@ -587,7 +770,9 @@ export default function BookingItemsPanel({
             <p
               key={i}
               className={
-                line.danger ? "font-medium text-destructive" : "text-muted-foreground"
+                line.danger
+                  ? "font-medium text-destructive"
+                  : "text-muted-foreground"
               }
             >
               {line.text}
@@ -595,6 +780,6 @@ export default function BookingItemsPanel({
           ))
         )}
       </ConfirmModal>
-    </div>
+    </Card>
   );
 }

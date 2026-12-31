@@ -12,6 +12,7 @@ import {
   ProjectStatusBadge,
   Skeleton,
   formatDate,
+  formatTime,
 } from "./ui";
 import { EyeIcon, PackageIcon, PencilIcon, TrashIcon } from "./icons";
 import { Button } from "@/components/ui/button";
@@ -99,6 +100,7 @@ export default function BookingsTable({
                   className="font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   {formatDate(b.event_date)}
+                  {b.event_time ? ` · ${formatTime(b.event_time)}` : ""}
                 </Link>
               </TableCell>
               <TableCell className="px-4 py-3 align-top">

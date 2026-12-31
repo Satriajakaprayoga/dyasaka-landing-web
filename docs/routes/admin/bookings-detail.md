@@ -43,17 +43,25 @@ the workflow controls (DP received, auto-derived project status, invoices).
 
 Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`. The top bar also has a **Checklist Persiapan** button linking to `/admin/checklists/[id]` — the phone-first writing workspace (staff lapangan use `/admin/fieldwork/[id]`).
 
-- **Tandai DP Diterima** (hidden once set) — `confirm()` → `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
+- **Tandai DP Diterima** (hidden once set) — opens a confirmation modal (ConfirmModal, primary tone), then `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
 - **Status Proyek** — read-only badge. The DB trigger `trg_checklist_project_status` derives it from checklist progress on every checklist insert/delete/status change (`not_started` → `preparing` → `ready` → `in_progress` → `returning` → `completed`); the admin no longer chooses it here. The badge updates after `router.refresh()`.
-- **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }`; the final button posts `{ booking_id, invoice_type: 'final' }` (prefilled lines). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
+- **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }` — the draft gets the booking's event cost breakdown (package, items, transport) as its lines plus the deposit billed now (label = note or "Deposit (DP)"); the final button posts `{ booking_id, invoice_type: 'final' }` (same breakdown, billed in full). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
 
 ## Summary card
 
-Telepon, tanggal acara, tanggal pemasangan, nama yang dirayakan (or "—"), produk (or "— Custom / tanpa paket —") with the frozen package price underneath (or "Harga paket belum tercatat"), biaya transport (`formatRupiah`, "—" when null) with a muted "Trip: bensin X · toll Y" sub-line when the internal trip cost is filled, alamat, tema, DP timestamp, pesan. **Alamat Acara** now includes `BookingLocationMap`: a 176px Google Maps embed when the customer shared coordinates, plus **Buka di Google Maps** (stored link → coordinates → address search, in that order). A link without parseable coordinates still renders the external link and a note.
+The page shows a `PageHeader` with title "Detail Booking" and subtitle "Informasi lengkap booking acara" below the breadcrumb row, with the **Checklist Persiapan** button (link to `/admin/checklists/[id]`) as its right-side child, matching how the booking list page puts its action buttons in `PageHeader`. The breadcrumb row holds the breadcrumbs and the Kembali `BackLink`. There is no separate customer-name header; the customer name, event date, statuses, DP state, product and theme are shown in the Informasi Booking card.
+
+a bold "Informasi Booking" heading with a right-aligned three-dot `BookingCardMenu` icon button (`aria-label="Aksi booking <customer>"`) on the same row (menu: **Ubah** link to the edit page, and **Chat WhatsApp** `wa.me` with a prefilled message to the booking phone, new tab; hidden when the phone is empty), then a top row with Customer (label `text-[10px]` uppercase, name in large title-like type, `text-lg font-semibold`, with the event date directly below in `text-sm font-semibold`, then a "Produk & Tema" label above the product name (with the theme in parentheses when set; no price shown), then a stacked "Pemasangan" label above the installation date with a larger gap (`mt-4`), then a stacked "Nama yang Dirayakan" field ("-" when empty), then the booking note/Catatan ("-" when empty)) on the left and Status Booking (same label style, `BookingStatusBadge`) and, below it in the same right column, Status Proyek (`ProjectStatusBadge`, read-only, derived from checklist progress) right-aligned. Below that row, a full-card-width **Lokasi Acara** block (address text with the **Lihat Google Maps** link pushed to the card's right edge via `justify-between`; the map embed from `BookingLocationMap` with `hideLink`); no divider line and no separate Telepon/Tanggal Acara fields remain in that card. A second card **Informasi Pembayaran** (same bold heading style) follows below; its heading row holds a right-aligned three-dot `BookingDetailActions` menu button (`aria-label="Aksi pembayaran"`) containing **Tandai DP Diterima** (ConfirmModal; a disabled "DP Diterima" item once set), **+ Invoice DP** (DP invoice form ConfirmModal; a link to the live DP invoice once it exists), and **Buat Invoice Final** / **Terbitkan Ulang Invoice Final** (a link to the live final invoice once it exists); items are disabled while the booking cannot be invoiced and errors show inside the menu or modal. Inside, the card holds a `justify-between` top row in the stacked label style (10px uppercase label above a value): **Harga Produk** (package price, `formatRupiah`, left) and **Status DP** (green **DP Diterima** badge + timestamp, or amber **DP Belum** badge, flush right, badge row `justify-end`), then a stacked **Biaya Transport** field (with trip fuel/toll sub-line), then a divider with stacked **Total Keseluruhan** (package price + add-on items + transport; `formatRupiah`, semibold) and **Total yang Harus Dibayar** (banding = max(total − paid, 0); `formatRupiah`, bold), with no action bar at the bottom of the card (the actions live in the heading menu) (product name + theme, installation date, celebrant name and booking note live in the header row instead). **Lokasi Acara** (in the header row above Catatan) includes `BookingLocationMap`: a 176px Google Maps embed when the customer shared coordinates, plus a **Lihat Google Maps** link (stored link → coordinates → address search, in that order). A link without parseable coordinates still renders the external link and a note.
 
 ## Model Desain panel (`BookingDesignPanel`)
 
-Always visible above the item/checklist grid (full width). Two source choices:
+> **Hidden for now (TODO: finish later).** The panel is not rendered on this
+> page (gated by `showDesignPanel = false` in the page). The component, the
+> `design_source` / `design_reference_url` / `design_result_url` fields, and
+> the design photo block in the preparation/fieldwork views are unchanged;
+> turn the flag on to bring the panel back while working on it.
+
+When shown, it sits above the item/checklist grid (full width). Two source choices:
 **Sama dengan produk** uses the selected product's first cover photo; **Upload
 model sendiri** stores `design_reference_url` in the public `booking-designs`
 bucket under `{bookingId}/`. Uploads are immediate (`PATCH
@@ -65,7 +73,8 @@ have a reference URL; choosing the product clears the custom reference.
 
 ## Item Booking panel (`BookingItemsPanel`)
 
-- **Tambah Item** — `BookingItemPicker` starts with a source choice:
+- The whole panel is one `Card` (rounded border, like Staff & Helper): header with title, item-count chip (`N item`), short description and **Tambah Item** button; empty state with a **Tambah Item Pertama** button inside the same card; rows divided inside the card. Rows show the item/variant name with the rental status badge (`RentalStatusBadge`, e.g. Direservasi) on the top-right corner on the same line as the name; below, the meta line (`Harga: <unit price> / <base_unit> · Sewa/Habis Pakai`), a subtotal line right under it (`Subtotal: <qty × price>`), keluar/kembali timestamps, the quantity as a plain chip, then pencil (**Ubah**) and trash (**Hapus**) icon buttons. Quantity and unit price are no longer edited inline.
+- **Tambah Item** — opens a modal (`Dialog`, `sm:max-w-lg`, header with title/description, scrollable body, footer bar) holding the add form; **Batal**, the close button and overlay/Esc close it (blocked while saving). Inside, `BookingItemPicker` starts with a source choice:
   **Dari inventori** (default) or **Dari produk**. Inventory shows a
   **Rentable** (default) / **Consumable** filter. Product flow searches
   products (cover, price, item count), then lists only that package's recipe
@@ -87,7 +96,7 @@ have a reference URL; choosing the product clears the custom reference.
   (`rentable`/`consumable`) persist in `localStorage`
   (`dyasaka.booking-item-source`, `dyasaka.booking-item-type`) and are restored
   the next time the form opens; defaults remain inventory + rentable.
-- Rows: item/variant label, inline qty + unit price edits (`PATCH` on blur), subtotal, `RentalStatusBadge` + keluar/kembali timestamps for rentables.
+- **Ubah** (pencil) — opens an **Ubah Item** modal with Jumlah (base unit) and Harga Satuan (Rp) fields → `PATCH /api/admin/booking-items { id, quantity, unit_price }`; errors show inside the modal.
 - **Amber non-blocking warning** when a rentable's qty exceeds `quantity_owned − same-date confirmed demand`.
 - **Hapus** — `ConfirmModal` with impact check (counts the booking item's `checklist_items` cascade) → `DELETE ?id=`; checklist rows cascade via FK.
 
@@ -141,27 +150,45 @@ have a reference URL; choosing the product clears the custom reference.
 
 ## Staff panel (`BookingStaffPanel`)
 
-- **Tambah** — staff `<select>` (active only), role, rencana bayar →
-  `POST /api/admin/booking-staff` (starts `planned`). Picking a staff
+- **Tambah** (button at the right of the card title) — opens a Tambah Staff
+  modal (`Dialog`, `sm:max-w-lg`, header with title/description, scrollable
+  body, footer bar) with staff `<select>` (active only), Tugas (role), and
+  Rencana Bayar → `POST /api/admin/booking-staff` (starts `planned`). Picking a staff
   member prefills **Rencana bayar** with their `event_rate` (label shows
   `Tarif event Rp …`); editing the amount wins and is sent explicitly.
   Clearing the selection clears the prefill.
-- Rows: name, role, status badge (`Rencana` amber / `Dikonfirmasi`
-  green / `Dibatalkan` gray), planned pay vs **actual pay read from the
-  ledger** (Σ `out` rows carrying that `booking_staff_id` — never typed
-  by hand).
-- **Bayar** — only when the assignment is not cancelled, the booking is
-  not cancelled, and a remaining balance exists. The inline form
+- Rows: bold uppercase staff name, then a stacked **Status Kehadiran** label above the status
+  badge (`Rencana` amber / `Dikonfirmasi` green / `Dibatalkan` gray), then the
+  **Tugas** label above the event task (`role`) in regular text,
+  then the planned-pay line; on the right a three-dot menu button
+  (`aria-label="Aksi <staff>"`) holds **Edit** (disabled once any payment is recorded; opens an Edit Penugasan
+  modal with Tugas and Rencana Bayar fields → `PATCH { id, role, planned_pay }`),
+  **Bayar** (when a remainder exists and
+  the booking/assignment is not cancelled), **Konfirmasi** (while planned)
+  and **Hapus** (destructive, only while nothing has been paid), with the
+  remaining amount to pay (**Sisa bayar**) shown under the menu button, then the
+  stacked **Status Pembayaran** label above the payment status (`Terbayar Rp …` in green when paid, else "Belum dibayar" in muted text) under the amount. Actual
+  pay is read from the ledger (Σ `out` rows carrying that `booking_staff_id` —
+  never typed by hand).
+- **Bayar** (in the row's three-dot menu) — only when the assignment is not cancelled, the booking is
+  not cancelled, and a remaining balance exists. Attendance must be confirmed first: while the
+  assignment is still `planned`, selecting Bayar does not open the form but
+  opens the reusable `InfoModal` (single "Mengerti" button) titled "Konfirmasi
+  Kehadiran Dulu" telling the admin to confirm attendance first (no
+  auto-confirm on pay). The inline form
   prefills the remaining planned pay, caps the amount at it (submit stays
-  disabled outside `1…remaining` and the API re-checks the same limit),
+  disabled outside `1…remaining` and the API re-checks the same limit), and its
+  helper text calculates the remainder live ("Sisa bayar Rp … − bayar Rp … =
+  sisa Rp …"), and amount validation errors show in that same helper text in
+  red (no separate error line beside the Tutup button),
   uses today's Jakarta date, an out-category defaulting to the seeded
   helper-pay category, and description `Bayar helper {name} — {booking}`
   → `POST /api/admin/transactions` with `booking_staff_id` + `staff_id`
-  links, so the ledger stays the single money source. Submitting while the
-  assignment is still `planned` first `PATCH`es it to `confirmed`, so paying
-  is a single action; the explicit **Konfirmasi** button remains.
-- **Konfirmasi / Batal** status buttons (`PATCH { status }`); **Hapus**
-  offered only while nothing has been paid.
+  links, so the ledger stays the single money source. The
+  assignment must already be `confirmed` (use **Konfirmasi** in the menu).
+- **Konfirmasi** (in the three-dot menu) sends `PATCH { status: "confirmed" }`;
+  **Hapus** (also in the menu) is offered only while nothing has been paid and
+  opens the delete confirmation.
 - **Amber double-booking warning** — the same person on another
   non-cancelled booking with the same event date (names listed, links
   by customer); warning only, never blocks.

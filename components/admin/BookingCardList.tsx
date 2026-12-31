@@ -13,6 +13,7 @@ import {
   ProjectStatusBadge,
   Skeleton,
   formatDate,
+  formatTime,
 } from "./ui";
 import {
   EllipsisVerticalIcon,
@@ -142,6 +143,7 @@ export default function BookingCardList({
                 </p>
                 <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   {formatDate(b.event_date)}
+                  {b.event_time ? ` · ${formatTime(b.event_time)}` : ""}
                 </span>
               </div>
               {b.celebrant_name && (

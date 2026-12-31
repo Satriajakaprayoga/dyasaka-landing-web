@@ -1,29 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type {
-  BookingStatus,
-  InvoiceStatus,
-  InvoiceType,
-  ProjectStatus,
-} from "@/lib/types";
+import type { BookingStatus, InvoiceStatus, InvoiceType } from "@/lib/types";
 import { formatRupiah } from "./ui";
 import ConfirmModal from "./ConfirmModal";
+import { EllipsisVerticalIcon } from "./icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
-
-const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
-  { value: "not_started", label: "Belum Mulai" },
-  { value: "preparing", label: "Persiapan" },
-  { value: "ready", label: "Siap" },
-  { value: "in_progress", label: "Berlangsung" },
-  { value: "returning", label: "Pengembalian" },
-  { value: "completed", label: "Proyek Selesai" },
-];
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export type InvoiceRef = {
   id: string;
@@ -35,7 +29,6 @@ type Props = {
   bookingId: string;
   bookingStatus: BookingStatus;
   dpReceivedAt: string | null;
-  projectStatus: ProjectStatus;
   invoices: InvoiceRef[];
   /** Billed total mirroring the final-invoice builder. */
   total: number;
@@ -47,7 +40,6 @@ export default function BookingDetailActions({
   bookingId,
   bookingStatus,
   dpReceivedAt,
-  projectStatus,
   invoices,
   total,
   paid,
@@ -60,6 +52,7 @@ export default function BookingDetailActions({
   const [dpOpen, setDpOpen] = useState(false);
   const [dpAmount, setDpAmount] = useState("");
   const [dpNote, setDpNote] = useState("");
+  const [dpReceivedOpen, setDpReceivedOpen] = useState(false);
 
   async function patch(payload: Record<string, unknown>) {
     setBusy(true);
@@ -138,15 +131,9 @@ export default function BookingDetailActions({
     });
   }
 
-  function markDpReceived() {
-    if (
-      !confirm(
-        "Tandai DP diterima? Checklist 5 fase (desain, persiapan, loading, instalasi, bongkar) akan dibuat otomatis.",
-      )
-    )
-      return;
-
-    void patch({ dp_received_at: new Date().toISOString() });
+  async function markDpReceived() {
+    await patch({ dp_received_at: new Date().toISOString() });
+    setDpReceivedOpen(false);
   }
 
   // One slot per type: a live (non-void) invoice shows as a link; a
@@ -165,84 +152,115 @@ export default function BookingDetailActions({
   const invoiceLockHint =
     bookingStatus === "cancelled"
       ? "Booking dibatalkan — invoice tidak bisa dibuat"
-      : "Konfirmasi booking lewat Ubah sebelum membuat invoice";
+      : "Klik Konfirmasi Booking dulu sebelum membuat invoice";
   const remaining = Math.max(total - paid, 0);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {error && (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Aksi pembayaran"
+            title="Aksi pembayaran"
+            className="-mr-1.5 h-8 w-8 shrink-0"
+          >
+            <EllipsisVerticalIcon className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          {error && (
+            <p className="px-2 py-1.5 text-xs text-destructive">{error}</p>
+          )}
+          {dpReceivedAt ? (
+            <DropdownMenuItem disabled>DP Diterima</DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              disabled={busy}
+              onSelect={() => {
+                setError(null);
+                setDpReceivedOpen(true);
+              }}
+            >
+              Tandai DP Diterima
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          {liveByType.dp ? (
+            <DropdownMenuItem asChild>
+              <Link href={`/admin/bookings/${bookingId}/invoice/${liveByType.dp.id}`}>
+                Invoice DP
+              </Link>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              disabled={busy || !canInvoice}
+              title={
+                canInvoice
+                  ? "Invoice DP menampilkan rincian biaya acara dan menagih uang muka"
+                  : invoiceLockHint
+              }
+              onSelect={() => {
+                openDpInvoice();
+              }}
+            >
+              + Invoice DP
+            </DropdownMenuItem>
+          )}
+          {liveByType.final ? (
+            <DropdownMenuItem asChild>
+              <Link href={`/admin/bookings/${bookingId}/invoice/${liveByType.final.id}`}>
+                Invoice Final
+              </Link>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              disabled={busy || !canInvoice}
+              title={
+                canInvoice
+                  ? "Invoice final menagih seluruh paket, add-on, dan ongkir"
+                  : invoiceLockHint
+              }
+              onSelect={(e) => {
+                e.preventDefault();
+                setError(null);
+                void createInvoice("final");
+              }}
+            >
+              {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-      <Button asChild variant="outline">
-        <a href={`/admin/bookings/${bookingId}/edit`}>Ubah</a>
-      </Button>
-
-      {/* Status is derived from checklist progress by a database trigger;
-          the admin no longer sets it by hand here. */}
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Status Proyek</span>
-        <Badge variant="secondary" className="h-9 px-3">
-          {projectStatusOptions.find((s) => s.value === projectStatus)
-            ?.label ?? projectStatus}
-        </Badge>
-      </div>
-
-      {dpReceivedAt ? (
-        <Badge variant="secondary" className="h-9 px-3">
-          DP Diterima
-        </Badge>
-      ) : (
-        <Button type="button" onClick={markDpReceived} disabled={busy}>
-          Tandai DP Diterima
-        </Button>
-      )}
-
-      {liveByType.dp ? (
-        <Button asChild variant="outline">
-          <a href={`/admin/bookings/${bookingId}/invoice/${liveByType.dp.id}`}>
-            Invoice DP
-          </a>
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={openDpInvoice}
-          disabled={busy || !canInvoice}
-          title={canInvoice ? "Invoice DP hanya menagih uang muka" : invoiceLockHint}
-        >
-          + Invoice DP
-        </Button>
-      )}
-
-      {liveByType.final ? (
-        <Button asChild>
-          <a href={`/admin/bookings/${bookingId}/invoice/${liveByType.final.id}`}>
-            Invoice Final
-          </a>
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          onClick={() => createInvoice("final")}
-          disabled={busy || !canInvoice}
-          title={
-            canInvoice
-              ? "Invoice final menagih seluruh paket, add-on, dan ongkir"
-              : invoiceLockHint
-          }
-        >
-          {hasVoided ? "Terbitkan Ulang Invoice Final" : "Buat Invoice Final"}
-        </Button>
-      )}
+      <ConfirmModal
+        open={dpReceivedOpen}
+        title="Tandai DP Diterima"
+        description="Tandai bahwa uang muka sudah diterima. Checklist 5 fase (desain, persiapan, loading, instalasi, bongkar) akan dibuat otomatis. Tindakan ini tidak membuat invoice."
+        confirmLabel="Tandai DP Diterima"
+        busyLabel="Menyimpan…"
+        tone="primary"
+        busy={busy}
+        onConfirm={() => {
+          void markDpReceived();
+        }}
+        onClose={() => {
+          if (!busy) setDpReceivedOpen(false);
+        }}
+      >
+        {error && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </ConfirmModal>
 
       <ConfirmModal
         open={dpOpen}
         title="Buat Invoice DP"
-        description="Invoice DP hanya menagih uang muka. Invoice final nanti menagih seluruh paket, add-on, dan ongkir. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
+        description="Rincian biaya acara (paket, item, ongkir) otomatis masuk ke invoice; nominal DP menjadi yang ditagih sekarang. Invoice dibuat sebagai draft — pilih rekening lalu terbitkan."
         confirmLabel="Buat Invoice DP"
         busyLabel="Membuat…"
         tone="primary"
@@ -303,6 +321,6 @@ export default function BookingDetailActions({
           </Field>
         </div>
       </ConfirmModal>
-    </div>
+    </>
   );
 }

@@ -72,7 +72,7 @@ export default async function EditProductPage(props: {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
           <Breadcrumbs
             items={[
               { label: "Dashboard", href: "/admin" },
@@ -81,7 +81,10 @@ export default async function EditProductPage(props: {
               { label: "Ubah" },
             ]}
           />
-          <BackLink href="/admin/products" />
+          <BackLink
+            href="/admin/products"
+            className="h-10 justify-center rounded-lg border border-input bg-background px-3 sm:h-auto sm:border-transparent sm:bg-transparent"
+          />
         </div>
         <h1 className="mt-4 text-2xl font-semibold text-foreground">
           Ubah Produk

@@ -26,18 +26,23 @@ import {
   BookingStatusBadge,
   Breadcrumbs,
   Card,
+  PageHeader,
   ProjectStatusBadge,
   btnSecondary,
   formatDate,
   formatDateTime,
   formatRupiah,
+  formatTime,
 } from "@/components/admin/ui";
 import { ClipboardIcon } from "@/components/admin/icons";
 import BookingLocationMap from "@/components/admin/BookingLocationMap";
 import BookingDesignPanel from "@/components/admin/BookingDesignPanel";
+import BookingConfirmButton from "@/components/admin/BookingConfirmButton";
+import BookingCardMenu from "@/components/admin/BookingCardMenu";
 import { BookingPanelsSkeleton } from "@/components/admin/skeletons";
 import { summarizeInvoiceCosts } from "@/lib/invoice-costs";
 import { packageMarginCosts } from "@/lib/product-source";
+import { bookingMapHref } from "@/lib/map-location";
 
 type BookingWithProduct = Booking & {
   products:
@@ -96,6 +101,10 @@ export default async function BookingDetailPage(props: {
     (sum, t) => sum + (t.direction === "in" ? Number(t.amount) : -Number(t.amount)),
     0,
   );
+  const bookingProductPrice = Number(
+    booking.package_price ?? booking.products?.price ?? 0,
+  );
+  const bookingRemaining = Math.max(bookingTotal - bookingPaid, 0);
 
   const b = booking as BookingWithProduct;
   const needsConfirmation = b.status !== "confirmed" && b.status !== "done";
@@ -106,7 +115,7 @@ export default async function BookingDetailPage(props: {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
         <Breadcrumbs
           items={[
             { label: "Dashboard", href: "/admin" },
@@ -114,47 +123,21 @@ export default async function BookingDetailPage(props: {
             { label: b.customer_name },
           ]}
         />
-        <div className="flex items-center gap-2">
-          <Link href={`/admin/checklists/${b.id}`} className={btnSecondary}>
-            <ClipboardIcon className="size-4" />
-            Checklist Persiapan
-          </Link>
-          <BackLink href="/admin/bookings" />
-        </div>
-      </div>
-
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-foreground">
-              {b.customer_name}
-            </h1>
-            <BookingStatusBadge status={b.status} />
-            <ProjectStatusBadge status={b.project_status} />
-            {b.dp_received_at ? (
-              <Badge tone="green">
-                DP {formatDateTime(b.dp_received_at)}
-              </Badge>
-            ) : (
-              <Badge tone="amber">DP Belum</Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {b.products?.name ?? "Booking custom"}
-            {b.celebrant_name ? ` · Untuk ${b.celebrant_name}` : ""} ·{" "}
-            {formatDate(b.event_date)}
-          </p>
-        </div>
-        <BookingDetailActions
-          bookingId={b.id}
-          bookingStatus={b.status}
-          dpReceivedAt={b.dp_received_at}
-          projectStatus={b.project_status}
-          invoices={(invoiceRefs ?? []) as InvoiceRef[]}
-          total={bookingTotal}
-          paid={bookingPaid}
+        <BackLink
+          href="/admin/bookings"
+          className="h-10 justify-center rounded-lg border border-input bg-background px-3 sm:h-auto sm:border-transparent sm:bg-transparent"
         />
       </div>
+
+      <PageHeader title="Detail Booking" subtitle="Informasi lengkap booking acara">
+        <Link
+          href={`/admin/checklists/${b.id}`}
+          className={`${btnSecondary} h-10 justify-center sm:h-8`}
+        >
+          <ClipboardIcon className="size-4" />
+          Checklist Persiapan
+        </Link>
+      </PageHeader>
 
       {needsConfirmation && (
         <Card className="mb-6 border-amber-200 bg-amber-500/10 p-4">
@@ -165,119 +148,198 @@ export default async function BookingDetailPage(props: {
           <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
             {b.status === "cancelled"
               ? "Booking yang dibatalkan tidak bisa dibuatkan invoice."
-              : "Klik Ubah untuk mengubah status menjadi Confirmed dan melengkapi ongkir/biaya transport. Invoice baru bisa dibuat setelah booking dikonfirmasi."}
+              : "Klik Konfirmasi Booking untuk mengisi ongkir. Setelah disimpan, status otomatis menjadi Confirmed. Invoice baru bisa dibuat setelah booking dikonfirmasi."}
           </p>
-          <Link
-            href={`/admin/bookings/${b.id}/edit`}
-            className="mt-3 inline-flex h-8 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
-          >
-            Ubah booking
-          </Link>
+          {b.status !== "cancelled" && (
+            <div className="mt-3">
+              <BookingConfirmButton
+                bookingId={b.id}
+                transportFee={b.transport_fee ?? null}
+              />
+            </div>
+          )}
         </Card>
       )}
 
       <Card className="mb-6 p-5">
-        <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Telepon
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">{b.phone}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Tanggal Acara
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-sm font-bold text-foreground">Informasi Booking</p>
+          <BookingCardMenu
+            bookingId={b.id}
+            customerName={b.customer_name}
+            phone={b.phone}
+          />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Customer
+            </p>
+            <p className="mt-0.5 text-lg font-semibold text-foreground">
+              {b.customer_name}
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">
               {formatDate(b.event_date)}
-            </dd>
+            </p>
+            <p className="mt-2">
+              <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Produk &amp; Tema
+              </span>
+              <span className="mt-0.5 block text-sm text-foreground">
+                {b.products?.name ?? "Booking custom"}
+                {b.theme?.trim() && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    ({b.theme})
+                  </span>
+                )}
+              </span>
+            </p>
+            <p className="mt-4">
+              <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Pemasangan
+              </span>
+              <span className="mt-0.5 block text-sm font-medium text-foreground">
+                {formatDate(b.installation_date)}
+                {b.installation_time
+                  ? ` · ${formatTime(b.installation_time)}`
+                  : ""}
+              </span>
+            </p>
+            <p className="mt-4">
+              <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Nama yang Dirayakan
+              </span>
+              <span className="mt-0.5 block text-sm font-medium text-foreground">
+                {b.celebrant_name?.trim() ? b.celebrant_name : "-"}
+              </span>
+            </p>
+            <p className="mt-4">
+              <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Catatan
+              </span>
+              <span className="mt-0.5 block whitespace-pre-line text-sm font-medium text-foreground">
+                {b.message?.trim() ? b.message : "-"}
+              </span>
+            </p>
           </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Tanggal Pemasangan
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">
-              {formatDate(b.installation_date)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Nama yang Dirayakan
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">
-              {b.celebrant_name ?? "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Produk
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">
-              {b.products?.name ?? "— Custom / tanpa paket —"}
-              {b.product_id && (
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {b.package_price != null
-                    ? formatRupiah(b.package_price)
-                    : "Harga paket belum tercatat"}
-                </span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Biaya Transport
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">
-              {b.transport_fee != null ? formatRupiah(b.transport_fee) : "—"}
-              {(b.transport_fuel_cost != null ||
-                b.transport_toll_cost != null) && (
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  Trip: bensin{" "}
-                  {formatRupiah(b.transport_fuel_cost ?? 0)} · toll{" "}
-                  {formatRupiah(b.transport_toll_cost ?? 0)}
-                </span>
-              )}
-            </dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Alamat Acara
-            </dt>
-            <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground">
-              {b.event_address}
-            </dd>
-            <BookingLocationMap
-              address={b.event_address}
-              latitude={b.event_latitude ?? null}
-              longitude={b.event_longitude ?? null}
-              mapUrl={b.event_map_url ?? null}
-            />
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Tema
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">{b.theme ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              DP Diterima
-            </dt>
-            <dd className="mt-0.5 text-sm text-foreground">
-              {b.dp_received_at ? formatDateTime(b.dp_received_at) : "—"}
-            </dd>
-          </div>
-          {b.message && (
-            <div className="sm:col-span-2 lg:col-span-4">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Pesan / Catatan
-              </dt>
-              <dd className="mt-0.5 whitespace-pre-line text-sm text-foreground">
-                {b.message}
-              </dd>
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Status Booking
+            </p>
+            <div className="mt-0.5">
+              <BookingStatusBadge status={b.status} />
             </div>
+            <p className="mt-3 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Status Proyek
+            </p>
+            <div className="mt-0.5 flex justify-end">
+              <ProjectStatusBadge status={b.project_status} />
+            </div>
+          </div>
+        </div>
+        <div className="mt-4">
+          <p className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Lokasi Acara
+          </p>
+          <div className="mt-0.5 flex w-full items-start justify-between gap-3">
+            <p className="min-w-0 flex-1 whitespace-pre-line text-sm font-medium text-foreground">
+              {b.event_address}
+            </p>
+            <a
+              href={bookingMapHref({
+                address: b.event_address,
+                latitude: b.event_latitude ?? null,
+                longitude: b.event_longitude ?? null,
+                mapUrl: b.event_map_url ?? null,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 text-right text-xs font-medium text-foreground underline decoration-border underline-offset-2 transition hover:decoration-foreground"
+            >
+              Lihat Google Maps
+            </a>
+          </div>
+          <BookingLocationMap
+            address={b.event_address}
+            latitude={b.event_latitude ?? null}
+            longitude={b.event_longitude ?? null}
+            mapUrl={b.event_map_url ?? null}
+            hideLink
+          />
+        </div>
+      </Card>
+
+      <Card className="mb-6 p-5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-sm font-bold text-foreground">
+            Informasi Pembayaran
+          </p>
+          <BookingDetailActions
+            bookingId={b.id}
+            bookingStatus={b.status}
+            dpReceivedAt={b.dp_received_at}
+            invoices={(invoiceRefs ?? []) as InvoiceRef[]}
+            total={bookingTotal}
+            paid={bookingPaid}
+          />
+        </div>
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Harga Produk
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-foreground">
+              {formatRupiah(bookingProductPrice)}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Status DP
+            </p>
+            <div className="mt-0.5 flex items-center justify-end gap-2">
+              {b.dp_received_at ? (
+                <>
+                  <Badge tone="green">DP Diterima</Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {formatDateTime(b.dp_received_at)}
+                  </span>
+                </>
+              ) : (
+                <Badge tone="amber">DP Belum</Badge>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Biaya Transport
+          </p>
+          <p className="mt-0.5 text-sm font-medium text-foreground">
+            {b.transport_fee != null ? formatRupiah(b.transport_fee) : "-"}
+          </p>
+          {(b.transport_fuel_cost != null ||
+            b.transport_toll_cost != null) && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Trip: bensin {formatRupiah(b.transport_fuel_cost ?? 0)} · toll{" "}
+              {formatRupiah(b.transport_toll_cost ?? 0)}
+            </p>
           )}
-        </dl>
+        </div>
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Total Keseluruhan
+          </p>
+          <p className="mt-0.5 text-sm font-semibold text-foreground">
+            {formatRupiah(bookingTotal)}
+          </p>
+          <p className="mt-3 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Total yang Harus Dibayar
+          </p>
+          <p className="mt-0.5 text-base font-bold text-foreground">
+            {formatRupiah(bookingRemaining)}
+          </p>
+        </div>
       </Card>
 
       <Suspense fallback={<BookingPanelsSkeleton />}>
@@ -662,18 +724,24 @@ async function BookingPanelsSection({
     vendorExpected +
     transportExpected;
 
+  // Model Desain panel is hidden for now; finish the feature later.
+  // Data (design_source, design_reference_url, design_result_url) is kept.
+  const showDesignPanel = false;
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="lg:col-span-2">
-        <BookingDesignPanel
-          bookingId={bookingId}
-          productName={productName}
-          productImageUrl={productDesignUrl}
-          initialSource={designSource}
-          initialReferenceUrl={designReferenceUrl}
-          initialResultUrl={designResultUrl}
-        />
-      </div>
+      {showDesignPanel && (
+        <div className="lg:col-span-2">
+          <BookingDesignPanel
+            bookingId={bookingId}
+            productName={productName}
+            productImageUrl={productDesignUrl}
+            initialSource={designSource}
+            initialReferenceUrl={designReferenceUrl}
+            initialResultUrl={designResultUrl}
+          />
+        </div>
+      )}
       <BookingItemsPanel
         bookingId={bookingId}
         items={items}

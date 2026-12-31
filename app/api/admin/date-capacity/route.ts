@@ -37,7 +37,81 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const requested = new URL(req.url).searchParams.get('month');
+  const sp = new URL(req.url).searchParams;
+  const requestedDate = sp.get('date');
+
+  // Availability fallback for the booking form: one date with its capacity
+  // row and the confirmed bookings that fill it (so the admin sees who
+  // already holds the date).
+  if (requestedDate !== null) {
+    const date = requestedDate.trim();
+    if (!isRealDate(date)) {
+      return NextResponse.json({ error: 'Tanggal tidak valid' }, { status: 400 });
+    }
+
+    const [capacityRes, bookingsRes, settingsRes] = await Promise.all([
+      supabase
+        .from('date_capacity')
+        .select('*')
+        .eq('event_date', date)
+        .maybeSingle(),
+      supabase
+        .from('bookings')
+        .select(
+          'id, customer_name, celebrant_name, phone, event_time, products(name)',
+        )
+        .eq('event_date', date)
+        .eq('status', 'confirmed')
+        .order('event_time', { ascending: true, nullsFirst: true })
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('booking_settings')
+        .select('default_capacity')
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    if (capacityRes.error) {
+      return NextResponse.json(
+        { error: apiErrorMessage(capacityRes.error) },
+        { status: 500 },
+      );
+    }
+    if (bookingsRes.error) {
+      return NextResponse.json(
+        { error: apiErrorMessage(bookingsRes.error) },
+        { status: 500 },
+      );
+    }
+
+    const defaultRaw = Number(settingsRes.data?.default_capacity);
+    const defaultCapacity =
+      Number.isInteger(defaultRaw) && defaultRaw >= 1 ? defaultRaw : 1;
+    const rows = (bookingsRes.data ?? []) as unknown as {
+      id: string;
+      customer_name: string;
+      celebrant_name: string | null;
+      phone: string;
+      event_time: string | null;
+      products: { name: string } | null;
+    }[];
+
+    return NextResponse.json({
+      date,
+      capacity: capacityRes.data ?? null,
+      default_capacity: defaultCapacity,
+      bookings: rows.map((r) => ({
+        id: r.id,
+        customer_name: r.customer_name,
+        celebrant_name: r.celebrant_name,
+        phone: r.phone,
+        event_time: r.event_time,
+        product_name: r.products?.name ?? null,
+      })),
+    });
+  }
+
+  const requested = sp.get('month');
   const month =
     requested && MONTH_RE.test(requested)
       ? requested

@@ -21,6 +21,7 @@ import {
   PageHeader,
   ProjectStatusBadge,
   formatDate,
+  formatTime,
 } from "@/components/admin/ui";
 import { ChevronRightIcon, PackageIcon } from "@/components/admin/icons";
 
@@ -29,6 +30,7 @@ type ProjectRow = {
   customer_name: string;
   celebrant_name: string | null;
   event_date: string;
+  event_time?: string | null;
   project_status: ProjectStatus;
   dp_received_at: string | null;
   products: {
@@ -247,7 +249,7 @@ export default async function ProjectsPage(props: {
   let query = supabase
     .from("bookings")
     .select(
-      "id, customer_name, celebrant_name, event_date, project_status, dp_received_at, theme, products(name, product_images(image_url, sort_order)), checklist_items(phase, status), booking_staff(status)",
+      "id, customer_name, celebrant_name, event_date, event_time, project_status, dp_received_at, theme, products(name, product_images(image_url, sort_order)), checklist_items(phase, status), booking_staff(status)",
     )
     // Entry gate: a booking becomes a project when its DP is received.
     .not("dp_received_at", "is", null)
@@ -422,6 +424,7 @@ export default async function ProjectsPage(props: {
                         </p>
                         <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                           {formatDate(p.event_date)}
+                          {p.event_time ? ` · ${formatTime(p.event_time)}` : ""}
                         </span>
                       </div>
                       {p.theme && (

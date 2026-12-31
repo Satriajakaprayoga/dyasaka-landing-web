@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import type { CompanyProfile, Invoice, InvoiceItem, InvoiceStatus } from "@/lib/types";
 import { formatDate, formatRupiah } from "@/components/admin/ui";
+import { dpBreakdown } from "@/lib/invoice-payments";
 import {
   PublicInvoiceStatusBadge,
   publicInvoiceButtonClass,
@@ -114,6 +115,9 @@ export default async function PublicInvoicePage(props: {
     CompanyProfile,
     "company_name" | "logo_url" | "address" | "phone" | "email"
   > | null;
+  // A DP invoice lists the event breakdown as its lines but bills only
+  // the deposit — show both totals so the customer sees the full cost.
+  const breakdown = dpBreakdown(invoice);
 
   return (
     <main className="min-h-screen bg-gray-100 px-4 py-10 print:bg-white print:py-0">
@@ -230,18 +234,45 @@ export default async function PublicInvoicePage(props: {
 
           {/* Totals */}
           <div className="ml-auto mt-4 max-w-xs space-y-1.5 text-sm">
-            <div className="flex justify-between text-gray-600">
-              <span>Subtotal</span>
-              <span className="tabular-nums">
-                {formatRupiah(Number(invoice.subtotal))}
-              </span>
-            </div>
-            <div className="flex justify-between font-medium text-gray-900">
-              <span>Total</span>
-              <span className="tabular-nums">
-                {formatRupiah(Number(invoice.total))}
-              </span>
-            </div>
+            {breakdown ? (
+              <>
+                <div className="flex justify-between text-gray-600">
+                  <span>Total Biaya Acara</span>
+                  <span className="tabular-nums">
+                    {formatRupiah(breakdown.eventTotal)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>{breakdown.label}</span>
+                  <span className="tabular-nums">
+                    {formatRupiah(breakdown.deposit)}
+                  </span>
+                </div>
+                {breakdown.remainingAfterDp > 0 && (
+                  <div className="flex justify-between text-gray-600">
+                    <span>Sisa setelah DP</span>
+                    <span className="tabular-nums">
+                      {formatRupiah(breakdown.remainingAfterDp)}
+                    </span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between text-gray-600">
+                  <span>Subtotal</span>
+                  <span className="tabular-nums">
+                    {formatRupiah(Number(invoice.subtotal))}
+                  </span>
+                </div>
+                <div className="flex justify-between font-medium text-gray-900">
+                  <span>Total</span>
+                  <span className="tabular-nums">
+                    {formatRupiah(Number(invoice.total))}
+                  </span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between text-gray-600">
               <span>Dibayar</span>
               <span className="tabular-nums">

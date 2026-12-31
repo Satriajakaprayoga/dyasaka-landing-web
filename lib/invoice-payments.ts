@@ -43,6 +43,43 @@ export function balanceDue(total: number, paid: number): number {
   return Math.max(round2(Number(total) - paid), 0);
 }
 
+export const DEFAULT_DP_LABEL = "Deposit (DP)";
+
+export type DpBreakdown = {
+  /** Full event cost (subtotal of the lines). */
+  eventTotal: number;
+  /** Deposit billed on this invoice (total). */
+  deposit: number;
+  label: string;
+  /** Event cost still unpaid after the deposit. */
+  remainingAfterDp: number;
+};
+
+/**
+ * A DP invoice lists the event cost breakdown as its lines (subtotal)
+ * but bills only the deposit (total). Returns null when there is no
+ * separate breakdown to show: final invoices, and older/simple DP
+ * invoices whose single line is the deposit itself.
+ */
+export function dpBreakdown(inv: {
+  invoice_type: InvoiceType | string;
+  subtotal: number | string;
+  total: number | string;
+  dp_label?: string | null;
+}): DpBreakdown | null {
+  if (inv.invoice_type !== "dp") return null;
+  const eventTotal = round2(Number(inv.subtotal));
+  const deposit = round2(Number(inv.total));
+  if (!Number.isFinite(eventTotal) || !Number.isFinite(deposit)) return null;
+  if (eventTotal <= deposit + 0.005) return null;
+  return {
+    eventTotal,
+    deposit,
+    label: inv.dp_label?.trim() || DEFAULT_DP_LABEL,
+    remainingAfterDp: round2(eventTotal - deposit),
+  };
+}
+
 /**
  * A paid invoice whose payment is reversed falls back to `issued` so it
  * becomes payable again. Draft/void rows are never touched.

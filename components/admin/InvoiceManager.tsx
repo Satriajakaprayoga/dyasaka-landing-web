@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { buildWhatsAppLink, normalizePhoneToWa } from "@/lib/booking-helpers";
 import { formatBankAccountLine } from "@/lib/invoice-bank";
+import { dpBreakdown } from "@/lib/invoice-payments";
 
 const emptySubscribe = () => () => {};
 import type {
@@ -180,11 +181,19 @@ export default function InvoiceManager({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [confirmIssue, setConfirmIssue] = useState(false);
+  // DP invoice: the deposit billed now (total) and its row label. The
+  // lines themselves are the event cost breakdown (subtotal).
+  const [dpAmount, setDpAmount] = useState(
+    initialInvoice.invoice_type === "dp" ? String(initialInvoice.total) : "",
+  );
+  const [dpLabel, setDpLabel] = useState(initialInvoice.dp_label ?? "");
 
   const isDraft = invoice.status === "draft";
   const isIssued = invoice.status === "issued";
   const isPaid = invoice.status === "paid";
   const isVoid = invoice.status === "void";
+  const isDpInvoice = invoice.invoice_type === "dp";
+  const issuedBreakdown = dpBreakdown(invoice);
 
   const publicLink = `${origin}/invoice/${invoice.access_token}`;
 
@@ -207,6 +216,12 @@ export default function InvoiceManager({
     unit_price: line.unit_price || 0,
     line_total: (line.quantity || 0) * (line.unit_price || 0),
   }));
+
+  const draftTotal = draftPreviewLines.reduce((s, l) => s + l.line_total, 0);
+  const dpAmountNumber = Number(dpAmount) || 0;
+  const dpInvalid =
+    isDpInvoice &&
+    (!(dpAmountNumber > 0) || (draftTotal > 0 && dpAmountNumber > draftTotal));
 
   const selectedBanks = bankAccounts.filter((account) =>
     bankIds.includes(account.id),
@@ -382,25 +397,30 @@ export default function InvoiceManager({
     }
   }
 
-  async function saveLines() {
-    await patchAction("save-lines", {
+  function linesPayload() {
+    return {
       lines: parsedLines,
       due_date: dueDate || null,
       notes: notes || null,
       bank_account_ids: bankIds,
-    });
+      ...(isDpInvoice
+        ? {
+            dp_amount: dpAmountNumber,
+            dp_label: dpLabel.trim() || null,
+          }
+        : {}),
+    };
+  }
+
+  async function saveLines() {
+    await patchAction("save-lines", linesPayload());
   }
 
   async function issue() {
     setConfirmIssue(false);
     // Persist the current edits first — issuing locks what's stored,
     // not what's still sitting in the form.
-    const saved = await patchAction("save-lines", {
-      lines: parsedLines,
-      due_date: dueDate || null,
-      notes: notes || null,
-      bank_account_ids: bankIds,
-    });
+    const saved = await patchAction("save-lines", linesPayload());
     if (saved) await patchAction("issue", {});
   }
 
@@ -643,6 +663,46 @@ export default function InvoiceManager({
                 </Select>
               </div>
 
+              {isDpInvoice && (
+                <FieldGroup className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="dp_amount">Nominal DP (Rp)</FieldLabel>
+                    <MoneyInput
+                      id="dp_amount"
+                      min={1}
+                      value={dpAmount}
+                      onValueChange={setDpAmount}
+                      placeholder="mis. 500.000"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Yang ditagih sekarang. Total biaya acara{" "}
+                      {formatRupiah(draftTotal)}; sisa setelah DP{" "}
+                      {formatRupiah(Math.max(draftTotal - dpAmountNumber, 0))}.
+                      {draftTotal > 0 && dpAmountNumber > draftTotal && (
+                        <span className="block text-destructive">
+                          Nominal DP tidak boleh melebihi total biaya acara.
+                        </span>
+                      )}
+                    </p>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="dp_label">Keterangan DP</FieldLabel>
+                    <Input
+                      id="dp_label"
+                      type="text"
+                      maxLength={200}
+                      value={dpLabel}
+                      onChange={(e) => setDpLabel(e.target.value)}
+                      placeholder="Deposit (DP)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Tampil sebagai nama baris uang muka. Kosongkan untuk
+                      &ldquo;Deposit (DP)&rdquo;.
+                    </p>
+                  </Field>
+                </FieldGroup>
+              )}
+
               <FieldGroup className="grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
                 <Field>
                   <FieldLabel htmlFor="due_date">Jatuh Tempo</FieldLabel>
@@ -710,10 +770,27 @@ export default function InvoiceManager({
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
                 <div className="text-sm text-muted-foreground">
-                  Total:{" "}
-                  <span className="text-base font-semibold text-foreground">
-                    {formatRupiah(subtotal)}
-                  </span>
+                  {isDpInvoice ? (
+                    <>
+                      Total Biaya Acara:{" "}
+                      <span className="text-base font-semibold text-foreground">
+                        {formatRupiah(draftTotal)}
+                      </span>
+                      <span className="mt-0.5 block text-xs">
+                        {dpLabel.trim() || "Deposit (DP)"}:{" "}
+                        <span className="font-semibold text-foreground">
+                          {formatRupiah(dpAmountNumber)}
+                        </span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Total:{" "}
+                      <span className="text-base font-semibold text-foreground">
+                        {formatRupiah(subtotal)}
+                      </span>
+                    </>
+                  )}
                   {remainingAfterThis != null && (
                     <span className="mt-0.5 block text-xs">
                       Sudah diterima dari pelanggan (termasuk DP):{" "}
@@ -738,7 +815,7 @@ export default function InvoiceManager({
                     type="button"
                     variant="outline"
                     onClick={saveLines}
-                    disabled={busy || hasLineIssues}
+                    disabled={busy || hasLineIssues || dpInvalid}
                   >
                     {busy ? "…" : "Simpan Draft"}
                   </Button>
@@ -748,6 +825,7 @@ export default function InvoiceManager({
                     disabled={
                       busy ||
                       hasLineIssues ||
+                      dpInvalid ||
                       lines.length === 0 ||
                       bankIds.length === 0
                     }
@@ -806,18 +884,45 @@ export default function InvoiceManager({
                   </TableBody>
                 </Table>
                 <div className="space-y-1.5 border-t border-border bg-muted/40 px-4 py-3 text-sm">
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Subtotal</span>
-                    <span className="tabular-nums">
-                      {formatRupiah(Number(invoice.subtotal))}
-                    </span>
-                  </div>
-                  <div className="flex justify-between font-medium text-foreground">
-                    <span>Total</span>
-                    <span className="tabular-nums">
-                      {formatRupiah(Number(invoice.total))}
-                    </span>
-                  </div>
+                  {issuedBreakdown ? (
+                    <>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Total Biaya Acara</span>
+                        <span className="tabular-nums">
+                          {formatRupiah(issuedBreakdown.eventTotal)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>{issuedBreakdown.label}</span>
+                        <span className="tabular-nums">
+                          {formatRupiah(issuedBreakdown.deposit)}
+                        </span>
+                      </div>
+                      {issuedBreakdown.remainingAfterDp > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Sisa setelah DP</span>
+                          <span className="tabular-nums">
+                            {formatRupiah(issuedBreakdown.remainingAfterDp)}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Subtotal</span>
+                        <span className="tabular-nums">
+                          {formatRupiah(Number(invoice.subtotal))}
+                        </span>
+                      </div>
+                      <div className="flex justify-between font-medium text-foreground">
+                        <span>Total</span>
+                        <span className="tabular-nums">
+                          {formatRupiah(Number(invoice.total))}
+                        </span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between text-muted-foreground">
                     <span>
                       Dibayar
@@ -994,6 +1099,8 @@ export default function InvoiceManager({
             paid={paid}
             companyName={companyName}
             logoUrl={logoUrl}
+            dpAmount={isDpInvoice ? dpAmountNumber : null}
+            dpLabel={dpLabel.trim() || null}
           />
         </div>
       </div>

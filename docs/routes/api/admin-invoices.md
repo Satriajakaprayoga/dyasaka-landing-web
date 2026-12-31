@@ -6,7 +6,7 @@
 | **Source** | `app/api/admin/invoices/route.ts` |
 
 Several invoices per booking over its life: first a deposit invoice
-(`invoice_type 'dp'`, one typed line), later the `'final'` invoice. At
+(`invoice_type 'dp'`, event cost breakdown + deposit billed), later the `'final'` invoice. At
 most ONE non-void invoice of each type per booking — enforced by the
 partial unique index `invoices_booking_type_live (booking_id,
 invoice_type) WHERE status <> 'void'`; a void frees the slot for a
@@ -34,31 +34,36 @@ memiliki invoice DP/final — batalkan (void) yang lama untuk membuat
 yang baru'` (the partial unique index is the race referee — `23505` on
 insert maps to the same 409).
 
-Lines are prefilled as copies:
+Both types start from the booking's **event cost breakdown**: 1) the
+package first (`products(name)` embed, `source_type 'custom'`, sort 0)
+when the booking has a product, priced at the booking's frozen
+`package_price` (catalog `products.price` is a fallback only for
+pre-snapshot rows); 2) item lines from `booking_items`, labeled
+`"Name (Color, Size)"` like the checklist, priced at the booking's frozen
+`unit_price` (catalog `current_price` is only a default when an item is
+added to the booking, never a reprice); 3) `'Biaya Transport'` last when
+`transport_fee > 0`.
 
-- **DP** — exactly one line: description `'Deposit (DP)'` (or
-  `body.description` trimmed ≤200), qty 1, `amount` > 0 required (400
-  `'Nominal DP harus lebih besar dari 0'`), `source_type 'custom'`.
-  The UI opens a small form asking for the nominal + optional note and
-  sends both (`BookingDetailActions`).
-- **Final** — 1) the package first (`products(name)` embed,
-  `source_type 'custom'`, sort 0) when the booking has a product, priced
-  at the booking's frozen `package_price` (catalog `products.price` is a
-  fallback only for pre-snapshot rows);
-  2) item lines from `booking_items`, labeled `"Name (Color, Size)"`
-  like the checklist, priced at the booking's frozen `unit_price`
-  (catalog `current_price` is only a default when an item is added to
-  the booking, never a reprice); 3) `'Biaya Transport'` last when
-  `transport_fee > 0`.
+- **DP** — `amount` > 0 required (400 `'Nominal DP harus lebih besar
+dari 0'`); `dp_label` = `body.description` trimmed ≤200, else
+`'Deposit (DP)'`. When the breakdown has a priced line, the lines ARE
+the breakdown, `subtotal` = event total, `total` = `amount` (deposit
+billed now); `amount` above the event total → 400 `'Nominal DP tidak
+boleh melebihi total biaya acara (…)'`. A custom booking with no priced
+lines falls back to one `source_type 'custom'` deposit line
+(`subtotal = total = amount`). The UI opens a small form asking for the
+nominal + optional note and sends both (`BookingDetailActions`).
+- **Final** — the lines are the breakdown, `subtotal = total` = Σ lines,
+`dp_label` NULL.
 
 Each line also stores an internal `cost_snapshot` for margin: item
 lines take `booking_items.unit_cost` (fallback `item_variants.cost_price`
 for consumables, 0 for rentables); a consumable with neither stays NULL
-so the margin page can warn instead of treating it as free. DP/package/
+so the margin page can warn instead of treating it as free. package/
 transport lines leave it NULL (the package's `vendor_price` is counted at
 booking level, and the transport's cost comes from the booking's
 bensin/toll fields, so neither is duplicated here). Prices are copied — later catalog changes never
-touch an existing invoice. `subtotal = total` = Σ lines; `access_token`
+touch an existing invoice. `access_token`
 comes from the DB default. → `{ invoice }` 201.
 
 ## PATCH — `{ id, action, … }` dispatch
@@ -73,8 +78,12 @@ Body also carries `lines[]`, `due_date?`, `notes?`, `bank_account_id?`
 `unit_price ≥ 0`, optional `cost_snapshot` absent/`''` → NULL else
 `≥ 0`; `source_type` ∈ `item | vendor | transport` else `custom`. The
 line set is **replace-all** (delete + insert, `sort_order = i*10`);
-`subtotal = total` recomputed. `cost_snapshot` is internal (margin) and
-never returned by the public invoice RPC. → `{ invoice, items }`.
+`subtotal` = Σ lines recomputed. For a `dp` invoice the body also carries
+`dp_amount` (required > 0, not above `subtotal` → else 400 `'Nominal DP
+tidak boleh melebihi total biaya acara (…)'`) and optional `dp_label`
+(`''` → NULL): `total = dp_amount` and `dp_label` stored; `final` keeps
+`total = subtotal`, `dp_label` NULL. `cost_snapshot` is internal (margin)
+and never returned by the public invoice RPC. → `{ invoice, items }`.
 
 ### `issue` (draft only — else 409 `'Invoice sudah diterbitkan'`)
 
@@ -84,8 +93,9 @@ Guards: ≥1 line (400 `'Invoice minimal harus memiliki satu baris'`),
 aktif'`), booking `status ∈ ('confirmed','done')` (400 `'Booking belum
 dikonfirmasi'`).
 
-On success: `issue_date = today`, totals frozen from `line_total`s, and
-snapshots copied — `company_name_snapshot` from `company_profile`,
+On success: `issue_date = today`, `subtotal` frozen from `line_total`s
+(`total` = that sum for `final`; a `dp` invoice keeps its deposit
+`total`), and snapshots copied — `company_name_snapshot` from `company_profile`,
 `bank_account_snapshot = "{bank} a/n {holder} • {number}"`,
 `customer_name_snapshot`, `phone_snapshot`, `event_address_snapshot`,
 `event_date_snapshot`.

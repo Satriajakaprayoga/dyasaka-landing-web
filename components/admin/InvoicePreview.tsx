@@ -5,6 +5,7 @@ import type {
   InvoiceItem,
 } from "@/lib/types";
 import { formatBankAccountsSnapshot } from "@/lib/invoice-bank";
+import { dpBreakdown } from "@/lib/invoice-payments";
 import { Card, InvoiceStatusBadge, formatDate, formatRupiah } from "./ui";
 import { Badge } from "@/components/ui/badge";
 
@@ -31,6 +32,9 @@ export type InvoicePreviewProps = {
   paid: number;
   companyName: string | null;
   logoUrl: string | null;
+  /** Draft DP invoice: live deposit amount + label from the editor. */
+  dpAmount?: number | null;
+  dpLabel?: string | null;
 };
 
 export default function InvoicePreview({
@@ -44,6 +48,8 @@ export default function InvoicePreview({
   paid,
   companyName,
   logoUrl,
+  dpAmount,
+  dpLabel,
 }: InvoicePreviewProps) {
   const isDraft = draftLines !== undefined;
 
@@ -59,7 +65,20 @@ export default function InvoicePreview({
   const subtotal = isDraft
     ? rows.reduce((sum, line) => sum + line.line_total, 0)
     : Number(invoice.subtotal);
-  const total = isDraft ? subtotal : Number(invoice.total);
+  // A DP invoice shows the event breakdown (subtotal) but bills only the
+  // deposit (total). In a draft those two come live from the editor.
+  const isDp = invoice.invoice_type === "dp";
+  const total = isDraft
+    ? isDp && dpAmount != null
+      ? dpAmount
+      : subtotal
+    : Number(invoice.total);
+  const breakdown = dpBreakdown({
+    invoice_type: invoice.invoice_type,
+    subtotal,
+    total,
+    dp_label: isDraft ? dpLabel : invoice.dp_label,
+  });
   const balance = Math.max(total - paid, 0);
   const customerName =
     invoice.customer_name_snapshot ?? booking.customer_name;
@@ -176,14 +195,41 @@ export default function InvoicePreview({
       </div>
 
       <div className="mt-4 ml-auto w-full max-w-xs space-y-1.5 border-t border-border pt-4 text-sm">
-        <div className="flex justify-between text-muted-foreground">
-          <span>Subtotal</span>
-          <span className="tabular-nums">{formatRupiah(subtotal)}</span>
-        </div>
-        <div className="flex justify-between font-medium text-foreground">
-          <span>Total</span>
-          <span className="tabular-nums">{formatRupiah(total)}</span>
-        </div>
+        {breakdown ? (
+          <>
+            <div className="flex justify-between text-muted-foreground">
+              <span>Total Biaya Acara</span>
+              <span className="tabular-nums">
+                {formatRupiah(breakdown.eventTotal)}
+              </span>
+            </div>
+            <div className="flex justify-between text-muted-foreground">
+              <span>{breakdown.label}</span>
+              <span className="tabular-nums">
+                {formatRupiah(breakdown.deposit)}
+              </span>
+            </div>
+            {breakdown.remainingAfterDp > 0 && (
+              <div className="flex justify-between text-muted-foreground">
+                <span>Sisa setelah DP</span>
+                <span className="tabular-nums">
+                  {formatRupiah(breakdown.remainingAfterDp)}
+                </span>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="flex justify-between text-muted-foreground">
+              <span>Subtotal</span>
+              <span className="tabular-nums">{formatRupiah(subtotal)}</span>
+            </div>
+            <div className="flex justify-between font-medium text-foreground">
+              <span>Total</span>
+              <span className="tabular-nums">{formatRupiah(total)}</span>
+            </div>
+          </>
+        )}
         <div className="flex justify-between text-muted-foreground">
           <span>Dibayar</span>
           <span className="tabular-nums">{formatRupiah(paid)}</span>

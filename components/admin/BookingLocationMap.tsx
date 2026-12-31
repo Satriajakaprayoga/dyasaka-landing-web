@@ -9,11 +9,13 @@ export default function BookingLocationMap({
   latitude,
   longitude,
   mapUrl,
+  hideLink = false,
 }: {
   address: string;
   latitude: number | null;
   longitude: number | null;
   mapUrl: string | null;
+  hideLink?: boolean;
 }) {
   const point = toMapPoint(latitude, longitude);
   const href = bookingMapHref({
@@ -36,14 +38,16 @@ export default function BookingLocationMap({
           />
         </div>
       )}
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline decoration-border underline-offset-2 transition hover:decoration-foreground"
-      >
-        {point || mapUrl ? "Buka di Google Maps" : "Cari alamat di Google Maps"}
-      </a>
+      {!hideLink && (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-foreground underline decoration-border underline-offset-2 transition hover:decoration-foreground"
+        >
+          Lihat Google Maps
+        </a>
+      )}
       {mapUrl && !point && (
         <p className="text-[11px] text-muted-foreground">
           Customer membagikan link lokasi tanpa koordinat presisi.
