@@ -4,16 +4,13 @@ import { notFound } from "next/navigation";
 import type {
   Booking,
   BookingStatus,
-  ChecklistItem,
   Product,
   ProductCostSource,
 } from "@/lib/types";
-import Link from "next/link";
 import BookingItemsPanel, {
   type BookingCatalogItem,
   type BookingItemRow,
 } from "@/components/admin/BookingItemsPanel";
-import ChecklistPanel from "@/components/admin/ChecklistPanel";
 import BookingDetailActions, {
   type InvoiceRef,
 } from "@/components/admin/BookingDetailActions";
@@ -28,13 +25,10 @@ import {
   Card,
   PageHeader,
   ProjectStatusBadge,
-  btnSecondary,
   formatDate,
-  formatDateTime,
   formatRupiah,
   formatTime,
 } from "@/components/admin/ui";
-import { ClipboardIcon } from "@/components/admin/icons";
 import BookingLocationMap from "@/components/admin/BookingLocationMap";
 import BookingDesignPanel from "@/components/admin/BookingDesignPanel";
 import BookingConfirmButton from "@/components/admin/BookingConfirmButton";
@@ -125,19 +119,11 @@ export default async function BookingDetailPage(props: {
         />
         <BackLink
           href="/admin/bookings"
-          className="h-10 justify-center rounded-lg border border-input bg-background px-3 sm:h-auto sm:border-transparent sm:bg-transparent"
+          className="ml-auto h-10 justify-center rounded-lg border border-input bg-background px-3 sm:h-auto sm:border-transparent sm:bg-transparent"
         />
       </div>
 
-      <PageHeader title="Detail Booking" subtitle="Informasi lengkap booking acara">
-        <Link
-          href={`/admin/checklists/${b.id}`}
-          className={`${btnSecondary} h-10 justify-center sm:h-8`}
-        >
-          <ClipboardIcon className="size-4" />
-          Checklist Persiapan
-        </Link>
-      </PageHeader>
+      <PageHeader title="Detail Booking" subtitle="Informasi lengkap booking acara" />
 
       {needsConfirmation && (
         <Card className="mb-6 border-amber-200 bg-amber-500/10 p-4">
@@ -295,18 +281,13 @@ export default async function BookingDetailPage(props: {
           </div>
           <div className="shrink-0 text-right">
             <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              Status DP
+              Status Persiapan
             </p>
             <div className="mt-0.5 flex items-center justify-end gap-2">
               {b.dp_received_at ? (
-                <>
-                  <Badge tone="green">DP Diterima</Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {formatDateTime(b.dp_received_at)}
-                  </span>
-                </>
+                <Badge tone="green">Sudah Dimulai</Badge>
               ) : (
-                <Badge tone="amber">DP Belum</Badge>
+                <Badge tone="amber">Belum Dimulai</Badge>
               )}
             </div>
           </div>
@@ -346,7 +327,6 @@ export default async function BookingDetailPage(props: {
         <BookingPanelsSection
           bookingId={b.id}
           eventDate={b.event_date}
-          dpReceivedAt={b.dp_received_at}
           transportFee={b.transport_fee}
           transportFuelCost={b.transport_fuel_cost}
           transportTollCost={b.transport_toll_cost}
@@ -374,7 +354,6 @@ export default async function BookingDetailPage(props: {
 async function BookingPanelsSection({
   bookingId,
   eventDate,
-  dpReceivedAt,
   transportFee,
   transportFuelCost,
   transportTollCost,
@@ -392,7 +371,6 @@ async function BookingPanelsSection({
 }: {
   bookingId: string;
   eventDate: string;
-  dpReceivedAt: string | null;
   transportFee: number | null;
   transportFuelCost: number | null;
   transportTollCost: number | null;
@@ -412,7 +390,6 @@ async function BookingPanelsSection({
 
   const [
     itemsRes,
-    checklistRes,
     sameDayRes,
     catalogRes,
     staffRes,
@@ -428,11 +405,6 @@ async function BookingPanelsSection({
       )
       .eq("booking_id", bookingId)
       .order("id"),
-    supabase
-      .from("checklist_items")
-      .select("*")
-      .eq("booking_id", bookingId)
-      .order("sort_order"),
     supabase
       .from("bookings")
       .select("id")
@@ -480,7 +452,6 @@ async function BookingPanelsSection({
 
   // Child→parent embeds come back as objects, not arrays.
   const items = (itemsRes.data ?? []) as unknown as BookingItemRow[];
-  const checklist = (checklistRes.data ?? []) as ChecklistItem[];
   const catalog = (catalogRes.data ?? []) as unknown as BookingCatalogItem[];
   const assignments = (assignmentsRes.data ?? []) as unknown as StaffAssignmentRow[];
   const txRows = txRes.data ?? [];
@@ -748,17 +719,6 @@ async function BookingPanelsSection({
         catalog={catalog}
         demand={demand}
         includedVariantIds={includedVariantIds}
-      />
-      <ChecklistPanel
-        bookingId={bookingId}
-        items={checklist}
-        bookingItems={items}
-        dpReceivedAt={dpReceivedAt}
-        finalInvoice={
-          finalInvoiceRes.data
-            ? { id: finalInvoiceRes.data.id, status: finalInvoiceRes.data.status }
-            : null
-        }
       />
       <BookingStaffPanel
         bookingId={bookingId}

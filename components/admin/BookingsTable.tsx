@@ -84,7 +84,7 @@ export default function BookingsTable({
               Tema
             </TableHead>
             <TableHead className={headCell}>Status</TableHead>
-            <TableHead className={headCell}>DP</TableHead>
+            <TableHead className={headCell}>Persiapan</TableHead>
             <TableHead className={headCell}>Pengerjaan</TableHead>
             <TableHead className={`${headCell} min-w-60 text-right`}>
               Aksi
@@ -172,11 +172,11 @@ export default function BookingsTable({
               <TableCell className="whitespace-nowrap px-4 py-3 align-top">
                 {b.dp_received_at ? (
                   <span className="text-xs text-muted-foreground">
-                    Sudah DP
+                    Sudah Disiapkan
                   </span>
                 ) : (
                   <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                    Belum DP
+                    Belum Disiapkan
                   </span>
                 )}
               </TableCell>

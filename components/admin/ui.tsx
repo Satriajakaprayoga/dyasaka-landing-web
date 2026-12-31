@@ -98,7 +98,9 @@ export function BackLink({
     <Link
       href={href}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground",
+        // ml-auto keeps the back link on the right even when the row wraps
+        // or the parent is not justify-between.
+        "ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground",
         className,
       )}
     >

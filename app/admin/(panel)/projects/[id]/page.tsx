@@ -282,10 +282,10 @@ export default async function ProjectDetailPage(props: {
               <ProjectStatusBadge status={booking.project_status} />
               {booking.dp_received_at ? (
                 <Badge tone="green">
-                  DP {formatDateTime(booking.dp_received_at)}
+                  Disiapkan {formatDateTime(booking.dp_received_at)}
                 </Badge>
               ) : (
-                <Badge tone="amber">DP Belum</Badge>
+                <Badge tone="amber">Belum Disiapkan</Badge>
               )}
             </div>
             <p className="mt-1 text-sm font-medium text-foreground">
@@ -376,8 +376,8 @@ export default async function ProjectDetailPage(props: {
 
           {phaseRows.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              Checklist belum dibuat. Checklist otomatis dibuat saat DP
-              ditandai diterima.
+              Checklist belum dibuat. Checklist otomatis dibuat saat persiapan
+              dimulai.
             </p>
           ) : (
             <>
@@ -458,12 +458,6 @@ export default async function ProjectDetailPage(props: {
                 </p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <Link
-                  href={`/admin/bookings/${booking.id}`}
-                  className="text-xs font-medium text-foreground underline underline-offset-4"
-                >
-                  Kerjakan checklist di booking →
-                </Link>
                 <Link
                   href={`/admin/checklists/${booking.id}`}
                   className="text-xs font-medium text-foreground underline underline-offset-4"

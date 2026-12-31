@@ -579,7 +579,7 @@ export default function ChecklistPanel({
     return (
       <Card className="p-6">
         <div className="text-center text-sm text-muted-foreground">
-          Checklist dibuat otomatis saat DP ditandai diterima.
+          Checklist dibuat otomatis saat persiapan dimulai.
         </div>
       </Card>
     );

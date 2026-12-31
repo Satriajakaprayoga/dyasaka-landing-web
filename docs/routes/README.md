@@ -54,7 +54,7 @@ The sidebar/mobile header mark comes from `company_profile.logo_url` (read by th
 | `/admin/products` | [admin/products-list.md](admin/products-list.md) | Product list, search/filters, pagination, delete |
 | `/admin/products/new` | [admin/products-new.md](admin/products-new.md) | Create product (vendor + cost price with margin hint) + upload photos |
 | `/admin/products/[id]/edit` | [admin/products-edit.md](admin/products-edit.md) | Edit product, manage photos, social links, is_active, recipe ("Isi Paket") |
-| `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list (default **Belum DP** + **Akan Datang**), search/filters, pagination, inline status change |
+| `/admin/bookings` | [admin/bookings-list.md](admin/bookings-list.md) | Booking list (default **Belum Disiapkan** + **Akan Datang**), search/filters, pagination, inline status change |
 | `/admin/bookings/capacity` | [admin/bookings-capacity.md](admin/bookings-capacity.md) | Daily booking capacity (`date_capacity.max_capacity`) per event date |
 | `/admin/projects` | [admin/projects.md](admin/projects.md) | Project board: DP-received jobs by date, readiness blockers, horizon/ready filters, auto status |
 | `/admin/projects/[id]` | [admin/projects.md](admin/projects.md) | Project detail: readiness, checklist progress, staff, payment/invoice status |

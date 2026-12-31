@@ -5,6 +5,7 @@ import { checkRentableAvailability } from '@/lib/booking-availability';
 import { BOOKING_SOURCES } from '@/lib/attribution';
 import { BOOKING_DESIGN_BUCKET, bookingDesignPath } from '@/lib/booking-design';
 import { isHttpUrl, toMapPoint } from '@/lib/map-location';
+import { revalidateInvoices } from '@/lib/revalidate-public';
 
 const BOOKING_STATUSES = ['pending', 'confirmed', 'done', 'cancelled'] as const;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
@@ -641,6 +642,11 @@ export async function PATCH(req: NextRequest) {
     }
   }
 
+  // The public invoice page reads some booking fields live (theme, and
+  // bill-to fields without a snapshot) and is cached per token — purge
+  // it so an edited booking never shows stale info on an invoice.
+  await revalidateInvoices();
+
   return NextResponse.json({ booking: data });
 }
 
@@ -701,5 +707,6 @@ export async function DELETE(req: NextRequest) {
   }
 
   // DB trigger recalculates date_capacity.booked_count on delete.
+  await revalidateInvoices();
   return NextResponse.json({ ok: true });
 }

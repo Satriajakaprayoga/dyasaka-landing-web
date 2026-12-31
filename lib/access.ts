@@ -54,7 +54,7 @@ export const APP_MODULES: AppModule[] = [
     label: "Proyek",
     group: "Operasional",
     href: "/admin/projects",
-    description: "Papan proyek ber-DP dan kesiapan acara.",
+    description: "Papan proyek yang sudah disiapkan dan kesiapan acara.",
   },
   {
     key: "fieldwork",

@@ -386,7 +386,7 @@ async function PrepNeeded({ today }: { today: string }) {
       ) : (
         <EmptyState
           title="Tidak ada persiapan tertunda"
-          subtitle="Semua checklist booking ber-DP sudah selesai."
+          subtitle="Semua checklist booking yang disiapkan sudah selesai."
         />
       )}
       <Link

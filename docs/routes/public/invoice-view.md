@@ -36,8 +36,10 @@
   `revalidateInvoices()` (lib/revalidate-public.ts): issue (404 →
   live page), `record-payment` and ledger `in` rows carrying
   `invoice_id` (amount_paid/balance_due/status), void (replaced
-  notice), and company-profile edits (address/phone/email/logo render
-  live). `generateStaticParams` returns `[]` — tokens are minted at
+  notice), company-profile edits (address/phone/email/logo render
+  live), and booking edits/deletes (`PATCH`/`DELETE` `/api/admin/bookings`,
+  since theme and unsnapshotted bill-to fields render live from the
+  booking). `generateStaticParams` returns `[]` — tokens are minted at
   runtime, so each renders on first request and caches.
 - `company_profile` is read directly (public SELECT by design) so the
   logo/contact header stays live — the invoice's company name and

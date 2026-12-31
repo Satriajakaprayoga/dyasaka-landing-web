@@ -291,7 +291,7 @@ export default function ChecklistTemplatePanel({ productId, templates }: Props) 
               </span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Baris yang otomatis masuk checklist booking saat DP diterima —
+              Baris yang otomatis masuk checklist booking saat persiapan dimulai —
               misalnya tulisan, nama, dan foto untuk paket aqiqah. Booking yang
               sudah berjalan tidak berubah.
             </p>

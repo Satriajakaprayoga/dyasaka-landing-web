@@ -607,8 +607,8 @@ export default function PreparationWorkspace({
                 </p>
                 <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                   Tambahkan dari kolom di atas, atau tempel daftar dari catatan.
-                  Checklist dari paket biasanya dibuat otomatis saat DP
-                  diterima.
+                  Checklist dari paket biasanya dibuat otomatis saat persiapan
+                  dimulai.
                 </p>
               </>
             ) : filter === "need_order" ? (

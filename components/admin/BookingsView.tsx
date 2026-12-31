@@ -280,13 +280,13 @@ export default function BookingsView() {
         </InputGroup>
         <div className="grid w-full grid-cols-2 items-center gap-2 md:contents">
           <Select value={dp} onValueChange={(value) => setFilter({ dp: value })}>
-            <SelectTrigger className="w-full md:w-36" aria-label="Filter DP">
+            <SelectTrigger className="w-full md:w-36" aria-label="Filter persiapan">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="unpaid">Belum DP</SelectItem>
-              <SelectItem value="paid">Sudah DP</SelectItem>
-              <SelectItem value="all">Semua DP</SelectItem>
+              <SelectItem value="unpaid">Belum Disiapkan</SelectItem>
+              <SelectItem value="paid">Sudah Disiapkan</SelectItem>
+              <SelectItem value="all">Semua Persiapan</SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -416,8 +416,8 @@ export default function BookingsView() {
             </EmptyState>
           ) : (
             <EmptyState
-              title="Tidak ada booking akan datang yang menunggu DP"
-              subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Proyek. Booking lama bisa dibuka lewat Semua Periode."
+              title="Tidak ada booking akan datang yang belum disiapkan"
+              subtitle="Booking yang sudah disiapkan ada di filter Sudah Disiapkan dan di halaman Proyek. Booking lama bisa dibuka lewat Semua Periode."
             >
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button

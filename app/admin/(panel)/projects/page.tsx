@@ -300,7 +300,7 @@ export default async function ProjectsPage(props: {
 
       <PageHeader
         title="Proyek"
-        subtitle="Acara ber-DP yang sedang dikerjakan — terdekat dan belum siap lebih dulu."
+        subtitle="Acara yang sudah disiapkan — terdekat dan belum siap lebih dulu."
       >
         <Link
           href="/admin/bookings"
@@ -373,8 +373,8 @@ export default async function ProjectsPage(props: {
                 Tidak ada project pada rentang ini
               </p>
               <p>
-                Booking muncul di sini setelah DP-nya ditandai diterima. Booking
-                yang belum DP ada di daftar Booking.
+                Booking muncul di sini setelah persiapannya dimulai. Booking
+                yang belum disiapkan ada di daftar Booking.
               </p>
             </div>
           ) : (

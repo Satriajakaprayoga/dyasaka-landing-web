@@ -220,7 +220,7 @@ function ProductPhoto({ b }: { b: BookingRow }) {
           <PackageIcon className="h-5 w-5 text-muted-foreground" />
         </span>
       )}
-      {/* DP status as plain typography over a translucent strip on the photo. */}
+      {/* Preparation status as plain typography over a translucent strip on the photo. */}
       <span
         className={
           "absolute inset-x-0 bottom-0 py-0.5 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide " +
@@ -229,7 +229,7 @@ function ProductPhoto({ b }: { b: BookingRow }) {
             : "bg-amber-500/90 text-amber-950")
         }
       >
-        {dpPaid ? "Sudah DP" : "Belum DP"}
+        {dpPaid ? "Sudah Disiapkan" : "Belum Disiapkan"}
       </span>
     </div>
   );

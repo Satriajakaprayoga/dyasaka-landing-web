@@ -144,7 +144,7 @@ Empty states:
 
 - Sidebar **Project** (after **Booking**), `ClipboardIcon`.
 - Dashboard **Perlu Persiapan** card ends with **Lihat semua project →**.
-- Booking list defaults to **Belum DP** and links here via the empty state
+- Booking list defaults to **Belum Disiapkan** and links here via the empty state
   copy; every project row opens its project summary, which links back to
   the booking detail.
 
@@ -153,7 +153,7 @@ Empty states:
 A read-only operational summary; actions stay on the booking page.
 
 - Header: product cover photo on the left (placeholder icon when
-  missing); customer name with booking/project status badges and DP badge,
+  missing); customer name with booking/project status badges and preparation badge,
   product name + celebrant, “Tema: <theme>” (or `--`) with the event date,
   and the `Catatan:` line (customer message, or `--` when empty);
   **Buka Booking** button full-width on phones.
@@ -161,10 +161,11 @@ A read-only operational summary; actions stay on the booking page.
   green "Siap dikerjakan" line.
 - **Checklist**: progress per non-empty phase (`buildChecklistFlow`) and
   up to 8 open rows with their phase and status (`Menunggu`,
-  `Disiapkan`, `Sudah dicetak`, `Perlu pesan`); a **Kerjakan checklist di
-  booking** link opens the interactive panel, **Checklist persiapan di HP**
-  opens the [standalone preparation workspace](checklists.md), and staff can
-  use [`/admin/fieldwork`](fieldwork.md) for the phone-first form.
+  `Disiapkan`, `Sudah dicetak`, `Perlu pesan`); **Checklist persiapan di HP**
+  opens the [standalone preparation workspace](checklists.md), which is the
+  only place to work on preparation (the booking detail page no longer has a
+  checklist), and staff can use [`/admin/fieldwork`](fieldwork.md) for the
+  phone-first form.
 - **Staff**: name, role, planned pay, and status badge; the count of
   `planned` assignments is surfaced.
 - **Pembayaran**: tagihan / dibayar / sisa, plus one row per non-void
@@ -177,7 +178,7 @@ A read-only operational summary; actions stay on the booking page.
 - **Acara**: event/installation date, phone, theme (`--` when empty),
   address, and `Catatan` (customer message, or `--` when empty).
 - Unknown id → `notFound()`. The page opens for any booking, so a booking
-  without DP shows the `DP Belum` badge instead of disappearing.
+  without preparation started shows the `Belum Disiapkan` badge instead of disappearing.
 
 ## Not built
 

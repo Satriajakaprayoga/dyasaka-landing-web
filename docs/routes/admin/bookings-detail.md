@@ -5,14 +5,16 @@
 | **URL** | `/admin/bookings/[id]` |
 | **Access** | Admin (session required) |
 | **Rendering** | Dynamic Server Component (`ƒ`) + client panels |
-| **Source** | `app/admin/(panel)/bookings/[id]/page.tsx`, `components/admin/BookingItemsPanel.tsx`, `components/admin/ChecklistPanel.tsx`, `components/admin/BookingStaffPanel.tsx`, `components/admin/BookingDetailActions.tsx`, `components/admin/BookingDesignPanel.tsx`, `components/admin/BookingLocationMap.tsx` |
+| **Source** | `app/admin/(panel)/bookings/[id]/page.tsx`, `components/admin/BookingItemsPanel.tsx`, `components/admin/BookingStaffPanel.tsx`, `components/admin/BookingDetailActions.tsx`, `components/admin/BookingDesignPanel.tsx`, `components/admin/BookingLocationMap.tsx` |
 
 ## Purpose
 
 The operational hub for one booking: the item snapshot (independently
-editable, even for custom bookings), the five-phase DP checklist, helper
-staffing with planned vs actual pay, and the margin per event — around
-the workflow controls (DP received, auto-derived project status, invoices).
+editable, even for custom bookings), helper staffing with planned vs actual
+pay, and the margin per event — around the workflow controls (DP received,
+auto-derived project status, invoices). The preparation checklist is no
+longer shown here: it lives on the project page (`/admin/projects/[id]`)
+and its workspace (`/admin/checklists/[id]`).
 
 ## Data
 
@@ -26,7 +28,6 @@ the workflow controls (DP received, auto-derived project status, invoices).
 - Async section under `<Suspense fallback={<BookingPanelsSkeleton />}>` fetches in parallel:
   - `booking_items` + `item_variants(color, size, cost_price, items(name, type, quantity_owned))` (cast `as unknown as` — child→parent embeds return objects; `cost_price` is the margin's material fallback).
   - Design fields (`design_source`, `design_reference_url`, `design_result_url`) arrive through the main `bookings.*` read; the product cover comes from the embedded `product_images` sorted by `sort_order`.
-  - `checklist_items` ordered by `sort_order`.
   - Same-date confirmed demand: `bookings` ids on the same `event_date` (`neq` self, `status = 'confirmed'`) → their `booking_items`, reduced in JS to `Record<variantId, qty>`.
   - Variant catalog (`items` + `item_variants`) for the add-item picker. The
     picker also lazily fetches `products(id, name, price, is_active,
@@ -41,17 +42,17 @@ the workflow controls (DP received, auto-derived project status, invoices).
 
 ## Header
 
-Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + DP badge (green timestamp / amber "DP Belum"), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`. The top bar also has a **Checklist Persiapan** button linking to `/admin/checklists/[id]` — the phone-first writing workspace (staff lapangan use `/admin/fieldwork/[id]`).
+Customer name + `BookingStatusBadge` + `ProjectStatusBadge` + preparation badge (green "Sudah Dimulai" / amber "Belum Dimulai", no timestamp), product name or "Booking custom", `Untuk {celebrant_name}` when set, the event date, and `BookingDetailActions`. Preparation work is opened from the project page (`/admin/projects/[id]`) or its workspace (`/admin/checklists/[id]`); there is no checklist button or checklist panel on this page.
 
-- **Tandai DP Diterima** (hidden once set) — opens a confirmation modal (ConfirmModal, primary tone), then `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
+- **Mulai Persiapan** (hidden once set; disabled item reads "Persiapan Sudah Dimulai") — opens a confirmation modal (ConfirmModal, primary tone), then `PATCH /api/admin/bookings { dp_received_at }` → refresh. The DB trigger `trg_bookings_generate_checklist` builds the checklist. Recording a payment on the DP invoice also sets this automatically, so the usual money path starts prep work without an extra click.
 - **Status Proyek** — read-only badge. The DB trigger `trg_checklist_project_status` derives it from checklist progress on every checklist insert/delete/status change (`not_started` → `preparing` → `ready` → `in_progress` → `returning` → `completed`); the admin no longer chooses it here. The badge updates after `router.refresh()`.
 - **Invoice slots** (`InvoiceRef[]` → `liveByType`, one per type): a live (non-void) invoice shows as a link — **Invoice DP** / **Invoice Final** — to `/admin/bookings/[id]/invoice/[invoiceId]`; an empty slot shows **+ Invoice DP** / **Buat Invoice Final**. DP opens a small dialog for the nominal (required, > 0) and an optional note, then posts `{ booking_id, invoice_type: 'dp', amount, description? }` — the draft gets the booking's event cost breakdown (package, items, transport) as its lines plus the deposit billed now (label = note or "Deposit (DP)"); the final button posts `{ booking_id, invoice_type: 'final' }` (same breakdown, billed in full). Either way it pushes to the new draft; the final button reads **Terbitkan Ulang Invoice Final** once any voided invoice exists. Voiding frees the slot for a reissue.
 
 ## Summary card
 
-The page shows a `PageHeader` with title "Detail Booking" and subtitle "Informasi lengkap booking acara" below the breadcrumb row, with the **Checklist Persiapan** button (link to `/admin/checklists/[id]`) as its right-side child, matching how the booking list page puts its action buttons in `PageHeader`. The breadcrumb row holds the breadcrumbs and the Kembali `BackLink`. There is no separate customer-name header; the customer name, event date, statuses, DP state, product and theme are shown in the Informasi Booking card.
+The page shows a `PageHeader` with title "Detail Booking" and subtitle "Informasi lengkap booking acara" below the breadcrumb row, with no right-side action button. The breadcrumb row holds the breadcrumbs and the Kembali `BackLink`. There is no separate customer-name header; the customer name, event date, statuses, preparation state, product and theme are shown in the Informasi Booking card.
 
-a bold "Informasi Booking" heading with a right-aligned three-dot `BookingCardMenu` icon button (`aria-label="Aksi booking <customer>"`) on the same row (menu: **Ubah** link to the edit page, and **Chat WhatsApp** `wa.me` with a prefilled message to the booking phone, new tab; hidden when the phone is empty), then a top row with Customer (label `text-[10px]` uppercase, name in large title-like type, `text-lg font-semibold`, with the event date directly below in `text-sm font-semibold`, then a "Produk & Tema" label above the product name (with the theme in parentheses when set; no price shown), then a stacked "Pemasangan" label above the installation date with a larger gap (`mt-4`), then a stacked "Nama yang Dirayakan" field ("-" when empty), then the booking note/Catatan ("-" when empty)) on the left and Status Booking (same label style, `BookingStatusBadge`) and, below it in the same right column, Status Proyek (`ProjectStatusBadge`, read-only, derived from checklist progress) right-aligned. Below that row, a full-card-width **Lokasi Acara** block (address text with the **Lihat Google Maps** link pushed to the card's right edge via `justify-between`; the map embed from `BookingLocationMap` with `hideLink`); no divider line and no separate Telepon/Tanggal Acara fields remain in that card. A second card **Informasi Pembayaran** (same bold heading style) follows below; its heading row holds a right-aligned three-dot `BookingDetailActions` menu button (`aria-label="Aksi pembayaran"`) containing **Tandai DP Diterima** (ConfirmModal; a disabled "DP Diterima" item once set), **+ Invoice DP** (DP invoice form ConfirmModal; a link to the live DP invoice once it exists), and **Buat Invoice Final** / **Terbitkan Ulang Invoice Final** (a link to the live final invoice once it exists); items are disabled while the booking cannot be invoiced and errors show inside the menu or modal. Inside, the card holds a `justify-between` top row in the stacked label style (10px uppercase label above a value): **Harga Produk** (package price, `formatRupiah`, left) and **Status DP** (green **DP Diterima** badge + timestamp, or amber **DP Belum** badge, flush right, badge row `justify-end`), then a stacked **Biaya Transport** field (with trip fuel/toll sub-line), then a divider with stacked **Total Keseluruhan** (package price + add-on items + transport; `formatRupiah`, semibold) and **Total yang Harus Dibayar** (banding = max(total − paid, 0); `formatRupiah`, bold), with no action bar at the bottom of the card (the actions live in the heading menu) (product name + theme, installation date, celebrant name and booking note live in the header row instead). **Lokasi Acara** (in the header row above Catatan) includes `BookingLocationMap`: a 176px Google Maps embed when the customer shared coordinates, plus a **Lihat Google Maps** link (stored link → coordinates → address search, in that order). A link without parseable coordinates still renders the external link and a note.
+a bold "Informasi Booking" heading with a right-aligned three-dot `BookingCardMenu` icon button (`aria-label="Aksi booking <customer>"`) on the same row (menu: **Ubah** link to the edit page, and **Chat WhatsApp** `wa.me` with a prefilled message to the booking phone, new tab; hidden when the phone is empty), then a top row with Customer (label `text-[10px]` uppercase, name in large title-like type, `text-lg font-semibold`, with the event date directly below in `text-sm font-semibold`, then a "Produk & Tema" label above the product name (with the theme in parentheses when set; no price shown), then a stacked "Pemasangan" label above the installation date with a larger gap (`mt-4`), then a stacked "Nama yang Dirayakan" field ("-" when empty), then the booking note/Catatan ("-" when empty)) on the left and Status Booking (same label style, `BookingStatusBadge`) and, below it in the same right column, Status Proyek (`ProjectStatusBadge`, read-only, derived from checklist progress) right-aligned. Below that row, a full-card-width **Lokasi Acara** block (address text with the **Lihat Google Maps** link pushed to the card's right edge via `justify-between`; the map embed from `BookingLocationMap` with `hideLink`); no divider line and no separate Telepon/Tanggal Acara fields remain in that card. A second card **Informasi Pembayaran** (same bold heading style) follows below; its heading row holds a right-aligned three-dot `BookingDetailActions` menu button (`aria-label="Aksi pembayaran"`) containing **Mulai Persiapan** (ConfirmModal; a disabled "Persiapan Sudah Dimulai" item once set), **+ Invoice DP** (DP invoice form ConfirmModal; a link to the live DP invoice once it exists), and **Buat Invoice Final** / **Terbitkan Ulang Invoice Final** (a link to the live final invoice once it exists); items are disabled while the booking cannot be invoiced and errors show inside the menu or modal. Inside, the card holds a `justify-between` top row in the stacked label style (10px uppercase label above a value): **Harga Produk** (package price, `formatRupiah`, left) and **Status Persiapan** (green **Sudah Dimulai** badge + timestamp, or amber **Belum Dimulai** badge, flush right, badge row `justify-end`), then a stacked **Biaya Transport** field (with trip fuel/toll sub-line), then a divider with stacked **Total Keseluruhan** (package price + add-on items + transport; `formatRupiah`, semibold) and **Total yang Harus Dibayar** (banding = max(total − paid, 0); `formatRupiah`, bold), with no action bar at the bottom of the card (the actions live in the heading menu) (product name + theme, installation date, celebrant name and booking note live in the header row instead). **Lokasi Acara** (in the header row above Catatan) includes `BookingLocationMap`: a 176px Google Maps embed when the customer shared coordinates, plus a **Lihat Google Maps** link (stored link → coordinates → address search, in that order). A link without parseable coordinates still renders the external link and a note.
 
 ## Model Desain panel (`BookingDesignPanel`)
 
@@ -100,53 +101,12 @@ have a reference URL; choosing the product clears the custom reference.
 - **Amber non-blocking warning** when a rentable's qty exceeds `quantity_owned − same-date confirmed demand`.
 - **Hapus** — `ConfirmModal` with impact check (counts the booking item's `checklist_items` cascade) → `DELETE ?id=`; checklist rows cascade via FK.
 
-## Checklist panel (`ChecklistPanel`)
+## Checklist panel
 
-- Five phases in operational order, derived by `buildChecklistFlow`
-  (`lib/checklist-phases.ts`): **Desain** (`design`) → **Persiapan**
-  (`stock_check`) → **Loading** (`pickup`) → **Instalasi** (`installation`) →
-  **Bongkar & Cek** (`return`). The DP is the gate that creates the
-  checklist, not a phase. Complete = every row `done`; the first non-empty
-  incomplete phase is **current**; later incomplete phases are **locked**;
-  phases with no rows are hidden.
-- Only the current phase is actionable. Finished phases collapse to a
-  `done/total selesai` line and expand read-only with per-row **Batalkan**;
-  locked phases show the open-row count and "Selesaikan {fase} dulu".
-- Row buttons are status-driven instead of a `<select>`:
-  - Persiapan: **Disiapkan** (`in_stock`), **Perlu pesan** (`need_order`),
-    **Sudah dicetak** (`printed`), **Selesai** (`done`), and for
-    `need_order` — **Buat PO** link, **Stok tiba** (`in_stock`), **Batalkan**.
-  - Desain / Loading / Instalasi: **Selesai**, **Batalkan**.
-  - Bongkar & Cek: **Selesai**, **Ada kerusakan**, **Batalkan**.
-- Saving `done` stamps `completed_at`; `pickup`/`return` rows also sync
-  `rental_status` through the DB trigger (`checked_out` / `returned`).
-  Undo clears `completed_at` but deliberately does not rewind rental status;
-  the expanded finished phase says so.
-- Every status change also fires `trg_checklist_project_status`, which
-  recalculates `bookings.project_status` from the checklist (see the
-  [fieldwork page](fieldwork.md) for the full mapping). Admin edits and
-  staff-lapangan RPC edits therefore produce the same status.
-- **Ada kerusakan** opens an inline form (reason → `note`, checkbox
-  "Dibebankan ke customer" → `charge_customer`) and saves
-  `{ status: done, damaged: true }` in one PATCH. Damaged rows show **Rusak**
-  and **Dibebankan ke customer** badges. Undo in this phase clears both flags.
-- Bongkar & Cek ends with a **Pelunasan** slot: a link to the live final
-  invoice when it exists, otherwise a hint to create it from the top action row.
-  The panel never creates or pays invoices.
-- Inline note (saved on blur), `completed_at` timestamp, rental badge on rows
-  tied to a `booking_item`.
-- The panel header links to the standalone
-  [Checklist Persiapan workspace](checklists.md) for phone-first writing
-  (add/paste rows, rename, delete).
-- **Baris bebas** — free-text row in the current phase → `POST`
-  (`booking_item_id` null, sorted last; no rental side effects). Only for
-  non-preparation phases: the `stock_check` section is read-only here and
-  points to the [Checklist Persiapan workspace](checklists.md), which owns
-  add/paste/rename/delete for preparation.
-- Row delete (X, current phase only) — `ConfirmModal` plain confirm → `DELETE ?id=`.
-- All rows deleted → the card stays usable with a **Baris bebas** form bound to
-  the first phase.
-- No checklist + no DP → hint card: "Checklist dibuat otomatis saat DP ditandai diterima."
+Removed from the booking detail page. The preparation checklist is shown
+only on the project page (`/admin/projects/[id]`) and its phone-first
+workspace (`/admin/checklists/[id]`, see [Checklist Persiapan workspace](checklists.md)).
+`components/admin/ChecklistPanel.tsx` is no longer rendered here.
 
 ## Staff panel (`BookingStaffPanel`)
 

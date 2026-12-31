@@ -128,7 +128,7 @@ export default async function FieldworkPage() {
               Belum ada acara yang siap disiapkan
             </p>
             <p className="mt-1 text-center text-sm text-muted-foreground">
-              Acara muncul di sini setelah DP diterima dan kamu ditugaskan.
+              Acara muncul di sini setelah persiapan dimulai dan kamu ditugaskan.
             </p>
           </Card>
         ) : (
@@ -170,7 +170,7 @@ export default async function FieldworkPage() {
       </div>
       <PageHeader
         title="Kerja Lapangan"
-        subtitle="Checklist persiapan semua acara ber-DP. Bagikan halaman ini ke staf lapangan; status proyek ikut diperbarui otomatis."
+        subtitle="Checklist persiapan semua acara yang sudah disiapkan. Bagikan halaman ini ke staf lapangan; status proyek ikut diperbarui otomatis."
       />
 
       {error ? (
@@ -182,8 +182,8 @@ export default async function FieldworkPage() {
       ) : rows.length === 0 ? (
         <Card className="p-6">
           <p className="text-center text-sm text-muted-foreground">
-            Belum ada acara ber-DP. Checklist persiapan dibuat setelah DP
-            diterima.
+            Belum ada acara yang disiapkan. Checklist persiapan dibuat setelah
+            persiapan dimulai.
           </p>
         </Card>
       ) : (

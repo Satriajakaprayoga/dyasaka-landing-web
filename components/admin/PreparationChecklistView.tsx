@@ -329,7 +329,7 @@ export default function PreparationChecklistView({
         <Card>
           <EmptyState
             title="Belum ada baris persiapan"
-            subtitle="Checklist dibuat otomatis saat DP diterima. Jika sudah DP tetapi kosong, buka halaman booking untuk menambah baris."
+            subtitle="Checklist dibuat otomatis saat persiapan dimulai. Jika persiapan sudah dimulai tetapi kosong, buka halaman booking untuk menambah baris."
           />
         </Card>
       ) : (

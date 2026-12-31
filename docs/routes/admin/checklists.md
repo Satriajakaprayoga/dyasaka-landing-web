@@ -80,7 +80,7 @@ Only the `stock_check` phase lives here. The other phases remain on
 
 - Sidebar **Checklist Persiapan** under Operasional (module `bookings`; phones
   reach it from **Lainnya**).
-- Booking detail header **Checklist Persiapan** and the `ChecklistPanel`
-  header both link here; the panel's Persiapan phase is read-only so writing
-  happens in this workspace.
+- The project detail page (`/admin/projects/[id]`) links here with
+  **Checklist persiapan di HP**; the booking detail page no longer shows a
+  checklist or a link to this workspace (preparation lives on the project page).
 - The editor links back to the booking detail for the remaining phases.

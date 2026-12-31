@@ -175,7 +175,7 @@ export default function BookingDetailActions({
             <p className="px-2 py-1.5 text-xs text-destructive">{error}</p>
           )}
           {dpReceivedAt ? (
-            <DropdownMenuItem disabled>DP Diterima</DropdownMenuItem>
+            <DropdownMenuItem disabled>Persiapan Sudah Dimulai</DropdownMenuItem>
           ) : (
             <DropdownMenuItem
               disabled={busy}
@@ -184,7 +184,7 @@ export default function BookingDetailActions({
                 setDpReceivedOpen(true);
               }}
             >
-              Tandai DP Diterima
+              Mulai Persiapan
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
@@ -237,9 +237,9 @@ export default function BookingDetailActions({
 
       <ConfirmModal
         open={dpReceivedOpen}
-        title="Tandai DP Diterima"
-        description="Tandai bahwa uang muka sudah diterima. Checklist 5 fase (desain, persiapan, muat barang, instalasi, bongkar) akan dibuat otomatis. Tindakan ini tidak membuat invoice."
-        confirmLabel="Tandai DP Diterima"
+        title="Mulai Persiapan"
+        description="Mulai persiapan acara ini. Checklist 5 fase (desain, persiapan, muat barang, instalasi, bongkar) akan dibuat otomatis. Tindakan ini tidak membuat invoice."
+        confirmLabel="Mulai Persiapan"
         busyLabel="Menyimpan…"
         tone="primary"
         busy={busy}

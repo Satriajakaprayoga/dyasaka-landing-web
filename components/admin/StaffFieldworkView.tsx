@@ -259,7 +259,7 @@ export default function StaffFieldworkView({
 
           {phases.length === 0 ? (
             <p className="py-4 text-sm text-muted-foreground">
-              Belum ada checklist. Checklist dibuat saat DP diterima.
+              Belum ada checklist. Checklist dibuat saat persiapan dimulai.
             </p>
           ) : (
             <div className="space-y-5">

@@ -170,10 +170,10 @@ export default async function ChecklistsPage(props: {
       ) : bookings.length === 0 ? (
         <Card className="p-6">
           <p className="text-center text-sm font-medium text-foreground">
-            Belum ada acara ber-DP
+            Belum ada acara yang disiapkan
           </p>
           <p className="mt-1 text-center text-sm text-muted-foreground">
-            Checklist persiapan muncul di sini setelah DP diterima.
+            Checklist persiapan muncul di sini setelah persiapan dimulai.
           </p>
         </Card>
       ) : (
