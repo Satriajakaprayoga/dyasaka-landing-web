@@ -23,7 +23,7 @@ export default async function SettingsPage() {
       <div className="mb-6">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Pengaturan" },
           ]}
         />

@@ -58,7 +58,7 @@ export default function BookingCardMenu({
               rel="noopener noreferrer"
             >
               <WhatsAppIcon className="h-4 w-4" />
-              Chat WhatsApp
+              Hubungi WhatsApp
             </a>
           </DropdownMenuItem>
         )}

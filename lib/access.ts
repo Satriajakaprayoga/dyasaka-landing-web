@@ -37,7 +37,7 @@ export type AppModule = {
 export const APP_MODULES: AppModule[] = [
   {
     key: "dashboard",
-    label: "Dashboard",
+    label: "Dasbor",
     group: "Operasional",
     href: "/admin",
     description: "Ringkasan operasional dan pintasan pekerjaan.",
@@ -47,11 +47,11 @@ export const APP_MODULES: AppModule[] = [
     label: "Booking",
     group: "Operasional",
     href: "/admin/bookings",
-    description: "Booking, invoice, pembayaran, dan penugasan staff.",
+    description: "Booking, invoice, pembayaran, dan penugasan staf.",
   },
   {
     key: "projects",
-    label: "Project",
+    label: "Proyek",
     group: "Operasional",
     href: "/admin/projects",
     description: "Papan proyek ber-DP dan kesiapan acara.",
@@ -69,7 +69,7 @@ export const APP_MODULES: AppModule[] = [
     label: "Produk",
     group: "Katalog",
     href: "/admin/products",
-    description: "Produk, kategori, isi paket, checklist template, dan sosial link.",
+    description: "Produk, kategori, isi paket, templat checklist, dan tautan sosial.",
   },
   {
     key: "inventory",
@@ -97,14 +97,14 @@ export const APP_MODULES: AppModule[] = [
     label: "Rencana",
     group: "Keuangan",
     href: "/admin/plans",
-    description: "Rencana pembelian, perbaikan, riset, dan upgrade.",
+    description: "Rencana pembelian, perbaikan, riset, dan peningkatan.",
   },
   {
     key: "orders",
     label: "Pembelian",
     group: "Keuangan",
     href: "/admin/orders",
-    description: "Purchase order dan penerimaan barang.",
+    description: "Pesanan pembelian dan penerimaan barang.",
   },
   {
     key: "ledger",
@@ -122,10 +122,10 @@ export const APP_MODULES: AppModule[] = [
   },
   {
     key: "staff",
-    label: "Staff & Payroll",
+    label: "Staf & Penggajian",
     group: "Tim & Sistem",
     href: "/admin/staff",
-    description: "Data staff, gaji tetap, dan payroll.",
+    description: "Data staf, gaji tetap, dan penggajian.",
   },
   {
     key: "social",
@@ -146,7 +146,7 @@ export const APP_MODULES: AppModule[] = [
     label: "Akun & Hak Akses",
     group: "Tim & Sistem",
     href: "/admin/users",
-    description: "Akun pengguna dan matriks izin role.",
+    description: "Akun pengguna dan matriks izin peran.",
   },
 ];
 
@@ -194,7 +194,7 @@ export function moduleForAdminPath(pathname: string): string | null {
   if (pathname.startsWith("/admin/products")) return "products";
   if (pathname.startsWith("/admin/fieldwork")) return "fieldwork";
   // The admin checklist workspace writes booking checklist rows, so it
-  // follows the bookings module (staff lapangan has none and keeps fieldwork).
+  // follows the bookings module (staf lapangan has none and keeps fieldwork).
   if (pathname.startsWith("/admin/checklists")) return "bookings";
   if (pathname.startsWith("/admin/projects")) return "projects";
   if (pathname.startsWith("/admin/bookings")) return "bookings";

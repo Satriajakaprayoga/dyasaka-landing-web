@@ -32,7 +32,7 @@ export default async function EditBookingPage(props: {
         <div className="flex items-center justify-between gap-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Booking", href: "/admin/bookings" },
               { label: booking.customer_name },
               { label: "Ubah" },

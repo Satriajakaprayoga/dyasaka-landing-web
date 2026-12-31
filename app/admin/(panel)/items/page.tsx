@@ -12,7 +12,7 @@ export default function ItemsListPage() {
       <div className="mb-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Inventori" },
           ]}
         />

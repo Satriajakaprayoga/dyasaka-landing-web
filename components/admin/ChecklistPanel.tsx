@@ -49,7 +49,7 @@ const phaseMeta: Record<ChecklistPhase, PhaseMeta> = {
     title: "Desain",
     short: "Desain",
     description: "Pilih desain yang dipakai atau buat desain baru.",
-    hint: "Upload model acuan di panel Model Desain; tambah baris bila customer minta revisi.",
+    hint: "Unggah model acuan di panel Model Desain; tambah baris bila customer minta revisi.",
   },
   stock_check: {
     title: "Persiapan",
@@ -58,8 +58,8 @@ const phaseMeta: Record<ChecklistPhase, PhaseMeta> = {
     hint: "Item bertanda perlu pesan muncul di pesanan. Cetak item produksi sebelum ditutup.",
   },
   pickup: {
-    title: "Loading",
-    short: "Loading",
+    title: "Muat Barang",
+    short: "Muat",
     description: "Angkut barang dan cek alat menuju lokasi acara.",
     hint: "Jangan lupa pompa balon, lem tembak, dan bahan styrofoam.",
   },

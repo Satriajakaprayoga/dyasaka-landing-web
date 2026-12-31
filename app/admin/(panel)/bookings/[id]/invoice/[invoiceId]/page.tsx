@@ -107,7 +107,7 @@ export default async function InvoiceManagerPage(props: {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Booking", href: "/admin/bookings" },
             { label: booking.customer_name, href: `/admin/bookings/${booking.id}` },
             { label: "Invoice" },
@@ -118,7 +118,7 @@ export default async function InvoiceManagerPage(props: {
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          {invoice.invoice_number ?? "Draft Invoice"}
+          {invoice.invoice_number ?? "Draf Invoice"}
         </h1>
         <InvoiceStatusBadge status={invoice.status} />
       </div>

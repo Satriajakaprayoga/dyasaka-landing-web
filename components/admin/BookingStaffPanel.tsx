@@ -226,7 +226,7 @@ export default function BookingStaffPanel({
     <Card>
       <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <p className="text-sm font-semibold text-foreground">Staff &amp; Helper</p>
+          <p className="text-sm font-semibold text-foreground">Staf &amp; Helper</p>
           <p className="text-xs text-muted-foreground">
             Rencana bayar {formatRupiah(expectedTotal)} ·{" "}
             {assignments.filter((a) => a.status !== "cancelled").length} orang
@@ -262,9 +262,9 @@ export default function BookingStaffPanel({
       >
         <DialogContent className="max-w-[calc(100%-2rem)] gap-0 p-0 sm:max-w-lg">
           <DialogHeader className="border-b border-border px-5 pb-4 pr-12 pt-5">
-            <DialogTitle>Tambah Staff</DialogTitle>
+            <DialogTitle>Tambah Staf</DialogTitle>
             <DialogDescription>
-              Pilih staff, isi tugas di acara ini, lalu tentukan rencana
+              Pilih staf, isi tugas di acara ini, lalu tentukan rencana
               bayarnya.
             </DialogDescription>
           </DialogHeader>
@@ -290,7 +290,7 @@ export default function BookingStaffPanel({
                   }}
                 >
                   <option value="" disabled>
-                    Pilih staff…
+                    Pilih staf…
                   </option>
                   {activeStaff.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -377,7 +377,7 @@ export default function BookingStaffPanel({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold uppercase text-foreground">
-                      {a.staff?.name ?? "Staff terhapus"}
+                      {a.staff?.name ?? "Staf terhapus"}
                     </p>
                     <p className="mt-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                       Status Kehadiran
@@ -431,7 +431,7 @@ export default function BookingStaffPanel({
                                 if (a.status === "planned") {
                                   setPayFormFor(null);
                                   setError(null);
-                                  setPayBlockedName(a.staff?.name ?? "Staff");
+                                  setPayBlockedName(a.staff?.name ?? "Staf");
                                   return;
                                 }
                                 setError(null);
@@ -627,7 +627,7 @@ export default function BookingStaffPanel({
       >
         <DialogContent className="max-w-[calc(100%-2rem)] gap-0 p-0 sm:max-w-lg">
           <DialogHeader className="border-b border-border px-5 pb-4 pr-12 pt-5">
-            <DialogTitle>Edit Penugasan</DialogTitle>
+            <DialogTitle>Ubah Penugasan</DialogTitle>
             <DialogDescription>
               Ubah tugas atau rencana bayar untuk {" "}
               {editRow?.staff?.name ?? "staff"}. Tidak bisa diedit setelah ada

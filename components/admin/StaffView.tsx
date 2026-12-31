@@ -379,7 +379,7 @@ export default function StaffView() {
             placeholder="Cari nama, telepon, peran…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            aria-label="Cari staff"
+            aria-label="Cari staf"
           />
         </div>
         <span className="ml-auto text-xs text-muted-foreground">{counter}</span>
@@ -413,7 +413,7 @@ export default function StaffView() {
             subtitle={
               hasFilters
                 ? "Coba ubah kata kunci."
-                : "Tambahkan orang pertama — helper acara atau staff tetap."
+                : "Tambahkan orang pertama — helper acara atau staf tetap."
             }
           >
             {hasFilters && (
@@ -663,7 +663,7 @@ export default function StaffView() {
         onClose={closeConfirm}
       >
         <p className="text-muted-foreground">
-          Staff yang masih memiliki penugasan atau riwayat gaji tidak bisa
+          Staf yang masih memiliki penugasan atau riwayat gaji tidak bisa
           dihapus — nonaktifkan saja. Tindakan ini tidak dapat dibatalkan.
         </p>
       </ConfirmModal>

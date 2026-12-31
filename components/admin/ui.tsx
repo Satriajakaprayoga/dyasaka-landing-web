@@ -182,8 +182,8 @@ export function Badge({
 
 const bookingStatusMap: Record<BookingStatus, { label: string; tone: BadgeTone }> =
   {
-    pending: { label: "Pending", tone: "amber" },
-    confirmed: { label: "Confirmed", tone: "green" },
+    pending: { label: "Menunggu", tone: "amber" },
+    confirmed: { label: "Dikonfirmasi", tone: "green" },
     done: { label: "Selesai", tone: "blue" },
     cancelled: { label: "Dibatalkan", tone: "red" },
   };
@@ -220,7 +220,7 @@ export function RentalStatusBadge({ status }: { status: RentalStatus }) {
 
 const invoiceStatusMap: Record<InvoiceStatus, { label: string; tone: BadgeTone }> =
   {
-    draft: { label: "Draft", tone: "gray" },
+    draft: { label: "Draf", tone: "gray" },
     issued: { label: "Terbit", tone: "blue" },
     paid: { label: "Lunas", tone: "green" },
     void: { label: "Dibatalkan", tone: "red" },
@@ -232,7 +232,7 @@ export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
 }
 
 const planStatusMap: Record<PlanStatus, { label: string; tone: BadgeTone }> = {
-  draft: { label: "Draft", tone: "gray" },
+  draft: { label: "Draf", tone: "gray" },
   approved: { label: "Disetujui", tone: "blue" },
   in_progress: { label: "Berjalan", tone: "amber" },
   done: { label: "Selesai", tone: "green" },
@@ -249,7 +249,7 @@ const planTypeLabels: Record<PlanType, string> = {
   create: "Buat Baru",
   fix: "Perbaikan",
   rnd: "Riset",
-  upgrade: "Upgrade",
+  upgrade: "Peningkatan",
 };
 
 export function PlanTypeBadge({ type }: { type: PlanType }) {
@@ -257,7 +257,7 @@ export function PlanTypeBadge({ type }: { type: PlanType }) {
 }
 
 const orderStatusMap: Record<PurchaseOrderStatus, { label: string; tone: BadgeTone }> = {
-  draft: { label: "Draft", tone: "gray" },
+  draft: { label: "Draf", tone: "gray" },
   ordered: { label: "Dipesan", tone: "blue" },
   partially_received: { label: "Sebagian", tone: "amber" },
   received: { label: "Diterima", tone: "green" },

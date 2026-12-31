@@ -68,7 +68,7 @@ const planTypes: { value: PlanType; label: string }[] = [
   { value: "create", label: "Buat Baru" },
   { value: "fix", label: "Perbaikan" },
   { value: "rnd", label: "Riset" },
-  { value: "upgrade", label: "Upgrade" },
+  { value: "upgrade", label: "Peningkatan" },
 ];
 
 const outcomeLabels: Record<PlanLineOutcome, string> = {
@@ -436,7 +436,7 @@ export default function PlanDetailPage() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Rencana", href: "/admin/plans" },
               { label: plan.title },
             ]}

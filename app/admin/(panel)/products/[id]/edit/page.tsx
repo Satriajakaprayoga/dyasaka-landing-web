@@ -75,7 +75,7 @@ export default async function EditProductPage(props: {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Produk", href: "/admin/products" },
               { label: product.name },
               { label: "Ubah" },

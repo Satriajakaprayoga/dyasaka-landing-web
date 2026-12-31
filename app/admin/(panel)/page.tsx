@@ -35,7 +35,7 @@ export default function AdminHomePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Dashboard"
+        title="Dasbor"
         subtitle="Ringkasan aktivitas Dyasaka Decoration"
       >
         <Link href="/admin/products/new" className={btnSecondary}>
@@ -156,7 +156,7 @@ async function StatsGrid() {
       chip: "bg-muted text-foreground",
     },
     {
-      label: "Booking Pending",
+      label: "Booking Menunggu",
       description: "Menunggu konfirmasi",
       value: pendingCount ?? 0,
       href: "/admin/bookings",
@@ -164,7 +164,7 @@ async function StatsGrid() {
       chip: "bg-warning/10 text-warning",
     },
     {
-      label: "Booking Confirmed",
+      label: "Booking Dikonfirmasi",
       description: "Sudah dikonfirmasi",
       value: confirmedCount ?? 0,
       href: "/admin/bookings",
@@ -393,7 +393,7 @@ async function PrepNeeded({ today }: { today: string }) {
         href="/admin/projects"
         className="block border-t border-border px-4 py-3 text-center text-xs font-medium text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
       >
-        Lihat semua project →
+        Lihat semua proyek →
       </Link>
     </Card>
   );

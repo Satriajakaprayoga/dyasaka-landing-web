@@ -339,8 +339,8 @@ export default function BookingForm({
               className={selectClass}
               id="status"
             >
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
+              <option value="pending">Menunggu</option>
+              <option value="confirmed">Dikonfirmasi</option>
               <option value="done">Selesai</option>
               <option value="cancelled">Dibatalkan</option>
             </select>

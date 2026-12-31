@@ -32,7 +32,7 @@ import ConfirmModal from "./ConfirmModal";
 const roleLabels: Record<AppRole, string> = {
   owner: "Pemilik",
   admin: "Admin",
-  staff: "Staff Lapangan",
+  staff: "Staf Lapangan",
 };
 
 function RoleBadge({ role }: { role: AppRole }) {
@@ -330,7 +330,7 @@ export default function UsersView({
                     <SelectContent>
                       <SelectItem value="owner">Pemilik</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
-                      <SelectItem value="staff">Staff Lapangan</SelectItem>
+                      <SelectItem value="staff">Staf Lapangan</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -348,10 +348,10 @@ export default function UsersView({
                       disabled={busy}
                     >
                       <SelectTrigger className="h-8 w-full">
-                        <SelectValue placeholder="Tautkan staff" />
+                        <SelectValue placeholder="Tautkan staf" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Tanpa data staff</SelectItem>
+                        <SelectItem value="none">Tanpa data staf</SelectItem>
                         {staffOptionsFor(user).map((s) => (
                           <SelectItem key={s.id} value={s.id}>
                             {s.name}
@@ -419,7 +419,7 @@ export default function UsersView({
           <DialogHeader>
             <DialogTitle>Tambah Akun</DialogTitle>
             <DialogDescription>
-              Akun langsung aktif dengan password sementara. Minta pengguna
+              Akun langsung aktif dengan kata sandi sementara. Minta pengguna
               menggantinya lewat menu Akun Saya.
             </DialogDescription>
           </DialogHeader>
@@ -463,7 +463,7 @@ export default function UsersView({
 
             <div>
               <Label htmlFor="new-password" className="mb-1.5">
-                Password sementara
+                Kata sandi sementara
               </Label>
               <Input
                 id="new-password"
@@ -496,7 +496,7 @@ export default function UsersView({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="staff">Staff Lapangan</SelectItem>
+                  <SelectItem value="staff">Staf Lapangan</SelectItem>
                   <SelectItem value="owner">Pemilik</SelectItem>
                 </SelectContent>
               </Select>
@@ -504,7 +504,7 @@ export default function UsersView({
 
             {form.role === "staff" && (
               <div>
-                <Label className="mb-1.5">Tautkan ke data staff</Label>
+                <Label className="mb-1.5">Tautkan ke data staf</Label>
                 <Select
                   value={form.staff_id || "none"}
                   onValueChange={(value) =>
@@ -515,10 +515,10 @@ export default function UsersView({
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Pilih staff" />
+                    <SelectValue placeholder="Pilih staf" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Tanpa data staff</SelectItem>
+                    <SelectItem value="none">Tanpa data staf</SelectItem>
                     {activeStaff.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
                         {s.name}
@@ -527,7 +527,7 @@ export default function UsersView({
                   </SelectContent>
                 </Select>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Penugasan acara memakai data staff ini.
+                  Penugasan acara memakai data staf ini.
                 </p>
               </div>
             )}
@@ -562,9 +562,9 @@ export default function UsersView({
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Ganti Password</DialogTitle>
+            <DialogTitle>Ganti Kata Sandi</DialogTitle>
             <DialogDescription>
-              Password baru untuk{" "}
+              Kata sandi baru untuk{" "}
               <strong>{resetTarget?.full_name ?? resetTarget?.email}</strong>.
               Sampaikan langsung ke pengguna.
             </DialogDescription>
@@ -578,7 +578,7 @@ export default function UsersView({
             )}
             <div>
               <Label htmlFor="reset-password" className="mb-1.5">
-                Password baru
+                Kata sandi baru
               </Label>
               <Input
                 id="reset-password"

@@ -925,7 +925,7 @@ export default function ProductCopyPanel({
                                 {row.quantity}{" "}
                                 {row.item_variants?.items?.base_unit ?? "unit"}
                                 {" · "}
-                                {row.is_included ? "Termasuk" : "Add-on"}
+                                {row.is_included ? "Termasuk" : "Tambahan"}
                               </span>
                             </li>
                           ))}
@@ -1067,7 +1067,7 @@ export default function ProductCopyPanel({
                                 {row.quantity}{" "}
                                 {row.item_variants?.items?.base_unit ?? "unit"}
                                 {" · "}
-                                {row.is_included ? "Termasuk" : "Add-on"}
+                                {row.is_included ? "Termasuk" : "Tambahan"}
                               </span>
                             </label>
                           </li>

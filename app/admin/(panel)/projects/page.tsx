@@ -180,11 +180,11 @@ export default async function ProjectsPage(props: {
     return (
       <div>
         <div className="mb-4">
-          <Breadcrumbs items={[{ label: "Project" }]} />
+          <Breadcrumbs items={[{ label: "Proyek" }]} />
         </div>
 
         <PageHeader
-          title="Project Saya"
+          title="Proyek Saya"
           subtitle="Acara yang ditugaskan kepadamu — terdekat lebih dulu."
         />
 
@@ -294,12 +294,12 @@ export default async function ProjectsPage(props: {
     <div>
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Project" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Proyek" }]}
         />
       </div>
 
       <PageHeader
-        title="Project"
+        title="Proyek"
         subtitle="Acara ber-DP yang sedang dikerjakan — terdekat dan belum siap lebih dulu."
       >
         <Link

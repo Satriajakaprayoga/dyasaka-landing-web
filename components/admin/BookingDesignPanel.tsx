@@ -165,7 +165,7 @@ export default function BookingDesignPanel({
     const ok = await patchDesign(
       payload,
       kind === "reference"
-        ? "Model upload dihapus; memakai foto produk."
+        ? "Model unggahan dihapus; memakai foto produk."
         : "Hasil desain dihapus.",
     );
 
@@ -188,7 +188,7 @@ export default function BookingDesignPanel({
       <div className="mb-3">
         <h3 className="text-sm font-semibold text-foreground">Model Desain</h3>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Referensi yang dikerjakan tim. Pilih foto paket atau upload model
+          Referensi yang dikerjakan tim. Pilih foto paket atau unggah model
           sendiri saat fase Desain.
         </p>
       </div>
@@ -227,7 +227,7 @@ export default function BookingDesignPanel({
           }
         >
           <span className="block text-sm font-medium text-foreground">
-            Upload model sendiri
+            Unggah model sendiri
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
             Foto referensi khusus untuk booking ini.
@@ -287,7 +287,7 @@ export default function BookingDesignPanel({
                 ? "Mengunggah…"
                 : referenceUrl
                   ? "Ganti model"
-                  : "Upload model"}
+                  : "Unggah model"}
             </button>
             {referenceUrl && (
               <button
@@ -343,7 +343,7 @@ export default function BookingDesignPanel({
                 ? "Mengunggah…"
                 : resultUrl
                   ? "Ganti hasil"
-                  : "Upload hasil desain"}
+                  : "Unggah hasil desain"}
             </button>
             {resultUrl && (
               <button
@@ -361,7 +361,7 @@ export default function BookingDesignPanel({
 
       {source === "product" && !productPreview && (
         <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
-          Paket ini belum punya foto cover. Upload model sendiri agar tim punya
+          Paket ini belum punya foto cover. Unggah model sendiri agar tim punya
           acuan.
         </p>
       )}

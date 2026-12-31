@@ -428,7 +428,7 @@ function RecipeForm({
                 },
                 {
                   value: false,
-                  title: "Add-on",
+                  title: "Tambahan",
                   description: "Dihitung berbayar",
                 },
               ]}
@@ -932,7 +932,7 @@ export default function RecipePanel({
                                 : "bg-muted-foreground/50")
                             }
                           />
-                          {row.is_included ? "Termasuk" : "Add-on"}
+                          {row.is_included ? "Termasuk" : "Tambahan"}
                         </button>
                         <button
                           type="button"

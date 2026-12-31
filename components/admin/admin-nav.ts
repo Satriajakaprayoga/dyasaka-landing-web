@@ -37,7 +37,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [
       {
         href: "/admin",
-        label: "Dashboard",
+        label: "Dasbor",
         icon: DashboardIcon,
         module: "dashboard",
       },
@@ -55,7 +55,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       },
       {
         href: "/admin/projects",
-        label: "Project",
+        label: "Proyek",
         icon: ClipboardIcon,
         module: "projects",
       },
@@ -136,7 +136,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     items: [
       {
         href: "/admin/staff",
-        label: "Staff",
+        label: "Staf",
         icon: UserIcon,
         module: "staff",
       },

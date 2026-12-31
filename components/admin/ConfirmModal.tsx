@@ -121,8 +121,8 @@ export type ImpactBookingRef = {
 export type ImpactProductRef = { id: string; name: string };
 
 const bookingStatusLabels: Record<string, string> = {
-  pending: "Pending",
-  confirmed: "Confirmed",
+  pending: "Menunggu",
+  confirmed: "Dikonfirmasi",
   done: "Selesai",
   cancelled: "Dibatalkan",
 };

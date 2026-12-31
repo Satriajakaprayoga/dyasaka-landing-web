@@ -8,7 +8,7 @@ const invoiceStatusMap: Record<
   InvoiceStatus,
   { label: string; tone: string }
 > = {
-  draft: { label: "Draft", tone: "bg-gray-100 text-gray-600 ring-gray-500/20" },
+  draft: { label: "Draf", tone: "bg-gray-100 text-gray-600 ring-gray-500/20" },
   issued: { label: "Terbit", tone: "bg-blue-100 text-blue-700 ring-blue-600/20" },
   paid: { label: "Lunas", tone: "bg-green-100 text-green-700 ring-green-600/20" },
   void: { label: "Dibatalkan", tone: "bg-red-100 text-red-700 ring-red-600/20" },

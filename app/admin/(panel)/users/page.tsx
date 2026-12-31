@@ -52,7 +52,7 @@ export default async function UsersPage() {
       <div className="mx-auto max-w-3xl">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Akun Pengguna" },
           ]}
         />
@@ -108,7 +108,7 @@ export default async function UsersPage() {
       <div className="mb-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Akun Pengguna" },
           ]}
         />
@@ -116,7 +116,7 @@ export default async function UsersPage() {
 
       <PageHeader
         title="Akun Pengguna"
-        subtitle="Pemilik, admin, dan staff lapangan — akses mengikuti matriks izin"
+        subtitle="Pemilik, admin, dan staf lapangan — akses mengikuti matriks izin"
       />
 
       <UsersView

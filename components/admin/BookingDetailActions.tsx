@@ -220,7 +220,7 @@ export default function BookingDetailActions({
               disabled={busy || !canInvoice}
               title={
                 canInvoice
-                  ? "Invoice final menagih seluruh paket, add-on, dan ongkir"
+                  ? "Invoice final menagih seluruh paket, tambahan, dan ongkir"
                   : invoiceLockHint
               }
               onSelect={(e) => {
@@ -238,7 +238,7 @@ export default function BookingDetailActions({
       <ConfirmModal
         open={dpReceivedOpen}
         title="Tandai DP Diterima"
-        description="Tandai bahwa uang muka sudah diterima. Checklist 5 fase (desain, persiapan, loading, instalasi, bongkar) akan dibuat otomatis. Tindakan ini tidak membuat invoice."
+        description="Tandai bahwa uang muka sudah diterima. Checklist 5 fase (desain, persiapan, muat barang, instalasi, bongkar) akan dibuat otomatis. Tindakan ini tidak membuat invoice."
         confirmLabel="Tandai DP Diterima"
         busyLabel="Menyimpan…"
         tone="primary"

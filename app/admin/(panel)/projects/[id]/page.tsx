@@ -79,7 +79,7 @@ const invoiceStatusLabel: Record<
   InvoiceStatus,
   { label: string; tone: "gray" | "amber" | "green" | "red" }
 > = {
-  draft: { label: "Draft", tone: "gray" },
+  draft: { label: "Draf", tone: "gray" },
   issued: { label: "Terbit", tone: "amber" },
   paid: { label: "Lunas", tone: "green" },
   void: { label: "Dibatalkan", tone: "red" },
@@ -242,18 +242,18 @@ export default async function ProjectDetailPage(props: {
       <div className="mb-4 flex items-center justify-between gap-3">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
-            { label: "Project", href: "/admin/projects" },
+            { label: "Dasbor", href: "/admin" },
+            { label: "Proyek", href: "/admin/projects" },
             { label: booking.customer_name },
           ]}
         />
         <Link
           href="/admin/projects"
-          aria-label="Kembali ke daftar project"
+          aria-label="Kembali ke daftar proyek"
           className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeftIcon className="h-4 w-4" />
-          <span className="hidden sm:inline">Project</span>
+          <span className="hidden sm:inline">Proyek</span>
         </Link>
       </div>
 
@@ -499,7 +499,7 @@ export default async function ProjectDetailPage(props: {
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">
-                          {row.staff?.name ?? "Staff"}
+                          {row.staff?.name ?? "Staf"}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {row.role ?? "Tanpa peran"} ·{" "}

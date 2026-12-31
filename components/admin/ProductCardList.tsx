@@ -111,7 +111,7 @@ function ProductRecipeDetails({
                 </span>
                 <span className="flex shrink-0 gap-1">
                   <Badge tone={r.is_included ? "green" : "gray"}>
-                    {r.is_included ? "Termasuk" : "Add-on"}
+                    {r.is_included ? "Termasuk" : "Tambahan"}
                   </Badge>
                   <Badge tone={r.is_show_public ? "blue" : "gray"}>
                     {r.is_show_public ? "Tampil" : "Sembunyi"}

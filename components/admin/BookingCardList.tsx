@@ -175,7 +175,7 @@ export default function BookingCardList({
               <Button
                 asChild
                 variant="ghost"
-                aria-label={`Chat WhatsApp ${b.customer_name}`}
+                aria-label={`Hubungi WhatsApp ${b.customer_name}`}
                 title="WhatsApp"
                 className="min-h-10 w-10 shrink-0 md:min-h-8 md:w-9"
               >

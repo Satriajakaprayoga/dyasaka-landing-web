@@ -165,12 +165,12 @@ export default async function FieldworkPage() {
     <div>
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Kerja Lapangan" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Kerja Lapangan" }]}
         />
       </div>
       <PageHeader
         title="Kerja Lapangan"
-        subtitle="Checklist persiapan semua acara ber-DP. Bagikan halaman ini ke staff lapangan; status proyek ikut diperbarui otomatis."
+        subtitle="Checklist persiapan semua acara ber-DP. Bagikan halaman ini ke staf lapangan; status proyek ikut diperbarui otomatis."
       />
 
       {error ? (

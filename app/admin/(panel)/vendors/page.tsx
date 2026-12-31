@@ -8,7 +8,7 @@ export default function VendorsListPage() {
     <div className="mx-auto max-w-2xl">
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Vendor" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Vendor" }]}
         />
       </div>
       <PageHeader

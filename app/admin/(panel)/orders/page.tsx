@@ -535,7 +535,7 @@ function OrdersInner() {
         <div className="mb-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Pembelian" },
             ]}
           />

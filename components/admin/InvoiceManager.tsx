@@ -809,7 +809,7 @@ export default function InvoiceManager({
                     disabled={busy}
                     className="text-destructive hover:text-destructive"
                   >
-                    Hapus Draft
+                    Hapus Draf
                   </Button>
                   <Button
                     type="button"
@@ -817,7 +817,7 @@ export default function InvoiceManager({
                     onClick={saveLines}
                     disabled={busy || hasLineIssues || dpInvalid}
                   >
-                    {busy ? "…" : "Simpan Draft"}
+                    {busy ? "…" : "Simpan Draf"}
                   </Button>
                   <Button
                     type="button"
@@ -1021,7 +1021,7 @@ export default function InvoiceManager({
                       className="flex-1 bg-muted/50"
                     />
                     <Button type="button" variant="outline" onClick={copyLink}>
-                      {copied ? "Tersalin" : "Copy"}
+                      {copied ? "Tersalin" : "Salin"}
                     </Button>
                     <Button asChild>
                       <a
@@ -1107,8 +1107,8 @@ export default function InvoiceManager({
 
       <ConfirmModal
         open={confirmDelete}
-        title="Hapus draft invoice ini?"
-        description="Draft yang dihapus tidak bisa dikembalikan. Booking tetap aman."
+        title="Hapus draf invoice ini?"
+        description="Draf yang dihapus tidak bisa dikembalikan. Booking tetap aman."
         busy={busy}
         onConfirm={deleteDraft}
         onClose={() => setConfirmDelete(false)}

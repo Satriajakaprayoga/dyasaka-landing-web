@@ -150,7 +150,7 @@ export default async function ChecklistsPage(props: {
       <div className="mb-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Checklist Persiapan" },
           ]}
         />

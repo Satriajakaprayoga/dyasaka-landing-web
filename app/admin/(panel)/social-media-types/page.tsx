@@ -8,7 +8,7 @@ export default function SocialMediaTypesListPage() {
     <div className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-center justify-between gap-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Tipe Sosial Media" }] }
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Tipe Sosial Media" }] }
         />
         <BackLink href="/admin/products" label="Kembali ke Produk" />
       </div>

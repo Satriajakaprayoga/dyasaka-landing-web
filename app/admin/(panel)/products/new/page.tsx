@@ -37,7 +37,7 @@ export default function NewProductPage() {
         <div className="flex items-center justify-between gap-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Produk", href: "/admin/products" },
               { label: "Tambah Produk" },
             ]}

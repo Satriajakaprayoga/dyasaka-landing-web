@@ -8,12 +8,12 @@ export default function StaffListPage() {
     <div className="mx-auto max-w-2xl">
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Staff" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Staf" }]}
         />
       </div>
       <PageHeader
-        title="Staff"
-        subtitle="Orang yang dibayar — staff tetap dan helper acara"
+        title="Staf"
+        subtitle="Orang yang dibayar — staf tetap dan helper acara"
       />
 
       <Suspense fallback={<ListRowsSkeleton rows={4} />}>

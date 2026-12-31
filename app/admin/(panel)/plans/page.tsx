@@ -30,7 +30,7 @@ const planTypes: { value: PlanType; label: string }[] = [
   { value: "create", label: "Buat Baru" },
   { value: "fix", label: "Perbaikan" },
   { value: "rnd", label: "Riset" },
-  { value: "upgrade", label: "Upgrade" },
+  { value: "upgrade", label: "Peningkatan" },
 ];
 
 export default function PlansPage() {
@@ -162,7 +162,7 @@ export default function PlansPage() {
         <div className="mb-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Rencana" },
             ]}
           />

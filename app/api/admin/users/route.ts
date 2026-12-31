@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
 
   const password = typeof body.password === "string" ? body.password : "";
   if (password.length < 8) {
-    return fail("Password minimal 8 karakter.");
+    return fail("Kata sandi minimal 8 karakter.");
   }
 
   const role = body.role;
@@ -311,7 +311,7 @@ export async function PATCH(req: NextRequest) {
   if (body.password !== undefined) {
     const password = typeof body.password === "string" ? body.password : "";
     if (password.length < 8) {
-      return fail("Password minimal 8 karakter.");
+      return fail("Kata sandi minimal 8 karakter.");
     }
 
     const { error } = await admin.auth.admin.updateUserById(id, { password });

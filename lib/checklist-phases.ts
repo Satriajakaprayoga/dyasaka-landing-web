@@ -13,7 +13,7 @@ export const phaseOrder: readonly ChecklistPhase[] = [
 export const phaseTitles: Record<ChecklistPhase, string> = {
   design: "Desain",
   stock_check: "Persiapan",
-  pickup: "Loading",
+  pickup: "Muat Barang",
   installation: "Instalasi",
   return: "Bongkar & Cek",
 };

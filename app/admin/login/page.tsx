@@ -68,7 +68,7 @@ export default function AdminLoginPage() {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
         setError(
-          "Login berhasil tetapi sesi tidak tersimpan. Aktifkan cookie lalu coba lagi.",
+          "Masuk berhasil tetapi sesi tidak tersimpan. Aktifkan cookie lalu coba lagi.",
         );
         return;
       }
@@ -126,7 +126,7 @@ export default function AdminLoginPage() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <FieldLabel htmlFor="password">Kata Sandi</FieldLabel>
                 <Input
                   id="password"
                   type="password"

@@ -168,7 +168,7 @@ export default function BookingsView() {
     }
     if (b.status === "confirmed") {
       lines.push({
-        text: "Booking confirmed — ketersediaan tanggal acara akan dihitung ulang.",
+        text: "Booking dikonfirmasi — ketersediaan tanggal acara akan dihitung ulang.",
         danger: false,
       });
     }
@@ -417,7 +417,7 @@ export default function BookingsView() {
           ) : (
             <EmptyState
               title="Tidak ada booking akan datang yang menunggu DP"
-              subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Project. Booking lama bisa dibuka lewat Semua Periode."
+              subtitle="Booking yang sudah DP ada di filter Sudah DP dan di halaman Proyek. Booking lama bisa dibuka lewat Semua Periode."
             >
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button

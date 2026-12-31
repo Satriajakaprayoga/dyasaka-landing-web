@@ -8,7 +8,7 @@ export default function LedgerPage() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Kas" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Kas" }]}
         />
       </div>
       <PageHeader

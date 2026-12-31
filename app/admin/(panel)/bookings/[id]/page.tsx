@@ -118,7 +118,7 @@ export default async function BookingDetailPage(props: {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Booking", href: "/admin/bookings" },
             { label: b.customer_name },
           ]}
@@ -148,7 +148,7 @@ export default async function BookingDetailPage(props: {
           <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
             {b.status === "cancelled"
               ? "Booking yang dibatalkan tidak bisa dibuatkan invoice."
-              : "Klik Konfirmasi Booking untuk mengisi ongkir. Setelah disimpan, status otomatis menjadi Confirmed. Invoice baru bisa dibuat setelah booking dikonfirmasi."}
+              : "Klik Konfirmasi Booking untuk mengisi ongkir. Setelah disimpan, status otomatis menjadi Dikonfirmasi. Invoice baru bisa dibuat setelah booking dikonfirmasi."}
           </p>
           {b.status !== "cancelled" && (
             <div className="mt-3">

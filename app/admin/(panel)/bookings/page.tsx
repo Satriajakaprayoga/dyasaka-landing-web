@@ -11,7 +11,7 @@ export default function BookingsListPage() {
     <div>
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Booking" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Booking" }]}
         />
       </div>
       <PageHeader title="Daftar Booking" subtitle="Kelola semua booking acara">

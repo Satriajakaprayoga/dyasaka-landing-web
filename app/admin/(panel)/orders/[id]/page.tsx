@@ -378,7 +378,7 @@ export default function OrderDetailPage() {
         <div className="mb-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Pembelian", href: "/admin/orders" },
               { label: order.supplier?.name ?? "Pesanan" },
             ]}
@@ -400,7 +400,7 @@ export default function OrderDetailPage() {
                   disabled={busy}
                   className={btnSecondary}
                 >
-                  Hapus Draft
+                  Hapus Draf
                 </button>
                 <button
                   type="button"

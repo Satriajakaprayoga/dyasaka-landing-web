@@ -35,7 +35,7 @@ export default async function ItemDetailPage(props: {
       <div className="mb-4 flex items-center justify-between gap-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Inventori", href: "/admin/items" },
             { label: item.name },
           ]}

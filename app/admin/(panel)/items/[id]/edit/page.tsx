@@ -33,7 +33,7 @@ export default async function EditItemPage(props: {
         <div className="flex items-center justify-between gap-4">
           <Breadcrumbs
             items={[
-              { label: "Dashboard", href: "/admin" },
+              { label: "Dasbor", href: "/admin" },
               { label: "Inventori", href: "/admin/items" },
               { label: item.name, href: `/admin/items/${item.id}` },
               { label: "Ubah" },

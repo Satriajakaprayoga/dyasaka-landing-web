@@ -13,7 +13,7 @@ import type { AppRole } from "@/lib/access";
 const roleLabels: Record<AppRole, string> = {
   owner: "Pemilik",
   admin: "Admin",
-  staff: "Staff Lapangan",
+  staff: "Staf Lapangan",
 };
 
 export default async function AccountPage() {
@@ -38,7 +38,7 @@ export default async function AccountPage() {
 
       <PageHeader
         title="Akun Saya"
-        subtitle="Informasi akun dan penggantian password"
+        subtitle="Informasi akun dan penggantian kata sandi"
       />
 
       <Card className="mb-6 p-5">
@@ -82,10 +82,10 @@ export default async function AccountPage() {
 
       <Card className="p-5">
         <h2 className="mb-1 text-base font-semibold text-foreground">
-          Ganti Password
+          Ganti Kata Sandi
         </h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Masukkan password saat ini untuk memastikan perubahan dilakukan oleh
+          Masukkan kata sandi saat ini untuk memastikan perubahan dilakukan oleh
           pemilik akun.
         </p>
         <AccountForm email={profile.email ?? ""} />

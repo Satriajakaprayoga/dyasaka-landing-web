@@ -120,12 +120,12 @@ export default function UtmLinkBuilder() {
         <Input
           readOnly
           value={url}
-          aria-label="Link UTM"
+          aria-label="Tautan UTM"
           onFocus={(e) => e.target.select()}
           className="flex-1 bg-muted/50 text-xs"
         />
         <Button type="button" variant="outline" onClick={copy}>
-          {copied ? "Tersalin" : "Copy link"}
+          {copied ? "Tersalin" : "Salin tautan"}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">

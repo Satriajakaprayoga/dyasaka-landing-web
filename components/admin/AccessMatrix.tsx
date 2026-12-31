@@ -119,7 +119,7 @@ export default function AccessMatrix({ initialPermissions }: Props) {
             </p>
             <p className="mt-1 max-w-xl text-xs text-muted-foreground">
               Hak pemilik tidak dapat dikurangi agar tidak ada kemungkinan
-              terkunci dari panel. Atur akses admin dan staff lapangan di
+              terkunci dari panel. Atur akses admin dan staf lapangan di
               bawah; perubahan berlaku pada request berikutnya.
             </p>
           </div>

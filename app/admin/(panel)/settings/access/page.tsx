@@ -26,7 +26,7 @@ export default async function AccessPage() {
       <div className="mb-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Pengaturan", href: "/admin/settings" },
             { label: "Hak Akses" },
           ]}
@@ -35,7 +35,7 @@ export default async function AccessPage() {
 
       <PageHeader
         title="Hak Akses"
-        subtitle="Atur modul yang dapat dibuka admin dan staff lapangan"
+        subtitle="Atur modul yang dapat dibuka admin dan staf lapangan"
       >
         <Link
           href="/admin/users"

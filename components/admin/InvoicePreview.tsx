@@ -96,7 +96,7 @@ export default function InvoicePreview({
     <Card className="p-6 shadow-sm">
       {isDraft && (
         <div className="mb-4 flex items-center gap-2">
-          <Badge variant="secondary">Draft</Badge>
+          <Badge variant="secondary">Draf</Badge>
           <span className="text-xs text-muted-foreground">
             Pratinjau admin — belum diterbitkan
           </span>

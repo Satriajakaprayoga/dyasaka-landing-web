@@ -16,7 +16,7 @@ import { canAccess, type AccessLevel } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/admin", label: "Dashboard", icon: DashboardIcon, module: "dashboard" },
+  { href: "/admin", label: "Dasbor", icon: DashboardIcon, module: "dashboard" },
   {
     href: "/admin/products",
     label: "Produk",
@@ -37,7 +37,7 @@ const navItems = [
   },
   {
     href: "/admin/projects",
-    label: "Project",
+    label: "Proyek",
     icon: ClipboardIcon,
     module: "projects",
   },

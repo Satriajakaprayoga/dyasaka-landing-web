@@ -160,7 +160,7 @@ export default function StaffFieldworkView({
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
         >
           <ArrowLeftIcon className="h-4 w-4" />
-          Project
+          Proyek
         </Link>
         <span className="text-xs text-muted-foreground">
           {done}/{orderTotal} checklist selesai

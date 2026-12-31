@@ -10,7 +10,7 @@ export default function ProductsListPage() {
     <div>
       <div className="mb-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Produk" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Produk" }]}
         />
       </div>
       <PageHeader title="Produk" subtitle="Kelola katalog dekorasi">

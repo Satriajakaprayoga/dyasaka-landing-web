@@ -24,7 +24,7 @@ export default function AccountForm({ email }: Props) {
     setSaved(false);
 
     if (next.length < 8) {
-      setError("Password baru minimal 8 karakter.");
+      setError("Kata sandi baru minimal 8 karakter.");
       return;
     }
     if (next !== confirm) {
@@ -43,7 +43,7 @@ export default function AccountForm({ email }: Props) {
 
     if (verifyError) {
       setBusy(false);
-      setError("Password saat ini salah.");
+      setError("Kata sandi saat ini salah.");
       return;
     }
 
@@ -75,7 +75,7 @@ export default function AccountForm({ email }: Props) {
       <div className="space-y-4">
         <div>
           <Label htmlFor="current-password" className="mb-1.5">
-            Password saat ini
+            Kata sandi saat ini
           </Label>
           <Input
             id="current-password"
@@ -89,7 +89,7 @@ export default function AccountForm({ email }: Props) {
 
         <div>
           <Label htmlFor="new-password" className="mb-1.5">
-            Password baru
+            Kata sandi baru
           </Label>
           <Input
             id="new-password"
@@ -104,7 +104,7 @@ export default function AccountForm({ email }: Props) {
 
         <div>
           <Label htmlFor="confirm-password" className="mb-1.5">
-            Ulangi password baru
+            Ulangi kata sandi baru
           </Label>
           <Input
             id="confirm-password"
@@ -120,10 +120,10 @@ export default function AccountForm({ email }: Props) {
 
       <div className="mt-5 flex items-center gap-3">
         <Button type="submit" disabled={busy}>
-          {busy ? "Menyimpan…" : "Ganti Password"}
+          {busy ? "Menyimpan…" : "Ganti Kata Sandi"}
         </Button>
         {saved && (
-          <span className="text-sm text-emerald-600">Password diperbarui</span>
+          <span className="text-sm text-emerald-600">Kata sandi diperbarui</span>
         )}
       </div>
     </form>

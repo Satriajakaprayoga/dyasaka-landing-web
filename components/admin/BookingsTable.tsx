@@ -42,8 +42,8 @@ export function bookingProductCover(b: BookingRow) {
 
 export const bookingStatusOptions: { value: BookingStatus; label: string }[] =
   [
-    { value: "pending", label: "Pending" },
-    { value: "confirmed", label: "Confirmed" },
+    { value: "pending", label: "Menunggu" },
+    { value: "confirmed", label: "Dikonfirmasi" },
     { value: "done", label: "Selesai" },
     { value: "cancelled", label: "Dibatalkan" },
   ];

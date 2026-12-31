@@ -8,7 +8,7 @@ export default function CategoriesListPage() {
     <div className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-center justify-between gap-4">
         <Breadcrumbs
-          items={[{ label: "Dashboard", href: "/admin" }, { label: "Kategori" }]}
+          items={[{ label: "Dasbor", href: "/admin" }, { label: "Kategori" }]}
         />
         <BackLink href="/admin/products" label="Kembali ke Produk" />
       </div>

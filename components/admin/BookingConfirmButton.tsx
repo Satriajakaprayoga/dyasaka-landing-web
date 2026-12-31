@@ -67,7 +67,7 @@ export default function BookingConfirmButton({ bookingId, transportFee }: Props)
       <ConfirmModal
         open={open}
         title="Konfirmasi Booking"
-        description="Isi ongkir yang ditagihkan ke customer. Setelah disimpan, status booking otomatis menjadi Confirmed."
+        description="Isi ongkir yang ditagihkan ke customer. Setelah disimpan, status booking otomatis menjadi Dikonfirmasi."
         confirmLabel="Simpan & Konfirmasi"
         busyLabel="Menyimpan…"
         tone="primary"

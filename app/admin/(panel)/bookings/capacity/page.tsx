@@ -7,7 +7,7 @@ export default function BookingCapacityPage() {
       <div className="mb-4 flex items-center justify-between gap-4">
         <Breadcrumbs
           items={[
-            { label: "Dashboard", href: "/admin" },
+            { label: "Dasbor", href: "/admin" },
             { label: "Booking", href: "/admin/bookings" },
             { label: "Kapasitas Tanggal" },
           ]}
