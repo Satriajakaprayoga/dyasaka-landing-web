@@ -617,6 +617,31 @@ export async function PATCH(req: NextRequest) {
     previousDesign = currentDesign ?? null;
   }
 
+  // Preparation may only start on a confirmed (or done) booking — the
+  // project board assumes every project is a confirmed booking.
+  if (updates.dp_received_at != null) {
+    const { data: current } = await supabase
+      .from('bookings')
+      .select('status')
+      .eq('id', id)
+      .maybeSingle();
+    if (
+      current &&
+      current.status !== 'confirmed' &&
+      current.status !== 'done'
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            current.status === 'cancelled'
+              ? 'Booking dibatalkan — persiapan tidak bisa dimulai.'
+              : 'Klik Konfirmasi Booking dulu sebelum memulai persiapan.',
+        },
+        { status: 409 },
+      );
+    }
+  }
+
   const { data, error } = await supabase
     .from('bookings')
     .update(updates)

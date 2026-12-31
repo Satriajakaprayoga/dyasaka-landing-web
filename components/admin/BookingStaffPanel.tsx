@@ -13,6 +13,7 @@ import {
   Badge,
   Card,
   EmptyState,
+  PanelHeader,
   formatRupiah,
 } from "@/components/admin/ui";
 import { EllipsisVerticalIcon, PlusIcon } from "@/components/admin/icons";
@@ -224,26 +225,23 @@ export default function BookingStaffPanel({
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
-        <div>
-          <p className="text-sm font-semibold text-foreground">Staf &amp; Helper</p>
-          <p className="text-xs text-muted-foreground">
-            Rencana bayar {formatRupiah(expectedTotal)} ·{" "}
-            {assignments.filter((a) => a.status !== "cancelled").length} orang
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setError(null);
-            setAddOpen(true);
-          }}
-        >
-          <PlusIcon className="h-4 w-4" />
-          Tambah
-        </Button>
-      </div>
+      <PanelHeader
+        title="Staf & Helper"
+        description={`Rencana bayar ${formatRupiah(expectedTotal)} · ${assignments.filter((a) => a.status !== "cancelled").length} orang`}
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setError(null);
+              setAddOpen(true);
+            }}
+          >
+            <PlusIcon className="h-4 w-4" />
+            Tambah
+          </Button>
+        }
+      />
 
       {error && (
         <p className="mx-4 mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

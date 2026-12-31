@@ -1,5 +1,6 @@
-// Shared formatting for the bank account snapshot frozen on an invoice.
-// One account per line so the public invoice can list several options.
+// Shared formatting for the active company bank accounts shown on an
+// invoice. One account per line. The invoice does not store bank data;
+// pages read the active accounts from company settings.
 
 export type BankAccountLabel = {
   bank_name: string;

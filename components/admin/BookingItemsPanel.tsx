@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { BookingItem, Item } from "@/lib/types";
 import {
   Card,
+  PanelHeader,
   RentalStatusBadge,
   formatDateTime,
   formatRupiah,
@@ -581,26 +582,23 @@ export default function BookingItemsPanel({
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-foreground">
-              Item Booking
-            </p>
+      <PanelHeader
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            Item Booking
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
               {items.length} item
             </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Item dan bahan untuk booking ini. Harga satuan di luar paket
-            dihitung ke total tagihan.
-          </p>
-        </div>
-        <Button type="button" size="sm" onClick={openCreate}>
-          <PlusIcon className="h-4 w-4" />
-          Tambah Item
-        </Button>
-      </div>
+          </span>
+        }
+        description="Item dan bahan untuk booking ini. Harga satuan di luar paket dihitung ke total tagihan."
+        actions={
+          <Button type="button" size="sm" onClick={openCreate}>
+            <PlusIcon className="h-4 w-4" />
+            Tambah Item
+          </Button>
+        }
+      />
 
       {rowError && (
         <p

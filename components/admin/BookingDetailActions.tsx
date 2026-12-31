@@ -153,6 +153,13 @@ export default function BookingDetailActions({
     bookingStatus === "cancelled"
       ? "Booking dibatalkan — invoice tidak bisa dibuat"
       : "Klik Konfirmasi Booking dulu sebelum membuat invoice";
+  // Preparation may only start on a confirmed booking. A project in
+  // /admin/projects is always a confirmed (or done) booking.
+  const canStartPrep = canInvoice;
+  const prepLockHint =
+    bookingStatus === "cancelled"
+      ? "Booking dibatalkan — persiapan tidak bisa dimulai"
+      : "Klik Konfirmasi Booking dulu sebelum memulai persiapan";
   const remaining = Math.max(total - paid, 0);
 
   return (
@@ -178,7 +185,8 @@ export default function BookingDetailActions({
             <DropdownMenuItem disabled>Persiapan Sudah Dimulai</DropdownMenuItem>
           ) : (
             <DropdownMenuItem
-              disabled={busy}
+              disabled={busy || !canStartPrep}
+              title={canStartPrep ? undefined : prepLockHint}
               onSelect={() => {
                 setError(null);
                 setDpReceivedOpen(true);

@@ -5,7 +5,7 @@ import { apiErrorMessage } from '@/lib/api-error';
 /**
  * Admin-only CRUD for the company's bank accounts (§8). Only active
  * accounts are offered when issuing an invoice, but deactivating is
- * a soft flag — issued invoices keep their bank_account_snapshot.
+ * a soft flag — invoices always read the active accounts live.
  */
 
 export async function POST(req: NextRequest) {

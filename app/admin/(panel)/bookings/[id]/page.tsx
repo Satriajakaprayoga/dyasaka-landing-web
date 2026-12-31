@@ -24,6 +24,7 @@ import {
   Breadcrumbs,
   Card,
   PageHeader,
+  PanelHeader,
   ProjectStatusBadge,
   formatDate,
   formatRupiah,
@@ -147,15 +148,19 @@ export default async function BookingDetailPage(props: {
         </Card>
       )}
 
-      <Card className="mb-6 p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-foreground">Informasi Booking</p>
-          <BookingCardMenu
-            bookingId={b.id}
-            customerName={b.customer_name}
-            phone={b.phone}
-          />
-        </div>
+      <Card className="mb-6">
+        <PanelHeader
+          title="Informasi Booking"
+          description="Data customer, jadwal, dan lokasi acara."
+          actions={
+            <BookingCardMenu
+              bookingId={b.id}
+              customerName={b.customer_name}
+              phone={b.phone}
+            />
+          }
+        />
+        <div className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -254,22 +259,25 @@ export default async function BookingDetailPage(props: {
             hideLink
           />
         </div>
+        </div>
       </Card>
 
-      <Card className="mb-6 p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-foreground">
-            Informasi Pembayaran
-          </p>
-          <BookingDetailActions
+      <Card className="mb-6">
+        <PanelHeader
+          title="Informasi Pembayaran"
+          description="Harga, biaya transport, dan sisa pembayaran."
+          actions={
+            <BookingDetailActions
             bookingId={b.id}
             bookingStatus={b.status}
             dpReceivedAt={b.dp_received_at}
             invoices={(invoiceRefs ?? []) as InvoiceRef[]}
             total={bookingTotal}
             paid={bookingPaid}
-          />
-        </div>
+            />
+          }
+        />
+        <div className="p-4 sm:p-5">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -320,6 +328,7 @@ export default async function BookingDetailPage(props: {
           <p className="mt-0.5 text-base font-bold text-foreground">
             {formatRupiah(bookingRemaining)}
           </p>
+        </div>
         </div>
       </Card>
 
@@ -797,12 +806,10 @@ function BookingMarginPanel({
 
   return (
     <Card>
-      <div className="border-b border-border px-4 py-3">
-        <p className="text-sm font-semibold text-foreground">Margin Acara</p>
-        <p className="text-xs text-muted-foreground">
-          Rencana (nilai kontrak) vs kas yang benar-benar masuk/keluar
-        </p>
-      </div>
+      <PanelHeader
+        title="Margin Acara"
+        description="Rencana (nilai kontrak) vs kas yang benar-benar masuk/keluar"
+      />
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">

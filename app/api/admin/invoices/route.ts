@@ -10,10 +10,6 @@ import {
   netPaid,
   statusFromPayments,
 } from '@/lib/invoice-payments';
-import {
-  formatBankAccountLine,
-  formatBankAccountsSnapshot,
-} from '@/lib/invoice-bank';
 import type { InvoiceLineSource, InvoiceStatus, InvoiceType } from '@/lib/types';
 
 /**
@@ -431,42 +427,8 @@ export async function PATCH(req: NextRequest) {
     // '' means "clear" for the nullable fields.
     const due_date = body.due_date ? body.due_date : null;
     const notes = body.notes ? body.notes : null;
-    // Several accounts can be shown on one invoice. The printed lines
-    // live in the existing bank_account_snapshot text column (one
-    // account per line), so reading an invoice never needs a join. The
-    // legacy single reference mirrors the first selected id.
-    const bank_account_ids: string[] = Array.isArray(body.bank_account_ids)
-      ? Array.from(
-          new Set(
-            body.bank_account_ids.filter(
-              (v: unknown): v is string => typeof v === 'string' && v.trim() !== '',
-            ),
-          ),
-        )
-      : body.bank_account_id
-        ? [String(body.bank_account_id)]
-        : [];
-    const bank_account_id = bank_account_ids[0] ?? null;
-
-    let bankSnapshot: string | null = null;
-    if (bank_account_ids.length > 0) {
-      const { data: activeBanks } = await supabase
-        .from('company_bank_accounts')
-        .select('id, bank_name, account_holder, account_number')
-        .eq('is_active', true)
-        .order('sort_order');
-      const selectedBanks = (activeBanks ?? []).filter((bank) =>
-        bank_account_ids.includes(bank.id),
-      );
-      if (selectedBanks.length !== bank_account_ids.length) {
-        return NextResponse.json(
-          { error: 'Pilih rekening bank yang aktif' },
-          { status: 400 },
-        );
-      }
-      bankSnapshot = formatBankAccountsSnapshot(selectedBanks);
-    }
-
+    // Bank accounts are not stored on the invoice; all invoices show the
+    // active accounts from company settings.
     const subtotal = parsed.lines.reduce(
       (s, l) => s + l.quantity * l.unit_price,
       0,
@@ -524,8 +486,6 @@ export async function PATCH(req: NextRequest) {
       .update({
         due_date,
         notes,
-        bank_account_id,
-        bank_account_snapshot: bankSnapshot,
         subtotal,
         total,
         dp_label: isDp ? dpLabel : null,
@@ -567,33 +527,6 @@ export async function PATCH(req: NextRequest) {
     if (!items || items.length === 0) {
       return NextResponse.json(
         { error: 'Invoice minimal harus memiliki satu baris' },
-        { status: 400 },
-      );
-    }
-
-    // The lines were saved into bank_account_snapshot by save-lines.
-    // Older drafts only carry the single legacy reference, so build the
-    // snapshot from that account when the text is still empty.
-    let bankSnapshot = (invoice.bank_account_snapshot as string | null) ?? null;
-    if (!bankSnapshot && invoice.bank_account_id) {
-      const { data: bank } = await supabase
-        .from('company_bank_accounts')
-        .select('bank_name, account_holder, account_number')
-        .eq('id', invoice.bank_account_id)
-        .eq('is_active', true)
-        .maybeSingle();
-      if (!bank) {
-        return NextResponse.json(
-          { error: 'Pilih rekening bank yang aktif' },
-          { status: 400 },
-        );
-      }
-      bankSnapshot = formatBankAccountLine(bank);
-    }
-
-    if (!bankSnapshot) {
-      return NextResponse.json(
-        { error: 'Pilih rekening bank terlebih dahulu' },
         { status: 400 },
       );
     }
@@ -650,7 +583,6 @@ export async function PATCH(req: NextRequest) {
           issue_date: issueDate,
           invoice_number: invoiceNumber,
           company_name_snapshot: profile?.company_name ?? null,
-          bank_account_snapshot: bankSnapshot,
           customer_name_snapshot: booking.customer_name,
           phone_snapshot: booking.phone,
           event_address_snapshot: booking.event_address,

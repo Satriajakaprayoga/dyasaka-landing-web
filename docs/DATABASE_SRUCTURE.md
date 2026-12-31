@@ -661,14 +661,7 @@ event cost
 marks a DP invoice with a visible breakdown)
 - `dp_label` — nullable; label of the deposit row on a `dp` invoice
   (`"Deposit (DP)"` when NULL / empty, or the admin's own wording)
-- `bank_account_id` — FK → `company_bank_accounts`, `on delete set null`;
-  the draft-time working reference for which account to show. Only used
-  while drafting — at issue the account is copied into
-  `bank_account_snapshot` and the snapshot is what invoices display
-  forever after
 - `company_name_snapshot` — company name as it was when issued
-- `bank_account_snapshot` — the bank name, holder and number shown on this
-  invoice, copied as text when issued
 - `customer_name_snapshot`, `phone_snapshot`, `event_address_snapshot`,
   `event_date_snapshot` — the customer and event details as they were when
   the invoice was issued

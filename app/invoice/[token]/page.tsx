@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { CompanyProfile, Invoice, InvoiceItem, InvoiceStatus } from "@/lib/types";
 import { formatDate, formatRupiah } from "@/components/admin/ui";
 import { dpBreakdown } from "@/lib/invoice-payments";
+import { formatBankAccountsSnapshot } from "@/lib/invoice-bank";
 import {
   PublicInvoiceStatusBadge,
   publicInvoiceButtonClass,
@@ -66,13 +67,20 @@ export default async function PublicInvoicePage(props: {
   // Public read path: ONLY the security-definer RPC — anon has no
   // select on invoices. Unknown/draft/void tokens all return null →
   // the same plain 404, revealing nothing.
-  const [rpcRes, profileRes] = await Promise.all([
+  const [rpcRes, profileRes, banksRes] = await Promise.all([
     supabase.rpc("get_invoice_by_token", { p_token: token }),
     supabase
       .from("company_profile")
       .select("company_name, logo_url, address, phone, email")
       .limit(1)
       .maybeSingle(),
+    // Bank details are not stored on the invoice: all invoices show the
+    // active accounts from company settings.
+    supabase
+      .from("company_bank_accounts")
+      .select("bank_name, account_holder, account_number")
+      .eq("is_active", true)
+      .order("sort_order"),
   ]);
 
   const data = (rpcRes.data ?? null) as InvoiceRpc | null;
@@ -118,6 +126,7 @@ export default async function PublicInvoicePage(props: {
   // A DP invoice lists the event breakdown as its lines but bills only
   // the deposit — show both totals so the customer sees the full cost.
   const breakdown = dpBreakdown(invoice);
+  const bankText = formatBankAccountsSnapshot(banksRes.data ?? []);
 
   return (
     <main className="min-h-screen bg-gray-100 px-4 py-10 print:bg-white print:py-0">
@@ -288,13 +297,13 @@ export default async function PublicInvoicePage(props: {
           </div>
 
           {/* Payment destination */}
-          {invoice.bank_account_snapshot && (
+          {bankText && (
             <div className="mt-8 rounded-lg bg-gray-50 p-4 text-sm">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                 Pembayaran ke
               </p>
               <p className="mt-1 whitespace-pre-line font-medium text-gray-900">
-                {invoice.bank_account_snapshot}
+                {bankText}
               </p>
             </div>
           )}

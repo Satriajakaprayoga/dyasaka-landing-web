@@ -28,6 +28,13 @@ through `components/admin/ui.tsx` (compatibility layer: `Card`, `Badge`,
 Do not add raw `bg-gray-*` or `text-gray-*` classes to admin screens;
 use the tokens above.
 
+Feature cards use the standard `PanelHeader` (`title`, short
+`description`, optional `actions`) inside a plain `<Card>`, with the body
+wrapped in `<div className="p-4">` (or `p-4 sm:p-5`). The header has a
+bottom border and shows the title, a short description under it, and
+actions or counters on the right. Use this structure for every feature
+card.
+
 Status badges use the `Badge` component with a semantic `tone`, which
 maps to a shadcn badge variant:
 

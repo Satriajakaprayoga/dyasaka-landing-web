@@ -50,8 +50,8 @@ Parallel server fetch:
   dirty) → `PATCH`, an **Aktif** checkbox (instant PATCH — only active
   accounts are selectable when issuing an invoice), up/down arrows
   (swap `sort_order`, PATCH both rows), and delete via `ConfirmModal`
-  (issued invoices keep their `bank_account_snapshot`, so deletion is
-  never blocked) → `DELETE ?id=`.
+  (invoices read the live active accounts, so deletion is never blocked)
+  → `DELETE ?id=`.
 - **Add form** — three required inputs → `POST` (server assigns
   `sort_order = max + 1`).
 - After every mutation the panel re-queries the table (canonical

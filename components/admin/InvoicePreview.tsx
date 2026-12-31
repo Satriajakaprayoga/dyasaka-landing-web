@@ -86,11 +86,10 @@ export default function InvoicePreview({
   const eventDate =
     invoice.event_date_snapshot ?? booking.event_date;
   const address = invoice.event_address_snapshot;
-  const bankText = isDraft
-    ? bankAccounts.length > 0
-      ? formatBankAccountsSnapshot(bankAccounts)
-      : null
-    : invoice.bank_account_snapshot;
+  // Bank details follow the active accounts in company settings for
+  // both drafts and issued invoices — they are not stored on the invoice.
+  const bankText =
+    bankAccounts.length > 0 ? formatBankAccountsSnapshot(bankAccounts) : null;
 
   return (
     <Card className="p-6 shadow-sm">

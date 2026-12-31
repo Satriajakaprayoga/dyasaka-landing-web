@@ -155,6 +155,36 @@ export function PageHeader({
   );
 }
 
+/**
+ * Standard feature-card header: title + short description on the left,
+ * optional actions / counters on the right, separated from the body by a
+ * bottom border. Pair it with a plain `<Card>` (no outer padding) and pad
+ * the body yourself, e.g. `<div className="p-4">`.
+ */
+export function PanelHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        {description && (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        )}
+      </div>
+      {actions && (
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+      )}
+    </div>
+  );
+}
+
 const badgeToneVariant = {
   green: "success",
   amber: "warning",

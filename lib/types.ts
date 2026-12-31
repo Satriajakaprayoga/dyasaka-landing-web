@@ -338,9 +338,7 @@ export type Invoice = {
   total: number;
   /** DP invoices only: label of the deposit row (NULL -> "Deposit (DP)"). */
   dp_label: string | null;
-  bank_account_id: string | null;
   company_name_snapshot: string | null;
-  bank_account_snapshot: string | null;
   customer_name_snapshot: string | null;
   phone_snapshot: string | null;
   event_address_snapshot: string | null;

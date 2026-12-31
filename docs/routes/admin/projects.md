@@ -18,9 +18,11 @@ shows up here sorted by event date with the reason it is not ready yet.
 
 A booking appears on this page only when **all** hold:
 
-1. `dp_received_at is not null` — the deal is paid. This is the gate;
-   unpaid bookings never appear here and are the booking list's default
-   queue instead.
+1. `dp_received_at is not null` — preparation has started. This is the
+gate; unpaid, unprepared bookings never appear here and are the booking
+list's default queue instead. Starting preparation requires a confirmed
+booking (the button and the PATCH API both refuse pending/cancelled), so
+every project is a confirmed (or done) booking.
 2. `status != 'cancelled'`.
 3. `project_status != 'completed'` — a finished project is excluded even
    if a checklist row is still open. Status is derived automatically from
@@ -152,13 +154,31 @@ Empty states:
 
 A read-only operational summary; actions stay on the booking page.
 
-- Header: product cover photo on the left (placeholder icon when
-  missing); customer name with booking/project status badges and preparation badge,
-  product name + celebrant, “Tema: <theme>” (or `--`) with the event date,
-  and the `Catatan:` line (customer message, or `--` when empty);
-  **Buka Booking** button full-width on phones.
+- Header: `PageHeader` title "Detail Proyek" with subtitle "Ringkasan
+  persiapan dan kesiapan acara" (no photo or badges in the header), plus
+  the breadcrumb row and a standard right-aligned back link to
+  `/admin/projects`.
+- **Informasi Proyek** card: customer name with project status badge and
+  preparation badge (no booking status badge — a project is always a
+  confirmed booking), product name + celebrant, “Tema: <theme>” (or `--`)
+  with the event date, and the `Catatan:` line (customer message, or `--`
+  when empty); **Buka Booking** button in the card header.
+- **Fase Proyek**: horizontal stepper of all five phases in operational
+  order (Desain, Persiapan, Muat Barang, Instalasi, Bongkar & Cek). Done
+  phases are green with a check, the current phase is blue, and upcoming
+  phases (and phases with no rows) are gray. Each step shows `done/total`
+  (or `—` when empty).
 - **Kesiapan**: the same `assessProjectReadiness` chips as the board, or a
   green "Siap dikerjakan" line.
+- **Fase aktif**: the page shows the work panel for the current phase.
+  While the current phase is **Desain**, `BookingDesignPanel` appears above the
+  grid: choose **Sama dengan produk** or upload a custom model / result
+  (`PATCH /api/admin/bookings` with `design_source`, `design_reference_url`,
+  `design_result_url`; photos go to the `booking-designs` bucket).
+  Other phases show `ProjectPhasePanel` for the current phase: checklist rows
+  with status actions (done / undo), note, free-row add, and damage record in
+  `return`. The `stock_check` phase is read-only here and links to
+  `/admin/checklists/[id]`.
 - **Checklist**: progress per non-empty phase (`buildChecklistFlow`) and
   up to 8 open rows with their phase and status (`Menunggu`,
   `Disiapkan`, `Sudah dicetak`, `Perlu pesan`); **Checklist persiapan di HP**

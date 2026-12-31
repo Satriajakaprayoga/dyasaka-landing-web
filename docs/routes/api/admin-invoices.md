@@ -72,8 +72,8 @@ Loads the invoice (404 `'Invoice tidak ditemukan'`), then:
 
 ### `save-lines` (draft only — else 409 `'Hanya draft yang dapat diubah — invoice terbit tidak bisa diedit'`)
 
-Body also carries `lines[]`, `due_date?`, `notes?`, `bank_account_id?`
-(`''` → null = clear). Lines validated (400 naming the row, `'Baris N:
+Body also carries `lines[]`, `due_date?`, `notes?`
+(`''` → null = clear). Bank accounts are not stored on the invoice. Lines validated (400 naming the row, `'Baris N:
 …'`): description trimmed non-empty ≤200, integer `quantity > 0`,
 `unit_price ≥ 0`, optional `cost_snapshot` absent/`''` → NULL else
 `≥ 0`; `source_type` ∈ `item | vendor | transport` else `custom`. The
@@ -88,15 +88,12 @@ and never returned by the public invoice RPC. → `{ invoice, items }`.
 ### `issue` (draft only — else 409 `'Invoice sudah diterbitkan'`)
 
 Guards: ≥1 line (400 `'Invoice minimal harus memiliki satu baris'`),
-`bank_account_id` set (400 `'Pilih rekening bank terlebih dahulu'`)
-**and** its account `is_active` (400 `'Pilih rekening bank yang
-aktif'`), booking `status ∈ ('confirmed','done')` (400 `'Booking belum
+booking `status ∈ ('confirmed','done')` (400 `'Booking belum
 dikonfirmasi'`).
 
 On success: `issue_date = today`, `subtotal` frozen from `line_total`s
 (`total` = that sum for `final`; a `dp` invoice keeps its deposit
 `total`), and snapshots copied — `company_name_snapshot` from `company_profile`,
-`bank_account_snapshot = "{bank} a/n {holder} • {number}"`,
 `customer_name_snapshot`, `phone_snapshot`, `event_address_snapshot`,
 `event_date_snapshot`.
 

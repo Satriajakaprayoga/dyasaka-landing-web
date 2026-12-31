@@ -28,17 +28,20 @@ import {
   type PaymentRow,
 } from "@/lib/invoice-payments";
 import {
+  BackLink,
   Badge,
-  BookingStatusBadge,
   Breadcrumbs,
   Card,
+  PageHeader,
+  PanelHeader,
   ProjectStatusBadge,
   formatDate,
   formatDateTime,
   formatRupiah,
   formatTime,
 } from "@/components/admin/ui";
-import { ArrowLeftIcon, PackageIcon } from "@/components/admin/icons";
+import BookingDesignPanel from "@/components/admin/BookingDesignPanel";
+import ProjectPhasePanel from "@/components/admin/ProjectPhasePanel";
 import { Button } from "@/components/ui/button";
 
 type BookingWithProduct = Booking & {
@@ -232,10 +235,25 @@ export default async function ProjectDetailPage(props: {
     );
   const staffPlanned = staff.filter((s) => s.status === "planned").length;
   const phaseRows = flow.phases.filter((p) => p.state !== "empty");
-  const productCover =
+  // Current phase decides which work panel shows on this page: the
+  // design phase shows the design chooser / upload.
+  const productImageUrl =
     [...(booking.products?.product_images ?? [])].sort(
       (a, b) => a.sort_order - b.sort_order,
-    )[0] ?? null;
+    )[0]?.image_url ?? null;
+  // All five phases are always shown in the tracker: green when done,
+  // blue for the current phase, gray for phases not reached yet (and
+  // phases with no rows, which are skipped by the flow).
+  const steps = phaseOrder.map((key, i) => {
+    const phase = flow.phases.find((p) => p.key === key)!;
+    const state: "complete" | "current" | "upcoming" =
+      phase.state === "complete"
+        ? "complete"
+        : phase.state === "current"
+          ? "current"
+          : "upcoming";
+    return { ...phase, index: i, state };
+  });
 
   return (
     <div>
@@ -247,38 +265,30 @@ export default async function ProjectDetailPage(props: {
             { label: booking.customer_name },
           ]}
         />
-        <Link
-          href="/admin/projects"
-          aria-label="Kembali ke daftar proyek"
-          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
-        >
-          <ArrowLeftIcon className="h-4 w-4" />
-          <span className="hidden sm:inline">Proyek</span>
-        </Link>
+        <BackLink href="/admin/projects" />
       </div>
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-1 gap-3">
-          <div className="relative aspect-[5/6] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:w-20">
-            {productCover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={productCover.image_url}
-                alt={booking.products?.name ?? "Produk"}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center">
-                <PackageIcon className="h-5 w-5 text-muted-foreground" />
-              </span>
-            )}
-          </div>
+      <PageHeader
+        title="Detail Proyek"
+        subtitle="Ringkasan persiapan dan kesiapan acara"
+      />
+
+      <Card className="mb-6">
+        <PanelHeader
+          title="Informasi Proyek"
+          description="Data acara, produk, dan status proyek."
+          actions={
+            <Button asChild size="sm">
+              <Link href={`/admin/bookings/${booking.id}`}>Buka Booking</Link>
+            </Button>
+          }
+        />
+        <div className="p-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="min-w-0 break-words text-xl font-semibold text-foreground sm:text-2xl">
+              <p className="min-w-0 break-words text-base font-semibold text-foreground">
                 {booking.customer_name}
-              </h1>
-              <BookingStatusBadge status={booking.status} />
+              </p>
               <ProjectStatusBadge status={booking.project_status} />
               {booking.dp_received_at ? (
                 <Badge tone="green">
@@ -306,17 +316,89 @@ export default async function ProjectDetailPage(props: {
             </p>
           </div>
         </div>
-        <Button asChild className="w-full sm:w-auto">
-          <Link href={`/admin/bookings/${booking.id}`}>Buka Booking</Link>
-        </Button>
-      </div>
+      </Card>
 
-      <Card className="mb-6 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <Card className="mb-6">
+        <PanelHeader
+          title="Fase Proyek"
+          description="Tahap persiapan dari desain sampai bongkar. Hijau selesai, biru sedang berjalan, abu-abu belum."
+        />
+        <ol className="flex items-start gap-1 overflow-x-auto p-4 sm:gap-2">
+          {steps.map((step) => {
+            const complete = step.state === "complete";
+            const current = step.state === "current";
+            const nextDone =
+              step.index < steps.length - 1 &&
+              steps[step.index + 1].state !== "upcoming";
+            return (
+              <li
+                key={step.key}
+                className="flex min-w-16 flex-1 flex-col items-center text-center"
+              >
+                <div className="flex w-full items-center">
+                  <span
+                    aria-hidden
+                    className={
+                      "h-0.5 flex-1 " +
+                      (step.index === 0
+                        ? "bg-transparent"
+                        : complete || current
+                          ? "bg-emerald-500"
+                          : "bg-border")
+                    }
+                  />
+                  <span
+                    className={
+                      "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold " +
+                      (complete
+                        ? "border-emerald-600 bg-emerald-600 text-white"
+                        : current
+                          ? "border-blue-600 bg-blue-600 text-white ring-4 ring-blue-600/15"
+                          : "border-border bg-muted text-muted-foreground")
+                    }
+                  >
+                    {complete ? "✓" : step.index + 1}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={
+                      "h-0.5 flex-1 " +
+                      (step.index === steps.length - 1
+                        ? "bg-transparent"
+                        : nextDone
+                          ? "bg-emerald-500"
+                          : "bg-border")
+                    }
+                  />
+                </div>
+                <p
+                  className={
+                    "mt-2 text-[11px] font-medium leading-tight sm:text-xs " +
+                    (complete
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : current
+                        ? "text-blue-700 dark:text-blue-400"
+                        : "text-muted-foreground")
+                  }
+                >
+                  {phaseTitles[step.key]}
+                </p>
+                <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground">
+                  {step.total > 0 ? `${step.done}/${step.total}` : "—"}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+
+      <Card className="mb-6">
+        <PanelHeader
+          title="Kesiapan"
+          description="Syarat agar acara siap dikerjakan."
+        />
+        <div className="flex flex-wrap items-start justify-between gap-3 p-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Kesiapan
-            </p>
             {readiness.ready ? (
               <p className="mt-1 flex items-start gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
@@ -364,16 +446,43 @@ export default async function ProjectDetailPage(props: {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Checklist progress */}
-        <Card className="p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-foreground">Checklist</h2>
-            <span className="text-xs text-muted-foreground">
-              {flow.phases.reduce((n, p) => n + p.done, 0)}/
-              {flow.phases.reduce((n, p) => n + p.total, 0)} selesai
-            </span>
+        {flow.currentKey === "design" && (
+          <div className="lg:col-span-2">
+            <BookingDesignPanel
+              bookingId={booking.id}
+              productName={booking.products?.name ?? null}
+              productImageUrl={productImageUrl}
+              initialSource={booking.design_source ?? null}
+              initialReferenceUrl={booking.design_reference_url ?? null}
+              initialResultUrl={booking.design_result_url ?? null}
+            />
           </div>
-
+        )}
+        {flow.currentKey && flow.currentKey !== "design" && (
+          <ProjectPhasePanel
+            bookingId={booking.id}
+            phase={flow.currentKey}
+            rows={checklist.filter((r) => r.phase === flow.currentKey)}
+            finalInvoice={
+              finalInvoice
+                ? { id: finalInvoice.id, status: finalInvoice.status }
+                : null
+            }
+          />
+        )}
+        {/* Checklist progress */}
+        <Card>
+          <PanelHeader
+            title="Checklist"
+            description="Progres persiapan per fase dan baris yang belum selesai."
+            actions={
+              <span className="text-xs text-muted-foreground">
+                {flow.phases.reduce((n, p) => n + p.done, 0)}/
+                {flow.phases.reduce((n, p) => n + p.total, 0)} selesai
+              </span>
+            }
+          />
+          <div className="p-4">
           {phaseRows.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
               Checklist belum dibuat. Checklist otomatis dibuat saat persiapan
@@ -467,17 +576,22 @@ export default async function ProjectDetailPage(props: {
               </div>
             </>
           )}
+          </div>
         </Card>
 
         <div className="space-y-6">
           {/* Staff */}
-          <Card className="p-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="font-semibold text-foreground">Staff</h2>
-              {staffPlanned > 0 && (
-                <Badge tone="red">{staffPlanned} belum konfirmasi</Badge>
-              )}
-            </div>
+          <Card>
+            <PanelHeader
+              title="Staff"
+              description="Helper yang ditugaskan dan status konfirmasinya."
+              actions={
+                staffPlanned > 0 ? (
+                  <Badge tone="red">{staffPlanned} belum konfirmasi</Badge>
+                ) : undefined
+              }
+            />
+            <div className="p-4">
             {staff.length === 0 ? (
               <p className="py-2 text-sm text-muted-foreground">
                 Belum ada staff yang ditugaskan.
@@ -506,12 +620,16 @@ export default async function ProjectDetailPage(props: {
                 })}
               </ul>
             )}
+            </div>
           </Card>
 
           {/* Payment */}
-          <Card className="p-4">
-            <h2 className="mb-3 font-semibold text-foreground">Pembayaran</h2>
-
+          <Card>
+            <PanelHeader
+              title="Pembayaran"
+              description="Tagihan, yang sudah dibayar, dan sisa."
+            />
+            <div className="p-4">
             <dl className="mb-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 sm:gap-2">
               <div className="min-w-0">
                 <dt className="text-muted-foreground">Tagihan</dt>
@@ -586,12 +704,17 @@ export default async function ProjectDetailPage(props: {
                 })}
               </ul>
             )}
+            </div>
           </Card>
         </div>
 
         {/* Event info */}
-        <Card className="p-4 lg:col-span-2">
-          <h2 className="mb-3 font-semibold text-foreground">Acara</h2>
+        <Card className="lg:col-span-2">
+          <PanelHeader
+            title="Acara"
+            description="Detail acara untuk tim lapangan."
+          />
+          <div className="p-4">
           <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <dt className="text-xs text-muted-foreground">Tanggal acara</dt>
@@ -630,6 +753,7 @@ export default async function ProjectDetailPage(props: {
               </dd>
             </div>
           </dl>
+          </div>
         </Card>
       </div>
     </div>

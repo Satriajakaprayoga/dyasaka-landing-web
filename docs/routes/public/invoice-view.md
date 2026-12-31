@@ -66,8 +66,9 @@ Print-friendly centered `max-w-2xl` document on a gray page background
   **Total Biaya Acara** (event cost = subtotal), the deposit row labelled
   `dp_label` or "Deposit (DP)" (amount = total), **Sisa setelah DP**
   (event total − deposit), then Dibayar and Sisa Tagihan (deposit − paid).
-- **Bank box** — `bank_account_snapshot` ("{bank} a/n {holder} •
-  {number}") snapshotted at issue.
+- **Bank box** — live active `company_bank_accounts` (ordered `sort_order`),
+  formatted "{bank} a/n {holder} • {number}" per line. The invoice does not
+  store bank data, so edits in settings apply to all invoices.
 - **Notes** — free text, when present.
 
 **Unduh PDF / Cetak** (`PrintButton`) — `window.print()`; the PDF is
