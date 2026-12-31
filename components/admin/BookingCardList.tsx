@@ -8,7 +8,6 @@ import {
   type BookingRow,
 } from "./BookingsTable";
 import {
-  Badge,
   Card,
   ProjectStatusBadge,
   Skeleton,
@@ -65,14 +64,17 @@ export default function BookingCardList({
       {items.map((b) => (
         <Card key={b.id} className="flex flex-col p-3 md:p-4">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <div className="min-w-0">
               <Link
                 href={`/admin/bookings/${b.id}`}
-                className="min-w-0 text-sm font-semibold leading-snug text-foreground underline-offset-4 hover:underline"
+                className="min-w-0 text-sm font-semibold uppercase leading-snug text-foreground underline-offset-4 hover:underline"
               >
                 {b.customer_name}
               </Link>
-              <ProjectStatusBadge status={b.project_status} />
+              <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                {formatDate(b.event_date)}
+                {b.event_time ? ` · ${formatTime(b.event_time)}` : ""}
+              </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
               <DropdownMenu>
@@ -126,26 +128,25 @@ export default function BookingCardList({
           <div className="mt-2 flex gap-3">
             <ProductPhoto b={b} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <Link
                   href={`/admin/bookings/${b.id}`}
                   className="min-w-0 truncate text-sm font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   {b.products?.name ?? "Custom"}
                 </Link>
-                <Badge tone={b.dp_received_at ? "green" : "amber"}>
-                  {b.dp_received_at ? "Sudah DP" : "Belum DP"}
-                </Badge>
+                <div className="shrink-0">
+                  <ProjectStatusBadge status={b.project_status} />
+                </div>
               </div>
-              <div className="mt-0.5 flex items-baseline justify-between gap-2">
-                <p className="min-w-0 truncate text-xs text-muted-foreground">
-                  {b.theme ? `Tema: ${b.theme}` : ""}
-                </p>
-                <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                  {formatDate(b.event_date)}
-                  {b.event_time ? ` · ${formatTime(b.event_time)}` : ""}
-                </span>
-              </div>
+              {b.theme && (
+                <div className="mt-1 min-w-0 text-xs text-muted-foreground">
+                  <p>Tema:</p>
+                  <p className="truncate font-medium text-foreground">
+                    {b.theme}
+                  </p>
+                </div>
+              )}
               {b.celebrant_name && (
                 <p className="truncate text-xs text-muted-foreground">
                   Untuk {b.celebrant_name}
@@ -204,6 +205,7 @@ export default function BookingCardList({
 /** Booked product cover, same shape as the product list photo. */
 function ProductPhoto({ b }: { b: BookingRow }) {
   const cover = bookingProductCover(b);
+  const dpPaid = Boolean(b.dp_received_at);
   return (
     <div className="relative aspect-[5/6] w-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:w-20">
       {cover ? (
@@ -218,6 +220,17 @@ function ProductPhoto({ b }: { b: BookingRow }) {
           <PackageIcon className="h-5 w-5 text-muted-foreground" />
         </span>
       )}
+      {/* DP status as plain typography over a translucent strip on the photo. */}
+      <span
+        className={
+          "absolute inset-x-0 bottom-0 py-0.5 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide " +
+          (dpPaid
+            ? "bg-emerald-600/85 text-white"
+            : "bg-amber-500/90 text-amber-950")
+        }
+      >
+        {dpPaid ? "Sudah DP" : "Belum DP"}
+      </span>
     </div>
   );
 }
@@ -229,22 +242,22 @@ function BookingCardSkeleton() {
       className="flex flex-col rounded-xl border border-border bg-card p-3 shadow-xs md:p-4"
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+          <Skeleton className="h-3 w-16" />
         </div>
         <Skeleton className="h-8 w-8 shrink-0 rounded-lg" />
       </div>
       <div className="mt-2 flex gap-3">
         <Skeleton className="aspect-[5/6] w-16 shrink-0 rounded-xl sm:w-20" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+            <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
           </div>
-          <div className="mt-1 flex items-start justify-between gap-2">
+          <div className="mt-1 flex flex-col gap-1">
+            <Skeleton className="h-3 w-10" />
             <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-3 w-20 shrink-0" />
           </div>
           <Skeleton className="mt-1 h-3 w-2/5" />
           <Skeleton className="mt-1.5 h-3 w-full" />

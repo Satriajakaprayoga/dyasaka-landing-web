@@ -246,8 +246,10 @@ export default function BookingsView() {
         </p>
       )}
 
-      {/* Toolbar (shared by both views). Phones: search + counter on one row,
-          filters on the next; the filter reset sits inside the search box. */}
+      {/* Toolbar (shared by both views). Phones: search on its own row,
+          filters on the next; the filter reset sits inside the search box.
+          The result counter sits right-aligned above the list card on
+          phones (md:hidden row below) and in the toolbar on desktop. */}
       <div className="sticky top-12 z-20 -mx-4 -mt-2 flex flex-wrap items-center gap-2 bg-muted px-4 py-2 md:static md:mx-0 md:mt-0 md:bg-transparent md:p-0">
         <InputGroup className="min-w-0 flex-1 md:min-w-56 md:max-w-sm">
           <InputGroupAddon>
@@ -276,12 +278,6 @@ export default function BookingsView() {
             </InputGroupAddon>
           )}
         </InputGroup>
-        <span
-          aria-live="polite"
-          className="shrink-0 text-xs tabular-nums text-muted-foreground md:hidden"
-        >
-          {counter}
-        </span>
         <div className="grid w-full grid-cols-2 items-center gap-2 md:contents">
           <Select value={dp} onValueChange={(value) => setFilter({ dp: value })}>
             <SelectTrigger className="w-full md:w-36" aria-label="Filter DP">
@@ -378,6 +374,15 @@ export default function BookingsView() {
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
+      </div>
+
+      <div className="-mt-1 flex justify-end md:hidden">
+        <span
+          aria-live="polite"
+          className="text-xs tabular-nums text-muted-foreground"
+        >
+          {counter}
+        </span>
       </div>
 
       {list.loading ? (
